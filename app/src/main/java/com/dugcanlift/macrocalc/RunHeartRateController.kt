@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc
 
 import android.content.Context
+import android.util.Log
 import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.FinishHeartRate
 import com.dugcanlift.macrocalc.data.HeartRateSetting
@@ -15,6 +16,7 @@ import com.dugcanlift.macrocalc.watchlink.WatchHeartRateLink
 import com.dugcanlift.macrocalc.watchlink.WatchHeartRateRules
 import com.dugcanlift.macrocalc.watchlink.WatchLinkTransport
 import java.lang.ref.WeakReference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,16 +60,26 @@ interface HeartRateConnecting {
  *
  * Threading: the tracker calls in from the main thread; readings arrive on the main thread (the
  * radio hops them there); every field is guarded by this object's monitor anyway.
+ *
+ * **A stray error never ends a run.** Heart rate is a passenger: a throw from the radio, the watch
+ * link or a reading is logged through [log] and the run goes on recording, ending only on Cancel or
+ * Finish. A pick that throws leaves the run with no live source -- nothing half-connected, and
+ * Health Connect fills the summary after -- and a keepalive or reading that throws is skipped.
  */
 class RunHeartRateController(
     private val central: HeartRateConnecting,
     private val setting: () -> HeartRateSetting,
     private val added: () -> List<AddedHeartRateDevice>,
     private val watch: WatchHeartRateLink,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val lookMs: Long = 3_000L,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val log: (String, Throwable) -> Unit = { message, e -> Log.w(TAG, message, e) },
 ) : LocationTracker.RunListener {
+
+    // Every coroutine here runs under its own supervisor and handler, whatever scope was passed in.
+    // Built in the companion from the log alone, never `this`, so a timer cannot keep the controller alive.
+    private val scope: CoroutineScope = guard(scope, log)
 
     private var runStartedAt: Long? = null
     private var runSetting: HeartRateSetting = HeartRateSetting.Automatic
@@ -102,47 +114,79 @@ class RunHeartRateController(
         val watchName = if (setting != HeartRateSetting.Off) watch.linkedName() else null
         val watchAvailable = watchName != null
         val clock = this.clock
+        // A local, so the callbacks below hold the log and not this controller.
+        val log = this.log
+        val readingFailed: (Throwable) -> Unit = { e -> log(READING_FAILED, e) }
         picking = scope.launch {
-            var inRange: List<AddedHeartRateDevice> = emptyList()
-            when (setting) {
-                // A chosen device is looked for too: a random-address strap can fail a direct
-                // connect without a recent scan, and a chosen device out of range is no source.
-                HeartRateSetting.Automatic, is HeartRateSetting.Device ->
-                    if (added.isNotEmpty()) inRange = central.inRange(added, lookMs)
-                HeartRateSetting.Watch, HeartRateSetting.Off -> Unit
-            }
-            val source = HeartRateSourcePicker.pick(setting, inRange, watchAvailable)
-            var new = RunHeartRateSession(source)
-            // Under the lock, so a Finish or stop cannot slip between the check and the connect.
-            synchronized(this@RunHeartRateController) {
-                if (runStartedAt != startedAtEpochMs || startedAtEpochMs in finishing) return@launch
-                if (source is LiveHeartRateSource.Watch) {
-                    // Weak, and the session only, as for a strap: the link holds this callback for
-                    // the run and must not hold the run's owner. The watch's own clock is the
-                    // reading's time (clamped to now), so the ten second rule is the phone's.
-                    val weak = WeakReference(new)
-                    val sent = watch.begin { bpm, atEpochSec ->
-                        val reading = WatchHeartRateRules.reading(bpm, atEpochSec, clock())
-                        if (reading != null) weak.get()?.receive(reading.bpm, reading.atEpochMs)
+            try {
+                var inRange: List<AddedHeartRateDevice> = emptyList()
+                when (setting) {
+                    // A chosen device is looked for too: a random-address strap can fail a direct
+                    // connect without a recent scan, and a chosen device out of range is no source.
+                    HeartRateSetting.Automatic, is HeartRateSetting.Device ->
+                        if (added.isNotEmpty()) inRange = central.inRange(added, lookMs)
+                    HeartRateSetting.Watch, HeartRateSetting.Off -> Unit
+                }
+                val source = HeartRateSourcePicker.pick(setting, inRange, watchAvailable)
+                var new = RunHeartRateSession(source)
+                // Under the lock, so a Finish or stop cannot slip between the check and the connect.
+                synchronized(this@RunHeartRateController) {
+                    if (runStartedAt != startedAtEpochMs || startedAtEpochMs in finishing) return@launch
+                    if (source is LiveHeartRateSource.Watch) {
+                        // Weak, and the session only, as for a strap: the link holds this callback for
+                        // the run and must not hold the run's owner. The watch's own clock is the
+                        // reading's time (clamped to now), so the ten second rule is the phone's.
+                        val weak = WeakReference(new)
+                        val sent = watch.begin { bpm, atEpochSec ->
+                            guarded(readingFailed) {
+                                val reading = WatchHeartRateRules.reading(bpm, atEpochSec, clock())
+                                if (reading != null) weak.get()?.receive(reading.bpm, reading.atEpochMs)
+                            }
+                        }
+                        if (sent) {
+                            watchActive = true
+                            runWatchName = watchName
+                            startKeepaliveLocked(startedAtEpochMs)
+                        } else {
+                            // Not reachable now: no live source, and Health Connect fills the summary.
+                            new = RunHeartRateSession(WatchHeartRateRules.sourceAfterStart(source, requestSent = false))
+                        }
                     }
-                    if (sent) {
-                        watchActive = true
-                        runWatchName = watchName
-                        startKeepaliveLocked(startedAtEpochMs)
-                    } else {
-                        // Not reachable now: no live source, and Health Connect fills the summary.
-                        new = RunHeartRateSession(WatchHeartRateRules.sourceAfterStart(source, requestSent = false))
+                    session = new
+                    if (source is LiveHeartRateSource.Device) {
+                        // Weak, and the session only: the radio holds this callback for the run and
+                        // must not hold the run's owner, an Activity or a Context.
+                        val weak = WeakReference(new)
+                        central.connect(source.id, added) { bpm, at ->
+                            guarded(readingFailed) { weak.get()?.receive(bpm, at) }
+                        }
                     }
                 }
-                session = new
-                if (source is LiveHeartRateSource.Device) {
-                    // Weak, and the session only: the radio holds this callback for the run and
-                    // must not hold the run's owner, an Activity or a Context.
-                    val weak = WeakReference(new)
-                    central.connect(source.id, added) { bpm, at -> weak.get()?.receive(bpm, at) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log(PICK_FAILED, e)
+                synchronized(this@RunHeartRateController) {
+                    if (runStartedAt == startedAtEpochMs) dropLiveSourceLocked()
                 }
             }
         }
+    }
+
+    /**
+     * After a pick that threw: the run keeps recording with no live source, as when nothing was in
+     * range. Whatever the pick reached -- a strap connect, a watch start -- is let go, so nothing is
+     * left half-connected, and Finish asks Health Connect as for a run with no source.
+     */
+    private fun dropLiveSourceLocked() {
+        keepalive?.cancel()
+        keepalive = null
+        guarded({ log(PICK_FAILED, it) }) { central.disconnect() }
+        if (watchActive) guarded({ log(PICK_FAILED, it) }) { watch.end() }
+        watchActive = false
+        runWatchName = null
+        session?.end()
+        session = null
     }
 
     @Synchronized
@@ -169,7 +213,8 @@ class RunHeartRateController(
     @Synchronized
     private fun keepaliveTick(startedAtEpochMs: Long): Boolean {
         if (runStartedAt != startedAtEpochMs || !watchActive) return false
-        watch.refresh()
+        // One ask that throws is skipped, not the timer: the next minute asks again.
+        guarded({ log(KEEPALIVE_FAILED, it) }) { watch.refresh() }
         return true
     }
 
@@ -228,6 +273,15 @@ class RunHeartRateController(
     }
 
     companion object {
+        private const val TAG = "RunHeartRate"
+        private const val STRAY = "Heart rate error; the run goes on recording"
+        private const val PICK_FAILED = "Heart rate source pick failed; the run records with no live source"
+        private const val KEEPALIVE_FAILED = "Watch heart rate keepalive failed; asking again next minute"
+        private const val READING_FAILED = "Heart rate reading dropped after an error"
+
+        private fun guard(scope: CoroutineScope, log: (String, Throwable) -> Unit): CoroutineScope =
+            guardedScope(scope) { log(STRAY, it) }
+
         /** The app's controller: the one radio, the person's own setting and devices. */
         fun forApp(context: Context): RunHeartRateController {
             val app = context.applicationContext

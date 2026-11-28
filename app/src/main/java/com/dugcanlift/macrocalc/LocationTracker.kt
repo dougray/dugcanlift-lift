@@ -10,6 +10,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.dugcanlift.macrocalc.data.OutdoorActivityType
 import com.dugcanlift.macrocalc.data.RoutePoint
@@ -71,8 +72,15 @@ class LocationTracker private constructor(context: Context) {
     /**
      * Outlives every screen: a Finish the person tapped completes (and saves) even if they switch
      * tabs or press Back while Health Connect answers.
+     *
+     * Its handler only logs what nothing else caught: a Finish's own failures (a save that threw)
+     * are caught inside [RecordingFinisher.launchFinish] and said through [RunFinishCopy] first, so
+     * the handler never swallows them; it stops a throw from past that point crashing the app.
      */
-    val finishScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val finishScope: CoroutineScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            strayErrorHandler { Log.w(TAG, "Finish error outside its own handling", it) }
+    )
 
     /**
      * This run's heart rate. Owned here, with the run, rather than by a screen: a screen leaving
@@ -308,6 +316,8 @@ class LocationTracker private constructor(context: Context) {
             PackageManager.PERMISSION_GRANTED
 
     companion object {
+        private const val TAG = "LocationTracker"
+
         /** Quality filter from the plan's Global Constraints. */
         const val MAX_ACCURACY_METERS = 50.0
         const val MAX_FIX_AGE_MS = 5_000L
