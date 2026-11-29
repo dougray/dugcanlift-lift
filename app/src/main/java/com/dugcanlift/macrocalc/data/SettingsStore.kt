@@ -177,7 +177,7 @@ class SettingsStore private constructor(context: Context) {
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val id = (o.opt("id") as? String)?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
                 AddedHeartRateDevice(id, (o.opt("name") as? String) ?: "")
-            }
+            }.distinctBy { it.id }   // the setter's rule, for a list it did not write
         }.getOrDefault(emptyList())
         set(value) {
             prefs.edit().apply {
