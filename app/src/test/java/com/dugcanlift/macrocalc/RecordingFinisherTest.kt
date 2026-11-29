@@ -494,4 +494,61 @@ class RecordingFinisherTest {
         assertEquals(2, points.size)
         assertEquals(1600.0, points.last().altitudeMeters, 0.0)
     }
+
+    // ---- a stray error -------------------------------------------------------------------------
+
+    @Test
+    fun `a heart rate pick that throws leaves the run recording and Finish asks Health Connect`() = runTest {
+        val central = ThrowingCentral(throwInRange = true).apply { inRangeAnswer = listOf(polar) }
+        val logged = ArrayList<Throwable>()
+        tracker.installHeartRate(
+            RunHeartRateController(
+                central, { HeartRateSetting.Automatic }, { listOf(polar) },
+                com.dugcanlift.macrocalc.watchlink.WatchHeartRateLink.None, backgroundScope,
+                log = { _, e -> logged.add(e) },
+            )
+        )
+        assertTrue(tracker.start(OutdoorActivityType.RUN))
+        runCurrent()
+        assertEquals(1, logged.size)
+        assertTrue(tracker.isRecording.value) // the run goes on; only Cancel or Finish ends it
+        history.result = listOf(120, 140)
+
+        val saved = RecordingFinisher.finish(context, tracker, repository, history)!!
+
+        assertEquals("Health Connect", saved.heartRateSource) // no live source, so Health Connect fills it
+        assertEquals(130, saved.averageBpm)
+        assertEquals(1, history.calls.size)
+    }
+
+    @Test
+    fun `the finish scope logs a stray error rather than crashing`() {
+        assertNotNull(tracker.finishScope.coroutineContext[kotlinx.coroutines.CoroutineExceptionHandler])
+    }
+
+    @Test
+    fun `a failed Finish still says its words under the stray error handler, which sees nothing`() = runTest {
+        installRadio(backgroundScope).inRangeAnswer = emptyList()
+        assertTrue(tracker.start(OutdoorActivityType.RUN))
+        runCurrent()
+        val stray = ArrayList<Throwable>()
+        val scope = guardedScope(backgroundScope) { stray.add(it) }
+        val blocker = File(context.filesDir, "outdoor_activities.json.tmp").also { it.mkdirs() }
+        val failures = ArrayList<String>()
+        RecordingFinisher.launchFinish(
+            context, tracker, repository, onSaved = {}, onFailed = { failures.add(it) },
+            scope = scope, history = history
+        ).join()
+        assertEquals(listOf(RunFinishCopy.SAVE_FAILED), failures) // the failure path, unchanged
+        assertTrue(stray.toString(), stray.isEmpty()) // and not swallowed by the handler
+
+        // A throw past that point -- here from the failure callback itself -- is logged, not a crash.
+        RecordingFinisher.launchFinish(
+            context, tracker, repository, onSaved = {}, onFailed = { error("screen gone") },
+            scope = scope, history = history
+        ).join()
+        blocker.delete()
+        assertEquals(1, stray.size)
+        assertTrue(tracker.isRecording.value)
+    }
 }
