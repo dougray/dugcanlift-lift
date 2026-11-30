@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import com.dugcanlift.macrocalc.data.ShoppingListLine
 import com.dugcanlift.macrocalc.ui.adaptive.AdaptiveLayout
 import com.dugcanlift.macrocalc.ui.adaptive.GridRow
 import com.dugcanlift.macrocalc.ui.adaptive.MeasuredPane
@@ -36,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +72,20 @@ import com.dugcanlift.macrocalc.data.RecipeSearch
 import com.dugcanlift.macrocalc.data.RecipeWeightField
 import com.dugcanlift.macrocalc.data.RecipeWeightUnit
 import com.dugcanlift.macrocalc.data.ShoppingList
+import com.dugcanlift.macrocalc.data.AddIngredients
+import com.dugcanlift.macrocalc.data.RoadFoodStore
+import com.dugcanlift.macrocalc.data.ShoppingRow
+import com.dugcanlift.macrocalc.data.ShoppingRows
+import com.dugcanlift.macrocalc.data.ShoppingScan
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.key
+import androidx.compose.ui.text.input.ImeAction
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import com.dugcanlift.macrocalc.data.FoodRepository
 import com.dugcanlift.macrocalc.data.SettingsStore
 import com.dugcanlift.macrocalc.data.planBetween
@@ -190,6 +204,9 @@ private fun RecipesSection(
     val recipes by repo.recipes.collectAsState()
     val editing = editingId?.let { id -> recipes.firstOrNull { it.id == id } }
     var creating by rememberSaveable { mutableStateOf(false) }
+    val feedback = LocalAppFeedback.current
+    // The recipe whose "Add ingredients to the list" is open, by id.
+    var addingToList by rememberSaveable { mutableStateOf<String?>(null) }
     val columns = AdaptiveLayout.cardColumns(contentWidth)
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -235,7 +252,8 @@ private fun RecipesSection(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                         onClick = { onEdit(recipe.id) },
                         onShare = { share(recipe) },
-                        onPrint = { print(recipe) }
+                        onPrint = { print(recipe) },
+                        onAddToList = { addingToList = recipe.id }
                     )
                 }
             } else {
@@ -246,7 +264,8 @@ private fun RecipesSection(
                             modifier = Modifier.fillMaxSize(),
                             onClick = { onEdit(recipe.id) },
                             onShare = { share(recipe) },
-                            onPrint = { print(recipe) }
+                            onPrint = { print(recipe) },
+                            onAddToList = { addingToList = recipe.id }
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -279,6 +298,19 @@ private fun RecipesSection(
     editing?.let { recipe ->
         RecipeEditorDialog(repo = repo, existing = recipe) { onEdit(null) }
     }
+    addingToList?.let { id -> recipes.firstOrNull { it.id == id } }?.let { recipe ->
+        AddIngredientsDialog(
+            recipe = recipe,
+            onAdd = { servings ->
+                addingToList = null
+                scope.launch {
+                    val count = repo.addItems(AddIngredients.texts(recipe, servings))
+                    feedback.show(ShoppingRows.addedMessage(count))
+                }
+            },
+            onDismiss = { addingToList = null }
+        )
+    }
 }
 
 /**
@@ -300,7 +332,8 @@ private fun RecipeCard(
     modifier: Modifier,
     onClick: () -> Unit,
     onShare: () -> Unit,
-    onPrint: () -> Unit
+    onPrint: () -> Unit,
+    onAddToList: () -> Unit
 ) {
     Card(modifier = modifier, onClick = onClick, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -371,6 +404,17 @@ private fun RecipeCard(
                     colors = dclTextButtonColors(),
                     modifier = Modifier.semantics { contentDescription = "Print ${recipe.name}" }
                 ) { Text("Print") }
+            }
+            // Its ingredients onto the shopping list at a servings count, as lines that stay until
+            // removed. Only for a recipe with something to add.
+            if (AddIngredients.canAdd(recipe)) {
+                TextButton(
+                    onClick = onAddToList,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Add ingredients of ${recipe.name} to the list"
+                    }
+                ) { Text("Add ingredients to the list") }
             }
         }
     }
@@ -1032,19 +1076,81 @@ private fun RecipeAmountEntryDialog(
 
 @Composable
 private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val feedback = LocalAppFeedback.current
     val recipes by repo.recipes.collectAsState()
     val plan by repo.plan.collectAsState()
     val checked by repo.checked.collectAsState()
+    val added by repo.addedItems.collectAsState()
+    val notes by repo.notes.collectAsState()
 
     val days = weekDays()
     // Only what is still ahead. A list that keeps yesterday's shopping on it
     // stops being a list you trust.
     val upcoming = plan.planBetween(days.first(), days.last())
     val lines = ShoppingList.build(upcoming, recipes.associateBy { it.id })
+    // What the plan makes and what the person added, as one list (ShoppingRows.merge).
+    val rows = ShoppingRows.merge(lines, added, notes)
+
+    var newItem by rememberSaveable { mutableStateOf("") }
+    // The row whose note is open, by its tick key, and the note being typed.
+    var noteFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var noteText by rememberSaveable { mutableStateOf("") }
+
+    fun addTyped() {
+        val text = newItem.trim()
+        if (text.isEmpty()) return
+        newItem = ""
+        scope.launch { repo.addItems(listOf(text)) }
+    }
+
+    // Scan: the food log's own scanner, read against the bundled offline data only (ShoppingScan).
+    // ZXing asks for the camera permission itself when it opens. A miss adds nothing.
+    val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { scan ->
+        val code = scan.contents ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val snacks = RoadFoodStore.load(context)?.snacks.orEmpty()
+            if (!ShoppingScan.add(repo, snacks, code)) feedback.show(ShoppingRows.SCAN_MISS)
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        if (lines.isEmpty()) {
+        Column(modifier = Modifier.widthIn(max = AdaptiveLayout.READABLE_DP.dp * 1.3f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = newItem,
+                    onValueChange = { newItem = it },
+                    placeholder = { Text("Add an item") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { addTyped() }),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = "Add an item" },
+                    colors = dclTextFieldColors()
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(onClick = { addTyped() }, enabled = newItem.isNotBlank()) { Text("Add") }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        scanLauncher.launch(
+                            ScanOptions()
+                                .setDesiredBarcodeFormats(ScanOptions.PRODUCT_CODE_TYPES)
+                                .setPrompt("Point the camera at a barcode")
+                                .setBeepEnabled(false)
+                                .setOrientationLocked(true)
+                        )
+                    },
+                    colors = dclOutlinedButtonColors()
+                ) { Text("Scan") }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (rows.isEmpty()) {
             Text(
                 text = "Nothing planned for the next week, so there is nothing to buy yet.",
                 style = MaterialTheme.typography.bodyMedium
@@ -1052,28 +1158,51 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
             return@Column
         }
 
+        // The list as plain text, in the order on screen: the share sheet, or paper. Neither is a
+        // send and neither records anything; notes are in it, and never in a link.
+        Row {
+            TextButton(
+                onClick = { shareText(context, ShoppingRows.text(rows, checked)) },
+                colors = dclTextButtonColors(),
+                modifier = Modifier.semantics { contentDescription = "Share the shopping list" }
+            ) { Text("Share") }
+            TextButton(
+                onClick = { TextPrintDocument.print(context, "Shopping list", ShoppingRows.text(rows, checked)) },
+                colors = dclTextButtonColors(),
+                modifier = Modifier.semantics { contentDescription = "Print the shopping list" }
+            ) { Text("Print") }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+
+        val card: @Composable (ShoppingRow, Modifier) -> Unit = { row, cardModifier ->
+            ShoppingRowCard(
+                row = row,
+                isChecked = row.tickKey in checked,
+                modifier = cardModifier,
+                onCheckedChange = { scope.launch { repo.setChecked(row.tickKey, it) } },
+                onNote = {
+                    noteFor = row.tickKey
+                    noteText = row.note.orEmpty()
+                },
+                onRemove = (row as? ShoppingRow.Added)?.let { addedRow ->
+                    { scope.launch { repo.removeItem(addedRow.item.id) } }
+                }
+            )
+        }
+
         val columns = AdaptiveLayout.shoppingColumns(contentWidth)
         if (columns == 1) {
-            lines.forEach { line ->
-                ShoppingLineCard(
-                    line = line,
-                    isChecked = line.key in checked,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    onCheckedChange = { scope.launch { repo.setChecked(line.key, it) } }
-                )
+            rows.forEach { row ->
+                // Keyed, so a swiped-away line's state never lands on the line that moves up.
+                key(row.tickKey) { card(row, Modifier.fillMaxWidth().padding(bottom = 8.dp)) }
             }
         } else {
             // Read down each column, in the list's own order. Two columns of short lines drift
             // apart across a whole tablet, so they stay within reading distance.
             Column(modifier = Modifier.widthIn(max = AdaptiveLayout.READABLE_DP.dp * 1.3f)) {
-                columnMajor(lines, columns).forEach { row ->
-                    GridRow(cells = row, columns = columns, gap = 8f) { line ->
-                        ShoppingLineCard(
-                            line = line,
-                            isChecked = line.key in checked,
-                            modifier = Modifier.fillMaxSize(),
-                            onCheckedChange = { scope.launch { repo.setChecked(line.key, it) } }
-                        )
+                columnMajor(rows, columns).forEach { row ->
+                    GridRow(cells = row, columns = columns, gap = 8f) { cell ->
+                        key(cell.tickKey) { card(cell, Modifier.fillMaxSize()) }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -1082,51 +1211,180 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
 
         if (checked.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            TextButton(onClick = { scope.launch { repo.clearChecked() } }, colors = dclTextButtonColors()) {
+            TextButton(onClick = { scope.launch { repo.clearTicks() } }, colors = dclTextButtonColors()) {
                 Text("Clear ticks")
             }
+            Text(
+                text = ShoppingRows.CLEAR_TICKS_FOOTNOTE,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp)
+            )
         }
+    }
+
+    // One line of text; an empty note deletes the note.
+    val editing = noteFor?.let { key -> rows.firstOrNull { it.tickKey == key } }
+    if (noteFor != null && editing == null) noteFor = null
+    editing?.let { row ->
+        AlertDialog(
+            onDismissRequest = { noteFor = null },
+            title = { Text("Note") },
+            text = {
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    placeholder = { Text("Add a note") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = dclTextFieldColors()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val text = noteText
+                        noteFor = null
+                        scope.launch {
+                            when (row) {
+                                is ShoppingRow.Added -> repo.setItemNote(row.item.id, text)
+                                is ShoppingRow.Derived -> repo.setLineNote(row.line.key, text)
+                            }
+                        }
+                    },
+                    colors = dclTextButtonColors()
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { noteFor = null }, colors = dclTextButtonColors()) { Text("Cancel") }
+            }
+        )
     }
 }
 
+/**
+ * One line of the list. An added line also swipes away, either way, and has a Remove button for
+ * anyone who cannot swipe; a derived line cannot be removed (the plan makes it).
+ */
 @Composable
-private fun ShoppingLineCard(
-    line: ShoppingListLine,
+private fun ShoppingRowCard(
+    row: ShoppingRow,
     isChecked: Boolean,
     modifier: Modifier,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    onNote: () -> Unit,
+    onRemove: (() -> Unit)?
 ) {
-    Card(modifier = modifier, border = dclCardBorder()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = isChecked,
-                onCheckedChange = onCheckedChange
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = line.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textDecoration =
-                        if (isChecked) TextDecoration.LineThrough else TextDecoration.None
+    val content: @Composable () -> Unit = {
+        Card(modifier = modifier, border = dclCardBorder()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Checkbox(
+                    checked = isChecked,
+                    onCheckedChange = onCheckedChange,
+                    modifier = Modifier.semantics { contentDescription = row.name }
                 )
-                if (line.amounts.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f).padding(top = 12.dp)) {
                     Text(
-                        text = ShoppingAmountFormat.label(line.amounts),
-                        style = MaterialTheme.typography.bodySmall
+                        text = row.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textDecoration =
+                            if (isChecked) TextDecoration.LineThrough else TextDecoration.None
                     )
-                }
-                // Ingredients that never parsed, verbatim, so nothing
-                // silently drops off the list you shop from.
-                line.unparsed.forEach { raw ->
-                    Text(raw, style = MaterialTheme.typography.bodySmall)
+                    if (row is ShoppingRow.Derived) {
+                        if (row.line.amounts.isNotEmpty()) {
+                            Text(
+                                text = ShoppingAmountFormat.label(row.line.amounts),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        // Ingredients that never parsed, verbatim, so nothing
+                        // silently drops off the list you shop from.
+                        row.line.unparsed.forEach { raw ->
+                            Text(raw, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    row.note?.let { note ->
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row {
+                        TextButton(
+                            onClick = onNote,
+                            colors = dclTextButtonColors(),
+                            modifier = Modifier.semantics { contentDescription = "Note for ${row.name}" }
+                        ) { Text("Note") }
+                        if (onRemove != null) {
+                            TextButton(
+                                onClick = onRemove,
+                                colors = dclTextButtonColors(),
+                                modifier = Modifier.semantics { contentDescription = "Remove ${row.name}" }
+                            ) { Text("Remove") }
+                        }
+                    }
                 }
             }
         }
     }
+
+    if (onRemove == null) {
+        content()
+        return
+    }
+    val state = rememberSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = {},
+        onDismiss = { onRemove() }
+    ) { content() }
+}
+
+/**
+ * "Add ingredients to the list": a servings stepper starting at the recipe's own, by 0.5 and never
+ * under 0.5, then Add. One added line per line of [ShoppingList.forRecipe] -- the plan's own
+ * aggregator -- in [ShoppingRows.addedItemText]'s words. Adding twice adds twice.
+ */
+@Composable
+private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDismiss: () -> Unit) {
+    var servings by rememberSaveable(recipe.id) { mutableDoubleStateOf(maxOf(recipe.safeServings, AddIngredients.STEP)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add ingredients to the list") },
+        text = {
+            Column {
+                Text(recipe.name, style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(
+                        onClick = { servings = AddIngredients.down(servings) },
+                        enabled = servings > AddIngredients.STEP,
+                        colors = dclOutlinedButtonColors(),
+                        modifier = Modifier.semantics { contentDescription = "Fewer servings" }
+                    ) { Text("−") }
+                    Text(
+                        text = servingsLabel(servings),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    OutlinedButton(
+                        onClick = { servings = AddIngredients.up(servings) },
+                        colors = dclOutlinedButtonColors(),
+                        modifier = Modifier.semantics { contentDescription = "More servings" }
+                    ) { Text("+") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(servings) }, colors = dclTextButtonColors()) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+    )
 }
 
 /* ---------- days ---------- */

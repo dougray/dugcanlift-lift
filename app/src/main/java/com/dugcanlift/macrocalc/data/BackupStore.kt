@@ -48,6 +48,14 @@ object BackupStore {
         }
         data.put("recipes", JSONArray().apply { cook.recipesForBackup().forEach { put(it.toJson()) } })
         data.put("plan", JSONArray().apply { cook.planForBackup().forEach { put(it.toJson()) } })
+        // The lines and notes the person added to the shopping list, each left out when there are
+        // none (BACKUP-FORMAT `shoppingItems` / `shoppingNotes`). Ticks still are not backed up.
+        cook.addedItemsForBackup().takeIf { it.isNotEmpty() }?.let { items ->
+            data.put("shoppingItems", JSONArray().apply { items.forEach { put(it.toJson()) } })
+        }
+        cook.notesForBackup().takeIf { it.isNotEmpty() }?.let { notes ->
+            data.put("shoppingNotes", JSONArray().apply { notes.forEach { put(it.toJson()) } })
+        }
 
         data.put("food", JSONArray().apply { food.forEach { put(it.toJson()) } })
         data.put("workouts", JSONArray().apply { workouts.forEach { put(it.toJson()) } })
@@ -177,6 +185,21 @@ object BackupStore {
         }.orEmpty()
         if (incomingRecipes.isNotEmpty() || incomingPlan.isNotEmpty()) {
             added += RecipeRepository.get(context).restoreMissing(incomingRecipes, incomingPlan)
+        }
+
+        // Added shopping lines by id and notes by key, this device's copy winning; junk entries
+        // are skipped, and a file written before these keys restores exactly as it did.
+        val now = System.currentTimeMillis()
+        val incomingItems = data.optJSONArray("shoppingItems")?.let { array ->
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { addedShoppingItemFromJson(it, now) }
+            }
+        }.orEmpty()
+        val incomingNotes = data.optJSONArray("shoppingNotes")?.let { array ->
+            (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.let(::shoppingNoteFromJson) }
+        }.orEmpty()
+        if (incomingItems.isNotEmpty() || incomingNotes.isNotEmpty()) {
+            added += RecipeRepository.get(context).restoreShopping(incomingItems, incomingNotes)
         }
 
         val goals = GoalStore.get(context)
@@ -436,7 +459,7 @@ object BackupStore {
      *  not stored. */
     internal val STORED = setOf(
         "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights",
-        "recipes", "plan", "outdoor"
+        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes"
     )
 
     /** Never written and never preserved, by the format: ticks mark one week's

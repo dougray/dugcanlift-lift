@@ -214,14 +214,28 @@ object ShoppingList {
      * Amounts scale by each meal's servings against the recipe's own serving
      * count, so planning two servings of a four-serving recipe buys half.
      */
-    fun build(meals: List<PlannedMeal>, recipes: Map<String, Recipe>): List<ShoppingListLine> {
+    fun build(meals: List<PlannedMeal>, recipes: Map<String, Recipe>): List<ShoppingListLine> =
+        aggregate(meals.mapNotNull { meal -> recipes[meal.recipeId]?.let { it to meal.servings } })
+
+    /**
+     * One recipe at [servings], as "Add ingredients to the list" adds it: the same function the
+     * plan's list is built by, so the two cannot disagree about an amount.
+     */
+    fun forRecipe(recipe: Recipe, servings: Double): List<ShoppingListLine> =
+        aggregate(listOf(recipe to servings))
+
+    /**
+     * The one aggregator: each recipe's non-optional ingredients scaled by the servings asked for
+     * over the recipe's own, added together by item name and unit. The kit has none, so this is it
+     * for both the plan and Add ingredients.
+     */
+    private fun aggregate(portions: List<Pair<Recipe, Double>>): List<ShoppingListLine> {
         val amounts = mutableMapOf<String, MutableMap<String, Double>>()
         val names = mutableMapOf<String, String>()
         val unparsed = mutableMapOf<String, MutableList<String>>()
 
-        for (meal in meals) {
-            val recipe = recipes[meal.recipeId] ?: continue
-            val factor = meal.servings / recipe.safeServings
+        for ((recipe, servings) in portions) {
+            val factor = servings / recipe.safeServings
 
             for (ingredient in recipe.ingredients) {
                 if (ingredient.optional) continue

@@ -24,7 +24,7 @@ object CookSampleData {
         // screenshots.
         for (recipe in repo.recipes.value) repo.deleteRecipe(recipe.id)
         for (planned in repo.plan.value) repo.unplan(planned.id)
-        repo.clearChecked()
+        repo.clearTicks()
 
         val built = catalogue.map { spec ->
             val recipe = Recipe(
