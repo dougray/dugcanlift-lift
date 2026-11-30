@@ -56,6 +56,7 @@ class WindowLayoutTest {
             assertFalse(AdaptiveLayout.foodIsTwoPane(c))
             assertFalse(AdaptiveLayout.trainIsTwoPane(c))
             assertFalse(AdaptiveLayout.roadFoodIsTwoPane(c))
+            assertFalse(AdaptiveLayout.doughIsTwoPane(c))
             assertEquals(1, AdaptiveLayout.cardColumns(c))
             assertEquals(1, AdaptiveLayout.planDayColumns(c))
             assertEquals(1, AdaptiveLayout.shoppingColumns(c))
@@ -74,6 +75,8 @@ class WindowLayoutTest {
         assertTrue(AdaptiveLayout.foodIsTwoPane(656f))
         assertFalse(AdaptiveLayout.roadFoodIsTwoPane(content(673f)))
         assertTrue(AdaptiveLayout.roadFoodIsTwoPane(content(800f)))
+        assertFalse(AdaptiveLayout.doughIsTwoPane(content(673f)))
+        assertTrue(AdaptiveLayout.doughIsTwoPane(content(800f)))
     }
 
     @Test fun `cards fill wider space in 280 dp cells, three at most`() {

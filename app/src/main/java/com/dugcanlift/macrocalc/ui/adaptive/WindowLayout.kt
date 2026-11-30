@@ -102,6 +102,9 @@ object AdaptiveLayout {
     /** Train: the day's lifting beside Outdoor. */
     fun trainIsTwoPane(contentWidthDp: Float): Boolean = twoPanes(contentWidthDp)
 
+    /** Cook's Dough: the inputs beside the table they make. */
+    fun doughIsTwoPane(contentWidthDp: Float): Boolean = twoPanes(contentWidthDp)
+
     /**
      * Train's Last route and Personal bests side by side, the map drawn larger. Needs the Outdoor
      * pane itself (not the page) to hold two cards.

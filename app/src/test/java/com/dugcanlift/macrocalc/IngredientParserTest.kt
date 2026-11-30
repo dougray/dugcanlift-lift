@@ -6,13 +6,13 @@ import com.dugcanlift.macrocalc.data.PlannedMeal
 import com.dugcanlift.macrocalc.data.Recipe
 import com.dugcanlift.macrocalc.data.ShoppingList
 import com.dugcanlift.macrocalc.data.cookDisplay
-import com.dugcanlift.macrocalc.data.shoppingAmountLabel
+import com.dugcanlift.kit.ShoppingAmountFormat
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
  * The parser itself is tested in the kit (`dugcanlift-kit-android`). These
- * three tests are LIFT-coupled — they exercise `shoppingAmountLabel` and
+ * three tests are LIFT-coupled — they exercise the shopping amount label and
  * `ShoppingList`, which stay here — so they didn't move with it.
  */
 class IngredientParserTest {
@@ -20,10 +20,10 @@ class IngredientParserTest {
     @Test
     fun `counts print bare`() {
         val counts = mapOf(IngredientParser.COUNT_UNIT to 2.0)
-        assertEquals("2", counts.shoppingAmountLabel())
+        assertEquals("2", ShoppingAmountFormat.label(counts))
 
         val grams = mapOf("g" to 400.0)
-        assertEquals("400 g", grams.shoppingAmountLabel())
+        assertEquals("400 g", ShoppingAmountFormat.label(grams))
     }
 
     /** Two cloves of garlic must never be added to two cups of anything. */
@@ -94,9 +94,9 @@ class IngredientParserTest {
 
         assertEquals(5.0 * (1.0 / 3.0), lines.getValue("eggs").amounts[IngredientParser.COUNT_UNIT]!!, 0.0)
         assertEquals(1250.0 * (1.0 / 3.0), lines.getValue("potatoes").amounts["g"]!!, 0.0)
-        assertEquals("1.67", lines.getValue("eggs").amounts.shoppingAmountLabel())
-        assertEquals("416.67 g", lines.getValue("potatoes").amounts.shoppingAmountLabel())
-        assertEquals("100 g", lines.getValue("spinach").amounts.shoppingAmountLabel())
+        assertEquals("1.67", ShoppingAmountFormat.label(lines.getValue("eggs").amounts))
+        assertEquals("416.67 g", ShoppingAmountFormat.label(lines.getValue("potatoes").amounts))
+        assertEquals("100 g", ShoppingAmountFormat.label(lines.getValue("spinach").amounts))
     }
 
     /** LIFT web's `trimNum`: integers bare, otherwise at most two decimals. */
@@ -111,6 +111,6 @@ class IngredientParserTest {
         assertEquals("1234567.5", 1234567.5.cookDisplay())
         assertEquals("437.5", (175.0 * 2.5).cookDisplay())
         assertEquals("2 cloves + 30.5 g",
-            mapOf("g" to 30.5, "cloves" to 2.0).shoppingAmountLabel())
+            ShoppingAmountFormat.label(mapOf("g" to 30.5, "cloves" to 2.0)))
     }
 }
