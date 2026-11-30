@@ -82,6 +82,7 @@ class VO2MaxTextTest {
         assertNull(line(Double.MAX_VALUE))
         assertNull(line(1000.0))
         assertEquals("VO2 max 999.9 · Nov 8", line(999.9))
+        assertNull(line(999.96))   // rounds to 1000, which is never shown
         assertNull(line(1e-7))
         assertNull(line(0.04))
     }

@@ -63,6 +63,14 @@ class SettingsStoreHeartRateTest {
     }
 
     @Test
+    fun `a repeated id reads once, the first kept`() {
+        prefs.edit().putString("heart_rate_devices",
+            """[{"id":"AA:BB","name":"First"},{"id":"CC:DD","name":"Other"},{"id":"AA:BB","name":"Again"}]""").commit()
+        assertEquals(listOf(AddedHeartRateDevice("AA:BB", "First"), AddedHeartRateDevice("CC:DD", "Other")),
+            SettingsStore.get(context).heartRateDevices)
+    }
+
+    @Test
     fun `an empty list removes the key`() {
         val store = SettingsStore.get(context)
         store.heartRateDevices = listOf(strap)

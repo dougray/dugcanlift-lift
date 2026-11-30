@@ -53,7 +53,8 @@ object VO2MaxText {
         // hundreds-of-digits string on the screen.
         if (!value.isFinite() || value <= 0.0 || value >= MAX_PLAUSIBLE) return null
         val rounded = BigDecimal(value.toString()).setScale(1, RoundingMode.HALF_UP)
-        if (rounded.signum() <= 0) return null
+        // 999.96 is under the bound but is written "1000": check what would be shown.
+        if (rounded.signum() <= 0 || rounded >= BigDecimal(MAX_PLAUSIBLE.toString())) return null
         return rounded.stripTrailingZeros().toPlainString()
     }
 }
