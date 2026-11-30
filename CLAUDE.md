@@ -751,6 +751,43 @@ dugcanlift-kit's `data/*-cases.json`. Never a local copy of the maths or the wor
 - **`cookDisplay` is the kit's `ShoppingAmountFormat.amount`**, which was ported from it and prints
   the same for every value; the shopping list calls `ShoppingAmountFormat.label` directly.
 
+## The shopping list you can write on
+
+Same spec, section 1, and plan Phase B (Task 12). The derived lines still come and go with the plan;
+what the person adds stays until they remove it. The rules are `data/ShoppingAdditions.kt`, with no
+view in them, pinned by `ShoppingAdditionsTest`.
+
+- **Storage is `RecipeRepository`'s JSON files**, the existing pattern: `shopping_items.json`
+  (`AddedShoppingItem {id, text, note?, addedAt}`) and `shopping_notes.json` (`ShoppingNote {key,
+  text}`, a note on a derived line, keyed by `ShoppingListLine.key` as derived). A missing file is
+  empty, so an older install opens with both empty and nothing else touched.
+- **One list** (`ShoppingRows.merge`): derived and added lines sorted by lowercased name; on a tie the
+  derived line first, then added lines by `addedAt`. An added line's tick is `added:<lowercase id>`
+  in the same `shopping_checked.json`, so it never ticks a derived line of the same name. A derived
+  line's note follows the line while the plan makes it and is hidden, never deleted, when it does
+  not. An empty note deletes the note.
+- **Clear ticks** (`clearTicks`) unticks everything and deletes the ticked added lines, with the
+  footnote "Ticked items you added are removed." An added line also goes by swipe or its Remove
+  button, taking its tick and note with it.
+- **Add ingredients to the list** on every recipe card: a stepper from the recipe's servings, by 0.5,
+  never under 0.5. `ShoppingList.forRecipe` and `build` share one private `aggregate`, so a recipe
+  added at 2 servings reads exactly what the plan's list reads for a meal of it at 2. Each line's
+  text is `ShoppingRows.addedItemText`, the kit's `ShoppingList.addedItemText` rule: with amounts,
+  "name, amounts" plus any unparsed text after " + "; with no amounts, the name alone, so "salt to
+  taste" is never written twice. Adding twice adds twice.
+- **Scan** beside Add: the food log's ZXing scanner, read against the **bundled Road Food snacks**
+  (`ShoppingScan`), the only offline data this build has with barcodes -- never Open Food Facts,
+  which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
+  adds "{name}, {brand}"; a miss says "Not in the offline food list. Type it instead." and adds
+  nothing. Twenty-two products today; a branded-foods bundle in the kit would widen it.
+- **Share and Print** are the kit's `ShoppingListText`, `grouped: false` until ReciMe's aisles land,
+  in the screen's order, notes included. Nothing here reaches a link.
+- **Backup**: `data.shoppingItems` (`{id, text, note?, addedAt}`, epoch ms) and `data.shoppingNotes`
+  (`{key, text}`), each omitted when empty. Restore merges items by id (case-insensitively, stored
+  lowercase) and notes by key, this phone's copy winning; an older file never deletes anything; junk
+  entries are skipped; a missing `addedAt` is the time of the restore. Ticks are still never backed
+  up. `fixtures/shopping-text-cases.json` and `.sha256` are the kit's bytes: copy both, never edit.
+
 ## Send to LIFT: recipes from the browser
 
 The kit's bookmarklet (`dugcanlift-kit/bookmarklet/README.md` -- read it; its "Rules every build

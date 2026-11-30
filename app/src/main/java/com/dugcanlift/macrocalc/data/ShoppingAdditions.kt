@@ -1,0 +1,213 @@
+package com.dugcanlift.macrocalc.data
+
+import com.dugcanlift.kit.ShoppingAmountFormat
+import com.dugcanlift.kit.ShoppingListText
+import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * The shopping list you can write on (LIFT superproject spec `2026-11-13-dough-and-shopping-list-
+ * design.md` section 1, plan `2026-11-29-dough-and-shopping-list.md` Phase B). The derived lines
+ * still come and go with the plan; what the person adds stays until they remove it.
+ */
+
+/**
+ * A line the person typed, scanned, or added from a recipe. Only text: "2 lb chicken" is the
+ * text, and nothing parses it. [note] is part of the line. [id] is lowercase, as every build
+ * writes it, and [addedAt] is epoch milliseconds, which orders lines of the same name.
+ */
+data class AddedShoppingItem(
+    val id: String = UUID.randomUUID().toString().lowercase(),
+    val text: String,
+    val note: String? = null,
+    val addedAt: Long = System.currentTimeMillis()
+) {
+    /** Its tick in the same check table the derived lines use, so it never ticks one of them. */
+    val tickKey: String get() = ShoppingRows.addedTickKey(id)
+}
+
+/**
+ * A note on a derived line, keyed by [ShoppingListLine.key] exactly as the line's tick is, never
+ * re-normalised here. It follows the line while the plan still makes it, and is simply not shown,
+ * never deleted, while it does not.
+ */
+data class ShoppingNote(val itemKey: String, val text: String)
+
+/** One row of the list on screen, and in Share and Print: derived from the plan, or added. */
+sealed class ShoppingRow {
+    abstract val name: String
+    abstract val tickKey: String
+    abstract val note: String?
+
+    data class Derived(val line: ShoppingListLine, override val note: String?) : ShoppingRow() {
+        override val name: String get() = line.displayName
+        override val tickKey: String get() = line.key
+    }
+
+    data class Added(val item: AddedShoppingItem) : ShoppingRow() {
+        override val name: String get() = item.text
+        override val tickKey: String get() = item.tickKey
+        override val note: String? get() = item.note
+    }
+}
+
+object ShoppingRows {
+
+    const val ADDED_PREFIX = "added:"
+
+    fun addedTickKey(id: String): String = ADDED_PREFIX + id.lowercase()
+
+    /**
+     * Derived and added lines as one list, sorted by lowercased name. When the names are equal the
+     * derived line comes first, then the added lines by [AddedShoppingItem.addedAt]. A note on a
+     * derived line shows only while the plan still makes that line.
+     */
+    fun merge(
+        derived: List<ShoppingListLine>,
+        added: List<AddedShoppingItem>,
+        notes: Map<String, String>
+    ): List<ShoppingRow> {
+        val rows = derived.map { ShoppingRow.Derived(it, notes[it.key]) } + added.map { ShoppingRow.Added(it) }
+        return rows.sortedWith(
+            compareBy<ShoppingRow> { it.name.lowercase() }
+                .thenBy { if (it is ShoppingRow.Derived) 0 else 1 }
+                .thenBy { (it as? ShoppingRow.Added)?.item?.addedAt ?: 0L }
+        )
+    }
+
+    /**
+     * The list as Share and Print give it: the kit's [ShoppingListText], ungrouped until ReciMe's
+     * aisles land, in the order the screen shows. Notes are in it; they never reach a link.
+     */
+    fun text(rows: List<ShoppingRow>, checked: Set<String>): String =
+        ShoppingListText.text(
+            listOf(ShoppingListText.Section(null, rows.map { line(it, checked) })),
+            grouped = false
+        )
+
+    private fun line(row: ShoppingRow, checked: Set<String>) = when (row) {
+        is ShoppingRow.Derived -> ShoppingListText.Line(
+            name = row.name,
+            amounts = row.line.amounts,
+            unparsed = row.line.unparsed,
+            checked = row.tickKey in checked,
+            note = row.note
+        )
+        is ShoppingRow.Added -> ShoppingListText.Line(
+            name = row.name,
+            checked = row.tickKey in checked,
+            note = row.note
+        )
+    }
+
+    /**
+     * An "Add ingredients to the list" line's text, dugcanlift-kit's `ShoppingList.addedItemText`:
+     * a line with amounts reads its name, ", " and the amounts ([ShoppingAmountFormat.label]) with
+     * any text that never parsed after " + " -- "Chicken thigh, 600 g", "olive oil, 1 tbsp + olive
+     * oil". A line with no amounts is its name alone, even when it carries unparsed text, so "salt
+     * to taste" is never written twice.
+     */
+    fun addedItemText(line: ShoppingListLine): String {
+        if (line.amounts.isEmpty()) return line.displayName
+        val parts = listOf(ShoppingAmountFormat.label(line.amounts)) + line.unparsed
+        return "${line.displayName}, ${parts.joinToString(" + ")}"
+    }
+
+    /** "Added 1 item to the list" / "Added {n} items to the list". */
+    fun addedMessage(count: Int): String =
+        if (count == 1) "Added 1 item to the list" else "Added $count items to the list"
+
+    /** What a Scan that finds nothing says. Nothing is added. */
+    const val SCAN_MISS = "Not in the offline food list. Type it instead."
+
+    /** The footnote under Clear ticks. */
+    const val CLEAR_TICKS_FOOTNOTE = "Ticked items you added are removed."
+}
+
+/* ---------- on disk and in a backup: the same field names ---------- */
+
+/** `{id, text, note?, addedAt}`: BACKUP-FORMAT's `shoppingItems` entry, and this app's file. */
+internal fun AddedShoppingItem.toJson(): JSONObject = JSONObject()
+    .put("id", id)
+    .put("text", text)
+    .apply { note?.let { put("note", it) } }
+    .put("addedAt", addedAt)
+
+/**
+ * One `shoppingItems` entry, or null when it is junk: no id or blank text is skipped, never a
+ * failed import. Ids are read case-insensitively (stored lowercase), a blank note is no note, and a
+ * missing or unreadable `addedAt` reads as [now], the moment of the restore.
+ */
+internal fun addedShoppingItemFromJson(o: JSONObject, now: Long): AddedShoppingItem? {
+    val id = (o.opt("id") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val text = (o.opt("text") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val note = (o.opt("note") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+    val addedAt = (o.opt("addedAt") as? Number)?.toDouble()?.takeIf { it.isFinite() }?.toLong() ?: now
+    return AddedShoppingItem(id = id.lowercase(), text = text, note = note, addedAt = addedAt)
+}
+
+/** `{key, text}`: BACKUP-FORMAT's `shoppingNotes` entry, and this app's file. */
+internal fun ShoppingNote.toJson(): JSONObject = JSONObject().put("key", itemKey).put("text", text)
+
+/** One `shoppingNotes` entry, or null when its key or text is blank. The key is kept as written. */
+internal fun shoppingNoteFromJson(o: JSONObject): ShoppingNote? {
+    val key = (o.opt("key") as? String)?.takeIf { it.isNotBlank() } ?: return null
+    val text = (o.opt("text") as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return ShoppingNote(key, text)
+}
+
+/* ---------- Scan ---------- */
+
+/**
+ * Scan beside Add: the existing barcode scanner (ZXing, on the device) read against the bundled
+ * Road Food snacks -- the offline food data this build carries that has barcodes. **Never Open Food
+ * Facts**: the food log's barcode lookup is a request, and nothing in the shopping list makes one.
+ */
+object ShoppingScan {
+
+    /** Digits only, leading zeros dropped, so a UPC-A, its EAN-13 and its GTIN-14 are one code. */
+    fun normalise(code: String): String = code.filter { it.isDigit() }.trimStart('0')
+
+    /** The snack carrying [code], or null. */
+    fun find(snacks: List<RoadFoodItem>, code: String): RoadFoodItem? {
+        val wanted = normalise(code)
+        if (wanted.isEmpty()) return null
+        return snacks.firstOrNull { item -> item.barcode?.let(::normalise) == wanted }
+    }
+
+    /** "{name}, {brand}", or the name alone when there is no brand. */
+    fun itemText(item: RoadFoodItem): String {
+        val brand = item.brand?.trim().orEmpty()
+        return if (brand.isEmpty()) item.name.trim() else "${item.name.trim()}, $brand"
+    }
+
+    /** Adds the scanned product, or nothing at all on a miss. Returns whether it added a line. */
+    suspend fun add(repo: RecipeRepository, snacks: List<RoadFoodItem>, code: String): Boolean {
+        val item = find(snacks, code) ?: return false
+        repo.addItems(listOf(itemText(item)))
+        return true
+    }
+}
+
+/* ---------- Add ingredients to the list ---------- */
+
+/**
+ * A recipe's ingredients as added lines: [ShoppingList.forRecipe], the aggregator the plan's list
+ * uses, at the stepper's servings, each line in [ShoppingRows.addedItemText]'s words. So a recipe
+ * added at 2 servings reads what the plan's list reads for a meal of it at 2 servings.
+ */
+object AddIngredients {
+
+    const val STEP = 0.5
+
+    fun up(servings: Double): Double = servings + STEP
+
+    /** Never under [STEP]. */
+    fun down(servings: Double): Double = maxOf(STEP, servings - STEP)
+
+    fun texts(recipe: Recipe, servings: Double): List<String> =
+        ShoppingList.forRecipe(recipe, servings).map(ShoppingRows::addedItemText)
+
+    /** Whether the recipe has anything to add: one non-optional ingredient line at least. */
+    fun canAdd(recipe: Recipe): Boolean = recipe.ingredients.any { !it.optional && it.rawText.isNotBlank() }
+}
