@@ -202,20 +202,21 @@ class ShoppingAdditionsTest {
         val texts = AddIngredients.texts(chicken, 2.5)
         assertEquals(planned.map(ShoppingRows::addedItemText), texts)
         assertEquals(
-            // A line that never parsed is named by its raw text and carries it as unparsed text too,
-            // so the rule gives it twice -- exactly what the plan's own line reads in Share.
+            // A line with no amounts is its name alone, even when it carries unparsed text.
             listOf("chicken thigh, 750 g", "eggs, 1.88", "olive oil, 1.25 tbsp + olive oil", "rice, 250 g",
-                "salt to taste, salt to taste"),
+                "salt to taste"),
             texts
         )
 
-        // And each added line reads in Share what the planned line reads there.
+        // And each added line with amounts reads in Share what the planned line reads there. (A
+        // line with only unparsed text differs: the derived line's Share text is a kit follow-up.)
+        val withAmounts = planned.filter { it.amounts.isNotEmpty() }
         val plannedText = ShoppingListText.text(
-            listOf(ShoppingListText.Section(null, planned.map { ShoppingListText.Line(it.displayName, it.amounts, it.unparsed) })),
+            listOf(ShoppingListText.Section(null, withAmounts.map { ShoppingListText.Line(it.displayName, it.amounts, it.unparsed) })),
             grouped = false
         )
         val addedText = ShoppingListText.text(
-            listOf(ShoppingListText.Section(null, texts.map { ShoppingListText.Line(it) })),
+            listOf(ShoppingListText.Section(null, withAmounts.map { ShoppingListText.Line(ShoppingRows.addedItemText(it)) })),
             grouped = false
         )
         assertEquals(plannedText, addedText)
@@ -233,6 +234,8 @@ class ShoppingAdditionsTest {
         assertEquals("olive oil, 1 tbsp + olive oil",
             ShoppingRows.addedItemText(ShoppingListLine("olive oil", "olive oil", mapOf("tbsp" to 1.0), listOf("olive oil"))))
         assertEquals("Lemons", ShoppingRows.addedItemText(ShoppingListLine("lemons", "Lemons")))
+        assertEquals("salt to taste",
+            ShoppingRows.addedItemText(ShoppingListLine("salt to taste", "salt to taste", unparsed = listOf("salt to taste"))))
         assertEquals("Added 1 item to the list", ShoppingRows.addedMessage(1))
         assertEquals("Added 5 items to the list", ShoppingRows.addedMessage(5))
     }

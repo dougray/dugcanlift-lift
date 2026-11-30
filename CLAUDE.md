@@ -772,9 +772,9 @@ view in them, pinned by `ShoppingAdditionsTest`.
 - **Add ingredients to the list** on every recipe card: a stepper from the recipe's servings, by 0.5,
   never under 0.5. `ShoppingList.forRecipe` and `build` share one private `aggregate`, so a recipe
   added at 2 servings reads exactly what the plan's list reads for a meal of it at 2. Each line's
-  text is `ShoppingRows.addedItemText` (the plan's `addedItemText`): a line that never parsed is named
-  by its raw text and carries it as unparsed text too, so it reads "salt to taste, salt to taste",
-  as Share prints the derived line. Adding twice adds twice.
+  text is `ShoppingRows.addedItemText`, the kit's `ShoppingList.addedItemText` rule: with amounts,
+  "name, amounts" plus any unparsed text after " + "; with no amounts, the name alone, so "salt to
+  taste" is never written twice. Adding twice adds twice.
 - **Scan** beside Add: the food log's ZXing scanner, read against the **bundled Road Food snacks**
   (`ShoppingScan`), the only offline data this build has with barcodes -- never Open Food Facts,
   which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit

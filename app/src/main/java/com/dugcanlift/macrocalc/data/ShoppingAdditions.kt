@@ -101,18 +101,16 @@ object ShoppingRows {
     }
 
     /**
-     * An "Add ingredients to the list" line's text: the name, then ", " and its amounts
-     * ([ShoppingAmountFormat.label]) with any text that never parsed after " + ", or the name
-     * alone when it has neither -- "Chicken thigh, 600 g", "olive oil, 1 tbsp + olive oil". The
-     * plan's `addedItemText`, the same in every build, and the same words the list line itself
-     * reads in Share.
+     * An "Add ingredients to the list" line's text, dugcanlift-kit's `ShoppingList.addedItemText`:
+     * a line with amounts reads its name, ", " and the amounts ([ShoppingAmountFormat.label]) with
+     * any text that never parsed after " + " -- "Chicken thigh, 600 g", "olive oil, 1 tbsp + olive
+     * oil". A line with no amounts is its name alone, even when it carries unparsed text, so "salt
+     * to taste" is never written twice.
      */
     fun addedItemText(line: ShoppingListLine): String {
-        val parts = buildList {
-            if (line.amounts.isNotEmpty()) add(ShoppingAmountFormat.label(line.amounts))
-            addAll(line.unparsed)
-        }.joinToString(" + ")
-        return if (parts.isEmpty()) line.displayName else "${line.displayName}, $parts"
+        if (line.amounts.isEmpty()) return line.displayName
+        val parts = listOf(ShoppingAmountFormat.label(line.amounts)) + line.unparsed
+        return "${line.displayName}, ${parts.joinToString(" + ")}"
     }
 
     /** "Added 1 item to the list" / "Added {n} items to the list". */
