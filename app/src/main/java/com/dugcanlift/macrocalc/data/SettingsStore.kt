@@ -37,6 +37,15 @@ class SettingsStore private constructor(context: Context) {
         set(value) { prefs.edit().putString(KEY_SERVING_UNIT, value.name).apply() }
 
     /**
+     * How a recipe's weight is shown and typed: the recipe editor's total weight and the Dough
+     * tool's piece weight. Stored as "g" or "oz" (Coach's values), grams until someone chooses.
+     * Display only: every weight is stored in grams.
+     */
+    var recipeWeightUnit: RecipeWeightUnit
+        get() = RecipeWeightUnit.fromKey(prefs.getString(KEY_RECIPE_WEIGHT_UNIT, null))
+        set(value) { prefs.edit().putString(KEY_RECIPE_WEIGHT_UNIT, value.key).apply() }
+
+    /**
      * Whether this exercise is logged left and right separately, keyed the way
      * the dictionary is (`name|equipment`).
      *
@@ -201,6 +210,7 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_FOCUS = "training_focus"
         private const val KEY_STEP_GOAL = "step_goal"
         private const val KEY_SERVING_UNIT = "serving_unit"
+        private const val KEY_RECIPE_WEIGHT_UNIT = "recipeWeightUnit"
         private const val KEY_BODY_WEIGHT_GOAL = "body_weight_goal_lb"
 
         @Volatile

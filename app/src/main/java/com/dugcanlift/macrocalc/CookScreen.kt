@@ -48,8 +48,14 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.kit.CaptionRecipe
+import com.dugcanlift.kit.RecipeText
+import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.RecipeIngredient
 import com.dugcanlift.kit.Split
 import com.dugcanlift.kit.trimZeros
@@ -62,11 +68,13 @@ import com.dugcanlift.macrocalc.data.PlannedMeal
 import com.dugcanlift.macrocalc.data.Recipe
 import com.dugcanlift.macrocalc.data.RecipeDraft
 import com.dugcanlift.macrocalc.data.RecipeRepository
+import com.dugcanlift.macrocalc.data.RecipeSearch
+import com.dugcanlift.macrocalc.data.RecipeWeightField
+import com.dugcanlift.macrocalc.data.RecipeWeightUnit
 import com.dugcanlift.macrocalc.data.ShoppingList
 import com.dugcanlift.macrocalc.data.FoodRepository
 import com.dugcanlift.macrocalc.data.SettingsStore
 import com.dugcanlift.macrocalc.data.planBetween
-import com.dugcanlift.macrocalc.data.shoppingAmountLabel
 import com.dugcanlift.macrocalc.data.cookDisplay
 import com.dugcanlift.macrocalc.data.estimatedMark
 import com.dugcanlift.macrocalc.data.todayKey
@@ -91,7 +99,9 @@ import java.util.Locale
 private enum class CookSection(val label: String) {
     RECIPES("Recipes"),
     PLAN("Plan"),
-    SHOPPING("Shopping")
+    SHOPPING("Shopping"),
+    // Last, after the sections every build already had: Coach puts it after Road.
+    DOUGH("Dough")
 }
 
 @Composable
@@ -104,6 +114,12 @@ fun CookScreen(modifier: Modifier = Modifier) {
     var section by rememberSaveable { mutableStateOf(CookSection.RECIPES) }
     // The catalogue takes the whole tab while it is open, as Road Food takes Food's.
     var browsingCatalogue by rememberSaveable { mutableStateOf(false) }
+    // Here rather than in the recipes section, so Dough's Save as recipe can open the recipe it
+    // made. By id and saveable, so an open editor outlives the activity being recreated.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // A search is for the list in front of you, not something to come back to: it clears
+    // whenever the section changes.
+    var recipeQuery by rememberSaveable { mutableStateOf("") }
 
     if (browsingCatalogue) {
         RecipeCatalogScreen(
@@ -126,15 +142,32 @@ fun CookScreen(modifier: Modifier = Modifier) {
                 options = CookSection.entries,
                 selected = section,
                 label = { it.label },
-                onSelect = { section = it }
+                onSelect = {
+                    if (it != section) recipeQuery = ""
+                    section = it
+                }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             when (section) {
-                CookSection.RECIPES -> RecipesSection(repo, contentWidth, onBrowseCatalogue = { browsingCatalogue = true })
+                CookSection.RECIPES -> RecipesSection(
+                    repo = repo,
+                    contentWidth = contentWidth,
+                    query = recipeQuery,
+                    onQueryChange = { recipeQuery = it },
+                    editingId = editingId,
+                    onEdit = { editingId = it },
+                    onBrowseCatalogue = { browsingCatalogue = true }
+                )
                 CookSection.PLAN -> PlanSection(repo, contentWidth)
                 CookSection.SHOPPING -> ShoppingSection(repo, contentWidth)
+                CookSection.DOUGH -> DoughSection(repo, contentWidth, onSaved = { id ->
+                    // The new recipe, open in the editor, so the flour can be costed.
+                    recipeQuery = ""
+                    section = CookSection.RECIPES
+                    editingId = id
+                })
             }
         }
     }
@@ -143,11 +176,18 @@ fun CookScreen(modifier: Modifier = Modifier) {
 /* ---------- recipes ---------- */
 
 @Composable
-private fun RecipesSection(repo: RecipeRepository, contentWidth: Float, onBrowseCatalogue: () -> Unit) {
+private fun RecipesSection(
+    repo: RecipeRepository,
+    contentWidth: Float,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    editingId: String?,
+    onEdit: (String?) -> Unit,
+    onBrowseCatalogue: () -> Unit
+) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val recipes by repo.recipes.collectAsState()
-    // By id and saveable, so an open editor outlives the activity being recreated.
-    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = editingId?.let { id -> recipes.firstOrNull { it.id == id } }
     var creating by rememberSaveable { mutableStateOf(false) }
     val columns = AdaptiveLayout.cardColumns(contentWidth)
@@ -170,19 +210,44 @@ private fun RecipesSection(repo: RecipeRepository, contentWidth: Float, onBrowse
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
-            val sorted = recipes.sortedBy { it.name.lowercase() }
-            if (columns == 1) {
+            // Search: the title or any ingredient line as written, any case (RecipeSearch).
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text("Search your recipes") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Search your recipes" },
+                colors = dclTextFieldColors()
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val sorted = recipes.filter { RecipeSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
+            val share: (Recipe) -> Unit = { shareText(context, recipeText(it)) }
+            val print: (Recipe) -> Unit = { TextPrintDocument.print(context, it.name, recipeText(it)) }
+            if (sorted.isEmpty()) {
+                Text(text = RecipeSearch.noMatch(query), style = MaterialTheme.typography.bodyMedium)
+            } else if (columns == 1) {
                 sorted.forEach { recipe ->
                     RecipeCard(
                         recipe = recipe,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        onClick = { editingId = recipe.id }
+                        onClick = { onEdit(recipe.id) },
+                        onShare = { share(recipe) },
+                        onPrint = { print(recipe) }
                     )
                 }
             } else {
                 rowMajor(sorted, columns).forEach { row ->
                     GridRow(cells = row, columns = columns) { recipe ->
-                        RecipeCard(recipe = recipe, modifier = Modifier.fillMaxSize(), onClick = { editingId = recipe.id })
+                        RecipeCard(
+                            recipe = recipe,
+                            modifier = Modifier.fillMaxSize(),
+                            onClick = { onEdit(recipe.id) },
+                            onShare = { share(recipe) },
+                            onPrint = { print(recipe) }
+                        )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
@@ -212,12 +277,31 @@ private fun RecipesSection(repo: RecipeRepository, contentWidth: Float, onBrowse
         ) { creating = false }
     }
     editing?.let { recipe ->
-        RecipeEditorDialog(repo = repo, existing = recipe) { editingId = null }
+        RecipeEditorDialog(repo = repo, existing = recipe) { onEdit(null) }
     }
 }
 
+/**
+ * A recipe as Share and Print give it: the kit's [RecipeText], the words every build shares. The
+ * ingredients are the lines as the person wrote them; the per-serving line is left out when the
+ * macros are not set.
+ */
+internal fun recipeText(recipe: Recipe): String = RecipeText.text(
+    title = recipe.name,
+    servings = recipe.servings,
+    ingredients = recipe.ingredients.map { it.rawText },
+    steps = recipe.steps,
+    perServing = recipe.nutritionPerServing
+)
+
 @Composable
-private fun RecipeCard(recipe: Recipe, modifier: Modifier, onClick: () -> Unit) {
+private fun RecipeCard(
+    recipe: Recipe,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    onShare: () -> Unit,
+    onPrint: () -> Unit
+) {
     Card(modifier = modifier, onClick = onClick, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -272,6 +356,22 @@ private fun RecipeCard(recipe: Recipe, modifier: Modifier, onClick: () -> Unit) 
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+
+            // The recipe as plain text: the share sheet, or paper. Neither is a send and neither
+            // records anything. Named for the recipe, as LIFT web's buttons are, so a screen
+            // reader does not hear a row of identical "Share"s.
+            Row {
+                TextButton(
+                    onClick = onShare,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = "Share ${recipe.name}" }
+                ) { Text("Share") }
+                TextButton(
+                    onClick = onPrint,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = "Print ${recipe.name}" }
+                ) { Text("Print") }
+            }
         }
     }
 }
@@ -297,9 +397,9 @@ internal fun RecipeEditorDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Read once per dialog open, same convention as Task 3/4's amount
-    // entry — the real Serving Size preference lives in Settings.
-    val servingUnit = remember { SettingsStore.get(context).servingUnit }
+    // The recipe weight unit: the person's own, remembered across recipes, and the one the Dough
+    // tool's piece weight follows. The model is always grams.
+    val settings = remember { SettingsStore.get(context) }
     // What the fields start from: the recipe being edited, or the page's recipe being checked.
     val start = existing ?: draft?.recipe
     // A page that stated no yield leaves Servings empty, and Save waits for it: never a guess.
@@ -309,12 +409,8 @@ internal fun RecipeEditorDialog(
     var servings by rememberSaveable {
         mutableStateOf(if (servingsAsked) "" else (start?.servings ?: 1.0).trimZeros())
     }
-    var totalWeightText by rememberSaveable {
-        mutableStateOf(
-            existing?.totalWeightGrams
-                ?.let { servingUnit.fromGrams(it).trimZeros() }
-                ?: ""
-        )
+    var totalWeight by rememberSaveable(stateSaver = RecipeWeightFieldSaver) {
+        mutableStateOf(RecipeWeightField.of(existing?.totalWeightGrams, settings.recipeWeightUnit))
     }
     var ingredientText by rememberSaveable {
         mutableStateOf(start?.ingredients.orEmpty().joinToString("\n") { it.rawText })
@@ -434,10 +530,22 @@ internal fun RecipeEditorDialog(
                 NumberField(value = servings, onValueChange = { servings = it }, label = "Servings")
 
                 Spacer(modifier = Modifier.height(8.dp))
+                ChipRow(
+                    options = RecipeWeightUnit.entries,
+                    selected = totalWeight.unit,
+                    label = { it.label },
+                    onSelect = { unit ->
+                        // Convert through grams, never relabel: switching must keep the mass
+                        // entered. Relabelling turned 1200 g into 1200 oz on Coach iPhone before
+                        // this rule existed there.
+                        totalWeight = totalWeight.inUnit(unit)
+                        settings.recipeWeightUnit = unit
+                    }
+                )
                 NumberField(
-                    value = totalWeightText,
-                    onValueChange = { totalWeightText = it },
-                    label = "Total weight (${servingUnit.abbreviation})"
+                    value = totalWeight.text,
+                    onValueChange = { totalWeight = totalWeight.typed(it) },
+                    label = "Total weight (${totalWeight.unit.abbreviation})"
                 )
                 Text(
                     text = "Weight of the whole finished dish. Leave blank if " +
@@ -525,8 +633,7 @@ internal fun RecipeEditorDialog(
                         draft = draft?.recipe,
                         name = name.trim(),
                         servings = servings.toDoubleOrNull() ?: 1.0,
-                        totalWeightGrams = totalWeightText.trim().toDoubleOrNull()
-                            ?.let { servingUnit.toGrams(it) },
+                        totalWeightGrams = totalWeight.grams,
                         ingredientText = ingredientText,
                         stepText = stepText,
                         calories = calories, protein = protein, carbs = carbs, fat = fat,
@@ -1008,7 +1115,7 @@ private fun ShoppingLineCard(
                 )
                 if (line.amounts.isNotEmpty()) {
                     Text(
-                        text = line.amounts.shoppingAmountLabel(),
+                        text = ShoppingAmountFormat.label(line.amounts),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1053,3 +1160,15 @@ private val DAY_KEY_FORMAT: SimpleDateFormat
 
 private val WEEKDAY_FORMAT: SimpleDateFormat
     get() = SimpleDateFormat("EEEE", Locale.US)
+
+/** The editor's weight field across the activity being recreated: grams, the text, the unit. */
+private val RecipeWeightFieldSaver: Saver<RecipeWeightField, Any> = listSaver(
+    save = { listOf(it.grams ?: -1.0, it.text, it.unit.key) },
+    restore = { v ->
+        RecipeWeightField(
+            grams = (v[0] as Double).takeIf { it > 0 },
+            text = v[1] as String,
+            unit = RecipeWeightUnit.fromKey(v[2] as String)
+        )
+    }
+)

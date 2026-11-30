@@ -721,6 +721,36 @@ wording and rules; the data rules are `data/RecipeCatalog.kt`, a port of LiftRef
   shorter name, and a plural query word falls back to its singular.
 - An asset, never a request.
 
+## Dough, recipe search, recipe Share and Print
+
+LIFT superproject spec `2026-11-13-dough-and-shopping-list-design.md` (sections 1.5, 2, 3) and plan
+`2026-11-29-dough-and-shopping-list.md`, Phase A. The rules every build shares are the kit's
+(liftcore 1.12.0): `DoughFormula`, `DoughStyles`, `RecipeText`, `ShoppingAmountFormat`, pinned by
+dugcanlift-kit's `data/*-cases.json`. Never a local copy of the maths or the words.
+
+- **Cook -> Dough** (`DoughSection.kt`), last in the picker. A calculator: in memory only (saveable
+  across recreation), starting at Neapolitan's defaults. The input rules are `data/DoughSave.kt`'s
+  `DoughState`, the two web builds' rules: a new style resets pieces, piece weight, diameter and
+  percentages and keeps the yeast type and fermentation; a new yeast type or fermentation keeps
+  edited water, salt, oil and sugar and puts the yeast back to the style's converted figure; a
+  blank, junk or negative percentage reads as 0; typing a piece weight clears the diameter.
+- **Save as recipe** is `DoughSave`: an ordinary recipe through `ingredientsFromLines` and
+  `RecipeRepository.addRecipe`, the editor's own path, then the editor opens on it. No flour is
+  assumed, so its macros are not set until someone costs it. `DoughSaveTest` checks every
+  `dough-cases.json` case's recipe, and that the lines read back the table's grams under `de_DE`.
+  `fixtures/dough-cases.json` and `.sha256` are the kit's bytes: copy both together, never edit.
+- **`recipeWeightUnit`** (`SettingsStore`, "g"/"oz", grams by default) is the recipe editor's total
+  weight and Dough's piece weight -- not the food log's `servingUnit`. An ounce is the kit's
+  28.349523125 g. `RecipeWeightField` holds grams and the text apart, so switching converts
+  through grams and grams to ounces to grams is exact; it never relabels.
+- **Search** (`RecipeSearch`): title or any ingredient's raw text, case-insensitive substring,
+  cleared whenever the Cook section changes.
+- **Share and Print** on every recipe card and on Dough: Share is `ACTION_SEND` `text/plain`;
+  Print is `TextPrintDocument` (a generalized copy of Coach Android's `PlanPrintoutDocument`) with
+  the pure lines and pages in `data/TextPrintout.kt`. Neither records anything.
+- **`cookDisplay` is the kit's `ShoppingAmountFormat.amount`**, which was ported from it and prints
+  the same for every value; the shopping list calls `ShoppingAmountFormat.label` directly.
+
 ## Send to LIFT: recipes from the browser
 
 The kit's bookmarklet (`dugcanlift-kit/bookmarklet/README.md` -- read it; its "Rules every build
