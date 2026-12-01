@@ -787,6 +787,37 @@ view in them, pinned by `ShoppingAdditionsTest`.
   lowercase) and notes by key, this phone's copy winning; an older file never deletes anything; junk
   entries are skipped; a missing `addedAt` is the time of the restore. Ticks are still never backed
   up. `fixtures/shopping-text-cases.json` and `.sha256` are the kit's bytes: copy both, never edit.
+- **An unparsed line reads once** (liftcore 1.12.1). Unparsed text equal to the line's own name,
+  trimmed and in any case, is left out: the kit's `ShoppingListText` does it on Share and Print, and
+  `ShoppingRows.addedItemText` does it here, so "1 tbsp olive oil" plus a bare "olive oil" adds
+  "olive oil, 1 tbsp", as the list reads it. The fixture case `unparsed-line-reads-once` pins the first.
+
+## Day totals in the meal plan
+
+LIFT superproject spec `2026-11-30-plan-day-totals-design.md`. Under each day's heading in
+Cook -> Plan, two secondary lines, or none:
+
+```
+1640 of 1748 kcal · from 3 of 4 meals
+Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of 49 g
+```
+
+- **The words and the maths are the kit's `PlanDayTotals`** (liftcore 1.13.0), checked against
+  dugcanlift-kit's `plan-day-totals-cases.json` (copied with its `.sha256`; never edit either).
+  Never a local copy. `data/PlanTotals.kt` only says which figures LIFT hands it, with no view in
+  it; `PlanTotalsTest` pins the spec's six behaviors.
+- **A meal's figures are its own snapshot, scaled** -- `PlannedMeal.scaledNutrition`, per gram times
+  `amountGrams` for a meal planned by weight, otherwise per serving times `servings`, unrounded:
+  LIFT iPhone's rule, and what logging it writes. The plan row's calories read the same property,
+  so the row and the total cannot disagree.
+- **A meal without macros is never zero.** No snapshot, or the all-zero "macros not set" shape
+  (fiber does not count), is left out of the sums and counted in "from N of M meals". A day with no
+  meal that has macros shows nothing.
+- **The goal is `GoalStore`'s**, the one Home and the food log read, handed down from `AppTabs`.
+  It is null until the calculator saves one (`goal_set`), so no placeholder ever shows; a goal of
+  0 kcal is no goal. With none, the lines are totals only.
+- **No color, no bar, no warning.** The lines wrap at a narrow width rather than cutting a number
+  off. Nothing is stored and no link changes.
 
 ## Send to LIFT: recipes from the browser
 

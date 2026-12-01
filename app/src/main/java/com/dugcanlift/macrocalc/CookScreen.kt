@@ -64,6 +64,7 @@ import com.dugcanlift.macrocalc.data.Meal
 import com.dugcanlift.macrocalc.data.NutrientDetailsText
 import com.dugcanlift.macrocalc.data.ingredientsFromLines
 import com.dugcanlift.macrocalc.data.recipeNutritionFromText
+import com.dugcanlift.macrocalc.data.PlanTotals
 import com.dugcanlift.macrocalc.data.PlannedMeal
 import com.dugcanlift.macrocalc.data.Recipe
 import com.dugcanlift.macrocalc.data.RecipeDraft
@@ -119,7 +120,11 @@ private enum class CookSection(val label: String) {
 }
 
 @Composable
-fun CookScreen(modifier: Modifier = Modifier) {
+fun CookScreen(
+    modifier: Modifier = Modifier,
+    /** The saved goal Home and the food log read ([GoalStore]); null when none is set. */
+    goal: MacroResult? = null
+) {
     val context = LocalContext.current
     val repo = remember { RecipeRepository.get(context) }
 
@@ -174,7 +179,7 @@ fun CookScreen(modifier: Modifier = Modifier) {
                     onEdit = { editingId = it },
                     onBrowseCatalogue = { browsingCatalogue = true }
                 )
-                CookSection.PLAN -> PlanSection(repo, contentWidth)
+                CookSection.PLAN -> PlanSection(repo, contentWidth, goal)
                 CookSection.SHOPPING -> ShoppingSection(repo, contentWidth)
                 CookSection.DOUGH -> DoughSection(repo, contentWidth, onSaved = { id ->
                     // The new recipe, open in the editor, so the flour can be costed.
@@ -762,7 +767,7 @@ internal fun buildRecipe(
 /* ---------- plan ---------- */
 
 @Composable
-private fun PlanSection(repo: RecipeRepository, contentWidth: Float) {
+private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: MacroResult?) {
     val context = LocalContext.current
     val foodRepo = remember { FoodRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -789,6 +794,7 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float) {
                 // A week's seven columns are too narrow for the meal label beside its recipes.
                 stacked = columns > 2,
                 plan = plan,
+                totals = PlanTotals.lines(plan, day, goal),
                 canAdd = recipes.isNotEmpty(),
                 modifier = cardModifier,
                 onAdd = { meal -> picking = day to meal },
@@ -844,6 +850,8 @@ private fun PlanDayCard(
     day: String,
     stacked: Boolean,
     plan: List<PlannedMeal>,
+    /** [PlanTotals.lines] for this day: none, or the two lines under the heading. */
+    totals: List<String>,
     canAdd: Boolean,
     modifier: Modifier,
     onAdd: (Meal) -> Unit,
@@ -853,6 +861,15 @@ private fun PlanDayCard(
     Card(modifier = modifier, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(if (stacked) 12.dp else 16.dp)) {
             Text(dayLabel(day), style = MaterialTheme.typography.titleMedium)
+            // The day's totals, secondary and unbounded: each line wraps at a narrow width rather
+            // than cutting a number off. No colour and no bar; the numbers are the whole story.
+            totals.forEach { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
 
             Meal.entries.forEach { meal ->
@@ -910,13 +927,8 @@ private fun PlannedRow(
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         Text(planned.recipeName, style = MaterialTheme.typography.bodyMedium)
 
-        // Gram-based plans pin servings to 1.0 (see RecipeRepository.plan()),
-        // so nutrition.calories * planned.servings would show the whole
-        // recipe's calories instead of the portion actually planned —
-        // prefer the gram-scaled preview when both fields are present.
-        val previewCalories = planned.snapshotNutritionPerGram?.let { perGram ->
-            planned.amountGrams?.let { grams -> perGram.calories * grams }
-        } ?: planned.snapshotNutrition?.let { it.calories * planned.servings }
+        // Scaled by grams or servings in one place, the same figure the day totals add up.
+        val previewCalories = planned.scaledNutrition?.calories
 
         previewCalories?.let { calories ->
             Text(

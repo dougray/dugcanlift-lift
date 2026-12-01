@@ -130,6 +130,25 @@ data class PlannedMeal(
         get() = Meal.entries.firstOrNull { it.name == meal } ?: Meal.DINNER
 
     /**
+     * This meal's figures as planned, unrounded: the per-gram snapshot times [amountGrams] for a
+     * meal planned by weight, otherwise the per-serving snapshot times [servings]. LIFT iPhone's
+     * `PlannedMeal.scaledNutrition`, and what logging it writes (before [toFoodEntry]'s own
+     * rounding). The plan row's calories and the day totals ([PlanTotals]) both read it, so they
+     * cannot disagree. Null when the recipe never had macros.
+     *
+     * Gram-based plans pin [servings] to 1.0 (see RecipeRepository.plan()), so the per-serving
+     * snapshot times [servings] would be the whole recipe's figures, not the portion planned:
+     * the gram path wins whenever both fields are present.
+     */
+    val scaledNutrition: RecipeNutrition?
+        get() {
+            val grams = amountGrams
+            val perGram = snapshotNutritionPerGram
+            if (grams != null && perGram != null) return perGram.scaled(grams)
+            return snapshotNutrition?.scaled(servings)
+        }
+
+    /**
      * Builds the log entry for this planned meal, or null when the recipe never
      * had macros. Better no entry than a zero-calorie dinner in the day total.
      *
