@@ -31,7 +31,6 @@ class ShoppingAisleLineTest {
         val line = lines(recipe("Salt to taste")).single()
         assertTrue(line.unparsed.isNotEmpty())
         assertEquals(ShoppingAisle.OTHER, line.aisle)
-        assertEquals(ShoppingAisle.OTHER, ShoppingList.aisleOf("chopped carrots", hasItem = false, unit = null))
     }
 
     @Test
@@ -167,7 +166,7 @@ class AisleFixtureTest {
         assertTrue(cases.size >= 160)
         val wrong = cases.mapNotNull { c ->
             val input = c.getString("input")
-            val expected = ShoppingAisle.fromId(c.getString("aisle"))
+            val expected = ShoppingAisle.fromId(c.getString("aisle"))!!
             val unit = if (c.isNull("unit")) null else c.optString("unit", "").ifEmpty { null }
             val got = when (c.getString("kind")) {
                 "name", "note" -> {

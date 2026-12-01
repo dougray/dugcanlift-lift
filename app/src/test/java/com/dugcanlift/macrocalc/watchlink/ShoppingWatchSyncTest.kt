@@ -77,9 +77,9 @@ class ShoppingWatchSyncTest {
     fun snapshotIsGroupedInAisleOrder() {
         val snap = ShoppingWatchSync.snapshot(rows(listOf(AddedShoppingItem(id = "P", text = "paper towels", addedAt = 1))), emptySet(), 100)
         val ids = snap.sections.map { it.aisle }
-        assertEquals(ids.map { ShoppingAisle.fromId(it) }.sortedBy { it.ordinal }.map { it.id }, ids)
+        assertEquals(ids.map { ShoppingAisle.fromId(it)!! }.sortedBy { it.ordinal }.map { it.id }, ids)
         assertTrue(snap.sections.all { it.lines.isNotEmpty() })
-        snap.sections.forEach { assertEquals(ShoppingAisle.fromId(it.aisle).title, it.heading) }
+        snap.sections.forEach { assertEquals(ShoppingAisle.fromId(it.aisle)!!.title, it.heading) }
         // Every row the phone shows, derived and added, once each.
         assertEquals(rows(listOf(AddedShoppingItem(id = "P", text = "paper towels", addedAt = 1))).map { it.tickKey }.toSet(),
             snap.sections.flatMap { s -> s.lines.map { it.key } }.toSet())

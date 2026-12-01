@@ -94,10 +94,8 @@ object ShoppingRows {
      * aisle the list keeps its own order ([merge]'s: lowercased name, the derived line first, then
      * added lines by when they were added). Grouping changes no number, tick or amount.
      */
-    fun grouped(rows: List<ShoppingRow>): List<Pair<ShoppingAisle, List<ShoppingRow>>> {
-        val byAisle = rows.groupBy { it.aisle }
-        return ShoppingAisle.entries.mapNotNull { aisle -> byAisle[aisle]?.let { aisle to it } }
-    }
+    fun grouped(rows: List<ShoppingRow>): List<Pair<ShoppingAisle, List<ShoppingRow>>> =
+        ShoppingAisle.grouped(rows) { it.aisle }
 
     /**
      * The list as Share and Print give it: the kit's [ShoppingListText], in the order the screen

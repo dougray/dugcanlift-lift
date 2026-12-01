@@ -234,7 +234,7 @@ data class ShoppingListLine(
     val unparsed: List<String> = emptyList(),
     /**
      * Where in a shop the line is found: derived from the name each time the list is built, never
-     * stored, so the kit's table can improve without a migration. See [ShoppingList.aisleOf].
+     * stored, so the kit's table can improve without a migration ([ShoppingAisle.forKey]).
      */
     val aisle: ShoppingAisle = ShoppingAisle.OTHER
 )
@@ -266,10 +266,8 @@ object ShoppingList {
         val amounts = mutableMapOf<String, MutableMap<String, Double>>()
         val names = mutableMapOf<String, String>()
         val unparsed = mutableMapOf<String, MutableList<String>>()
-        // For the aisle: whether any ingredient behind a line had a parsed item, and the first
-        // can or jar unit among them (ShoppingAisle's unit rule, checked before the name).
-        val hasItem = mutableSetOf<String>()
-        val canUnit = mutableMapOf<String, String>()
+        // For the aisle: the ingredients behind each line (ShoppingAisle.forKey reads them).
+        val behind = mutableMapOf<String, MutableList<RecipeIngredient>>()
 
         for ((recipe, servings) in portions) {
             val factor = servings / recipe.safeServings
@@ -280,10 +278,7 @@ object ShoppingList {
                 val key = name.trim().lowercase()
                 if (key.isEmpty()) continue
                 names.putIfAbsent(key, name)
-                if (!ingredient.item.isNullOrBlank()) hasItem += key
-                ingredient.unit?.let { unit ->
-                    if (ShoppingAisle.of("", unit) == ShoppingAisle.CANNED) canUnit.putIfAbsent(key, unit)
-                }
+                behind.getOrPut(key) { mutableListOf() } += ingredient
 
                 val qty = ingredient.qty
                 val unit = ingredient.unit
@@ -302,22 +297,13 @@ object ShoppingList {
                 displayName = names[key] ?: key,
                 amounts = amounts[key]?.toMap() ?: emptyMap(),
                 unparsed = unparsed[key]?.toList() ?: emptyList(),
-                aisle = aisleOf(key, hasItem = key in hasItem, unit = canUnit[key])
+                // The kit's derived-line rule: Other unless an ingredient behind it had a parsed
+                // item, Canned & jarred when any had a can or jar unit, else the key's aisle.
+                aisle = ShoppingAisle.forKey(key, behind[key].orEmpty())
             )
         }
     }
 
-    /**
-     * A derived line's aisle (spec section 3, "One aisle per line"): a can or jar unit on any
-     * ingredient behind it is Canned & jarred, whatever the name; otherwise the kit's matcher on
-     * the line's key, but only when some ingredient behind it had a parsed item. A line made only
-     * of text that never parsed is Other: "Other is fine, a wrong aisle is not."
-     */
-    internal fun aisleOf(key: String, hasItem: Boolean, unit: String?): ShoppingAisle = when {
-        unit != null -> ShoppingAisle.of(key, unit)
-        hasItem -> ShoppingAisle.of(key)
-        else -> ShoppingAisle.OTHER
-    }
 }
 
 /**
