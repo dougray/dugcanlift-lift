@@ -55,9 +55,14 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "LIFT (debug)")
+            // x86_64 for the emulator, beside the two ABIs a release ships.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
         release {
             resValue("string", "app_name", "LIFT")
+            // Photo import's Tesseract is native code: a release ships the two ABIs phones use and
+            // nothing else (LIFT superproject spec 2026-11-11, call 4). PhotoImportTest pins it.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             optimization {
                 enable = false
             }
@@ -145,7 +150,9 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.13.0")
+    // Pinned by commit to the kit's `shopping-aisles` branch while ReciMe (LIFT #5) is built; moves
+    // to the 1.14.0 tag before this leaves draft. Never a branch name or SNAPSHOT.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:acf969223a")
     implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.11.1")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".

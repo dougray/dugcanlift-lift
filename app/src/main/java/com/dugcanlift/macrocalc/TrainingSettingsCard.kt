@@ -250,7 +250,7 @@ private fun PlateSettings(setup: PlateSetup, onChange: (PlateSetup) -> Unit) {
 
 /** A label and its switch, the whole row the touch target. */
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

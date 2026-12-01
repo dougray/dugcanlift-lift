@@ -3,6 +3,8 @@ package com.dugcanlift.macrocalc.data
 import com.dugcanlift.kit.IngredientParser
 import com.dugcanlift.kit.RecipeIngredient
 import com.dugcanlift.kit.RecipeNutrition
+import com.dugcanlift.kit.RecipeTags
+import com.dugcanlift.kit.ShoppingAisle
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.trimZeros
 import org.json.JSONArray
@@ -57,7 +59,14 @@ data class Recipe(
     val sourceTranscript: String? = null,
     val prepMinutes: Int? = null,
     val cookMinutes: Int? = null,
-    val importedAt: Long = System.currentTimeMillis()
+    val importedAt: Long = System.currentTimeMillis(),
+    /**
+     * The person's own words for finding this recipe again ("dinner", "meal prep"), in the order
+     * typed and the case first typed, under the kit's [RecipeTags] rule. This app's own recipe
+     * record, so no shared model changes. Never in a link, a total, an amount or the shopping
+     * list: a tag finds a recipe and does nothing else. See CLAUDE.md "Recipe tags".
+     */
+    val tags: List<String> = emptyList()
 ) {
     val wasImported: Boolean get() = sourceUrl != null
 
@@ -222,7 +231,12 @@ data class ShoppingListLine(
     val displayName: String,
     val amounts: Map<String, Double> = emptyMap(),
     /** Ingredients that never parsed, shown as-is so nothing is dropped. */
-    val unparsed: List<String> = emptyList()
+    val unparsed: List<String> = emptyList(),
+    /**
+     * Where in a shop the line is found: derived from the name each time the list is built, never
+     * stored, so the kit's table can improve without a migration. See [ShoppingList.aisleOf].
+     */
+    val aisle: ShoppingAisle = ShoppingAisle.OTHER
 )
 
 object ShoppingList {
@@ -252,6 +266,10 @@ object ShoppingList {
         val amounts = mutableMapOf<String, MutableMap<String, Double>>()
         val names = mutableMapOf<String, String>()
         val unparsed = mutableMapOf<String, MutableList<String>>()
+        // For the aisle: whether any ingredient behind a line had a parsed item, and the first
+        // can or jar unit among them (ShoppingAisle's unit rule, checked before the name).
+        val hasItem = mutableSetOf<String>()
+        val canUnit = mutableMapOf<String, String>()
 
         for ((recipe, servings) in portions) {
             val factor = servings / recipe.safeServings
@@ -262,6 +280,10 @@ object ShoppingList {
                 val key = name.trim().lowercase()
                 if (key.isEmpty()) continue
                 names.putIfAbsent(key, name)
+                if (!ingredient.item.isNullOrBlank()) hasItem += key
+                ingredient.unit?.let { unit ->
+                    if (ShoppingAisle.of("", unit) == ShoppingAisle.CANNED) canUnit.putIfAbsent(key, unit)
+                }
 
                 val qty = ingredient.qty
                 val unit = ingredient.unit
@@ -279,9 +301,22 @@ object ShoppingList {
                 key = key,
                 displayName = names[key] ?: key,
                 amounts = amounts[key]?.toMap() ?: emptyMap(),
-                unparsed = unparsed[key]?.toList() ?: emptyList()
+                unparsed = unparsed[key]?.toList() ?: emptyList(),
+                aisle = aisleOf(key, hasItem = key in hasItem, unit = canUnit[key])
             )
         }
+    }
+
+    /**
+     * A derived line's aisle (spec section 3, "One aisle per line"): a can or jar unit on any
+     * ingredient behind it is Canned & jarred, whatever the name; otherwise the kit's matcher on
+     * the line's key, but only when some ingredient behind it had a parsed item. A line made only
+     * of text that never parsed is Other: "Other is fine, a wrong aisle is not."
+     */
+    internal fun aisleOf(key: String, hasItem: Boolean, unit: String?): ShoppingAisle = when {
+        unit != null -> ShoppingAisle.of(key, unit)
+        hasItem -> ShoppingAisle.of(key)
+        else -> ShoppingAisle.OTHER
     }
 }
 
@@ -433,6 +468,8 @@ internal fun Recipe.toJson(): JSONObject = JSONObject().apply {
     prepMinutes?.let { put("prepMinutes", it) }
     cookMinutes?.let { put("cookMinutes", it) }
     put("importedAt", importedAt)
+    // Omitted when there are none, as every build writes it (BACKUP-FORMAT `tags`).
+    if (tags.isNotEmpty()) put("tags", JSONArray().also { a -> tags.forEach { a.put(it) } })
 }
 
 internal fun recipeFromJson(o: JSONObject): Recipe = Recipe(
@@ -448,7 +485,9 @@ internal fun recipeFromJson(o: JSONObject): Recipe = Recipe(
     sourceTranscript = o.optStringOrNull("sourceTranscript"),
     prepMinutes = o.finiteIntOrNull("prepMinutes"),
     cookMinutes = o.finiteIntOrNull("cookMinutes"),
-    importedAt = o.finiteLong("importedAt", System.currentTimeMillis())
+    importedAt = o.finiteLong("importedAt", System.currentTimeMillis()),
+    // Leniently: not an array is none, a non-string is dropped, then the tag rule.
+    tags = RecipeTags.lenient(o.opt("tags"))
 )
 
 /* `fromCoach` is LIFT web's own spelling and LIFT web's own shape -- the coach's name, or `true`
