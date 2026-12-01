@@ -3,6 +3,7 @@ package com.dugcanlift.macrocalc.data
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.ShoppingListText
 import org.json.JSONObject
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -103,15 +104,21 @@ object ShoppingRows {
     /**
      * An "Add ingredients to the list" line's text, dugcanlift-kit's `ShoppingList.addedItemText`:
      * a line with amounts reads its name, ", " and the amounts ([ShoppingAmountFormat.label]) with
-     * any text that never parsed after " + " -- "Chicken thigh, 600 g", "olive oil, 1 tbsp + olive
-     * oil". A line with no amounts is its name alone, even when it carries unparsed text, so "salt
-     * to taste" is never written twice.
+     * any text that never parsed after " + " -- "Chicken thigh, 600 g", "Flour, 200 g + a handful".
+     * Unparsed text that only repeats the line's name (trimmed, in any case) is left out, the rule
+     * the kit's `ShoppingListText` follows (liftcore 1.12.1), so "1 tbsp olive oil" plus a bare
+     * "olive oil" reads "olive oil, 1 tbsp" here and on the list. A line with no amounts is its
+     * name alone, even when it carries unparsed text, so "salt to taste" is never written twice.
      */
     fun addedItemText(line: ShoppingListLine): String {
         if (line.amounts.isEmpty()) return line.displayName
-        val parts = listOf(ShoppingAmountFormat.label(line.amounts)) + line.unparsed
+        val name = folded(line.displayName)
+        val parts = listOf(ShoppingAmountFormat.label(line.amounts)) + line.unparsed.filter { folded(it) != name }
         return "${line.displayName}, ${parts.joinToString(" + ")}"
     }
+
+    /** The kit's `ShoppingListText` comparison: trimmed and lowercased, in the root locale. */
+    private fun folded(text: String): String = text.trim().lowercase(Locale.ROOT)
 
     /** "Added 1 item to the list" / "Added {n} items to the list". */
     fun addedMessage(count: Int): String =

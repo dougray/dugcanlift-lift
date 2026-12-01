@@ -202,8 +202,9 @@ class ShoppingAdditionsTest {
         val texts = AddIngredients.texts(chicken, 2.5)
         assertEquals(planned.map(ShoppingRows::addedItemText), texts)
         assertEquals(
-            // A line with no amounts is its name alone, even when it carries unparsed text.
-            listOf("chicken thigh, 750 g", "eggs, 1.88", "olive oil, 1.25 tbsp + olive oil", "rice, 250 g",
+            // A line with no amounts is its name alone, even when it carries unparsed text; the
+            // bare "olive oil" line repeats its name, so it reads once.
+            listOf("chicken thigh, 750 g", "eggs, 1.88", "olive oil, 1.25 tbsp", "rice, 250 g",
                 "salt to taste"),
             texts
         )
@@ -231,8 +232,14 @@ class ShoppingAdditionsTest {
     fun `the added text is the name alone when there is nothing else, and the words are the plan's`() {
         assertEquals("Chicken thigh, 600 g",
             ShoppingRows.addedItemText(ShoppingListLine("chicken thigh", "Chicken thigh", mapOf("g" to 600.0))))
-        assertEquals("olive oil, 1 tbsp + olive oil",
+        // An unparsed line that repeats the name reads once (kit 1.12.1's list rule, applied here).
+        assertEquals("olive oil, 1 tbsp",
             ShoppingRows.addedItemText(ShoppingListLine("olive oil", "olive oil", mapOf("tbsp" to 1.0), listOf("olive oil"))))
+        assertEquals("Olive oil, 1 tbsp",
+            ShoppingRows.addedItemText(ShoppingListLine("olive oil", "Olive oil", mapOf("tbsp" to 1.0), listOf("  OLIVE OIL "))))
+        // Unparsed text that says something else still follows the amounts.
+        assertEquals("Flour, 200 g + a handful",
+            ShoppingRows.addedItemText(ShoppingListLine("flour", "Flour", mapOf("g" to 200.0), listOf("a handful"))))
         assertEquals("Lemons", ShoppingRows.addedItemText(ShoppingListLine("lemons", "Lemons")))
         assertEquals("salt to taste",
             ShoppingRows.addedItemText(ShoppingListLine("salt to taste", "salt to taste", unparsed = listOf("salt to taste"))))
