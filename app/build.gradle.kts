@@ -152,7 +152,10 @@ dependencies {
     // person downloaded; see CLAUDE.md "Street maps".
     // Pinned by commit to the kit's `shopping-aisles` branch while ReciMe (LIFT #5) is built; moves
     // to the 1.14.0 tag before this leaves draft. Never a branch name or SNAPSHOT.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:acf969223a")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:e9870cede7")
+    // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
+    // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:e9870cede7")
     implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.11.1")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
