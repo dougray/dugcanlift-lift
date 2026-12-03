@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,8 @@ fun CoachCard(
     val context = LocalContext.current
     val store = remember { CoachStore.get(context) }
     val settings = remember { SettingsStore.get(context) }
+    // Tape readings ride on their days as `tm` (SHARE-FORMAT "Tape measurements").
+    val tape by remember { com.dugcanlift.macrocalc.data.TapeStore.get(context) }.days.collectAsState()
 
     var editing by remember { mutableStateOf(!store.isConfigured) }
     var email by remember { mutableStateOf(store.email) }
@@ -97,9 +100,9 @@ fun CoachCard(
 
     // Recomputed rather than guessed: the person deserves to know how long the
     // email is before they send one their coach's mail app might mangle.
-    LaunchedEffect(weeks, itemised, sendRoute, sendSteps, sessions, entries, steps, outdoor, editing) {
+    LaunchedEffect(weeks, itemised, sendRoute, sendSteps, sessions, entries, steps, outdoor, tape, editing) {
         if (editing) return@LaunchedEffect
-        val link = CoachShare.buildLink(store, settings, goal, sessions, entries, steps, outdoor)
+        val link = CoachShare.buildLink(store, settings, goal, sessions, entries, steps, outdoor, tape)
         val kb = link.length / 1024.0
         sizeNote = String.format("About %.1f KB of email.", kb) +
             if (CoachShare.linkIsRisky(link))
@@ -192,7 +195,8 @@ fun CoachCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = CoachShare.includedSummary(
-                        store, goal, stepsAvailable = healthConnectAvailable && hasStepsAccess
+                        store, goal, stepsAvailable = healthConnectAvailable && hasStepsAccess,
+                        hasTape = tape.isNotEmpty()
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -313,7 +317,8 @@ fun CoachCard(
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = CoachShare.includedSummary(
-                        store, goal, stepsAvailable = healthConnectAvailable && hasStepsAccess
+                        store, goal, stepsAvailable = healthConnectAvailable && hasStepsAccess,
+                        hasTape = tape.isNotEmpty()
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -322,7 +327,7 @@ fun CoachCard(
                 Button(
                     onClick = {
                         val opened = CoachShare.sendEmail(
-                            context, store, settings, goal, sessions, entries, steps, outdoor
+                            context, store, settings, goal, sessions, entries, steps, outdoor, tape
                         )
                         if (!opened) {
                             feedback.show("No email app is set up on this phone.", long = true)

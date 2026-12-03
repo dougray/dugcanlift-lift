@@ -150,6 +150,8 @@ fun searchExerciseLibraryOwned(
     recentKeys: List<String> = emptyList(),
     notOwned: Set<String> = emptySet(),
     limit: Int = EXERCISE_SEARCH_LIMIT,
+    /** The picker's Sort ([ExerciseSort]), applied before the cap. Null is the history ranking. */
+    sort: ((List<LibraryExercise>) -> List<LibraryExercise>)? = null,
 ): MyEquipment.Filtered<LibraryExercise> {
     val needle = query.trim().lowercase(Locale.US)
 
@@ -161,7 +163,8 @@ fun searchExerciseLibraryOwned(
     }
     val narrowed = MyEquipment.filter(hits, notOwned) { it.equipment }
 
-    return MyEquipment.Filtered(rankByHistory(narrowed.shown, recentKeys).take(limit), narrowed.leftOut)
+    val ordered = sort?.invoke(narrowed.shown) ?: rankByHistory(narrowed.shown, recentKeys)
+    return MyEquipment.Filtered(ordered.take(limit), narrowed.leftOut)
 }
 
 /**

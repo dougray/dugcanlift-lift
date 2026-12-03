@@ -15,6 +15,7 @@ import com.dugcanlift.kit.ShareLinkCodec
 import com.dugcanlift.kit.SharePayload
 import com.dugcanlift.kit.ShareSet
 import com.dugcanlift.kit.ShareSide
+import com.dugcanlift.kit.TapeSite
 import com.dugcanlift.macrocalc.MacroResult
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -53,9 +54,10 @@ object CoachShare {
         sessions: List<WorkoutSession>,
         entries: List<FoodEntry>,
         steps: Map<String, Long> = emptyMap(),
-        outdoor: List<OutdoorActivity> = emptyList()
+        outdoor: List<OutdoorActivity> = emptyList(),
+        tape: Map<String, Map<TapeSite, Double>> = emptyMap()
     ): String {
-        val payload = buildSharePayload(store, settings, goal, sessions, entries, steps, outdoor)
+        val payload = buildSharePayload(store, settings, goal, sessions, entries, steps, outdoor, tape = tape)
         return COACH_URL + "#" + ShareLinkCodec.encodeFragment(payload)
     }
 
@@ -75,9 +77,10 @@ object CoachShare {
         sessions: List<WorkoutSession>,
         entries: List<FoodEntry>,
         steps: Map<String, Long> = emptyMap(),
-        outdoor: List<OutdoorActivity> = emptyList()
+        outdoor: List<OutdoorActivity> = emptyList(),
+        tape: Map<String, Map<TapeSite, Double>> = emptyMap()
     ): Boolean {
-        val link = buildLink(store, settings, goal, sessions, entries, steps, outdoor)
+        val link = buildLink(store, settings, goal, sessions, entries, steps, outdoor, tape)
         val name = store.lifterName.ifBlank { "your client" }
         val subject = "LIFT log from $name - ${shortDate(todayKey())}"
         val summary = weekSummary(goal, sessions, entries, store, steps)
@@ -152,7 +155,9 @@ object CoachShare {
         entries: List<FoodEntry>,
         steps: Map<String, Long>,
         outdoor: List<OutdoorActivity> = emptyList(),
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        /** [TapeStore]'s readings: `tm` on each day in the window that has some, inches. */
+        tape: Map<String, Map<TapeSite, Double>> = emptyMap()
     ): SharePayload {
         val span = store.weeks * 7
         val days = lastDays(span, nowMs)
@@ -181,7 +186,9 @@ object CoachShare {
                                 rpe = set.rpe,
                                 durationSec = set.durationSec?.toDouble(),
                                 distanceMeters = set.distanceMeters,
-                                isWarmup = false,
+                                // SHARE-FORMAT flags bit 0. A working set sends no
+                                // bit, so a log with no warm-ups is the link it was.
+                                isWarmup = set.isWarmup,
                                 // SHARE-FORMAT: flags bits 1-2, beside bit 0's
                                 // warmup flag. Null stays null -- a both-sided
                                 // set sends 0 flags, which the codec trims away
@@ -246,7 +253,10 @@ object CoachShare {
                 // `fx`, itemised or not: totals over only the foods that
                 // recorded each, with the counts. Null -- no key -- when no
                 // food that day recorded any of the three.
-                nutrientTotals = dayEntries.nutrientTotals()
+                nutrientTotals = dayEntries.nutrientTotals(),
+                // `tm`: the day's tape readings, inches as stored. None is no key; a day holding
+                // only tape is still a day (the kit's rule).
+                tape = tape[key]?.takeIf { it.isNotEmpty() }
             )
         }
 
@@ -314,7 +324,7 @@ object CoachShare {
      * The lifter id is left out on purpose: it is a random tag that tells the
      * coach app two links came from the same person, and says nothing about them.
      */
-    fun includedSummary(store: CoachStore, goal: MacroResult?, stepsAvailable: Boolean): String {
+    fun includedSummary(store: CoachStore, goal: MacroResult?, stepsAvailable: Boolean, hasTape: Boolean = false): String {
         val items = mutableListOf<String>()
         if (store.lifterName.isNotBlank()) items += "your name"
         val profile = store.profile
@@ -325,6 +335,7 @@ object CoachShare {
         )
         if (profileParts.isNotEmpty()) items += joinWithAnd(profileParts)
         if (store.bodyweights().isNotEmpty()) items += "bodyweight"
+        if (hasTape) items += "tape measurements"
         if (goal != null) items += "your calorie and macro goal"
         items += "every workout set"
         items += if (store.itemisedFood) "every food you logged" else "daily food totals"

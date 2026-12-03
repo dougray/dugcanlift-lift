@@ -115,7 +115,14 @@ data class WorkoutSet(
      * phone reads heart rate, nothing here writes one, an edit to the set's numbers keeps it, and
      * deleting the set deletes it. It never reaches a coach, LIFT web or a CSV file.
      */
-    val maxBpm: Int? = null
+    val maxBpm: Int? = null,
+    /**
+     * A warm-up set: logged, shown in the secondary color with "warmup" beside it, and left out of
+     * the next weight, the lighter-week check, records, estimated-1RM charts and the year's and
+     * week's set counts -- LIFT iPhone's `SetEntry.isWarmup`. BACKUP-FORMAT `isWarmup: true`, omitted
+     * when false; SHARE-FORMAT flags bit 0.
+     */
+    val isWarmup: Boolean = false
 ) {
     /** Weight moved, for the sets where that means something. */
     val volumeLb: Double
@@ -169,7 +176,7 @@ data class PrescribedSet(
                 weightLb?.let { parts += "${it.trimZeros()} lb" }
                 reps?.let { parts += "$it reps" }
             }
-            rpe?.let { parts += "RPE ${it.trimZeros()}" }
+            rpe?.let { parts += EffortDisplay.labeled(it) }
             durationSec?.let { parts += "${it}s" }
             distanceMeters?.let { parts += "${it.trimZeros()}m" }
             side?.let { parts += it.short }
@@ -229,6 +236,9 @@ data class LoggedExercise(
 
     /** How many sets are logged per side, for the "L 3 · R 3" line. */
     fun setCount(side: SetSide?): Int = sets.count { it.side == side }
+
+    /** The sets that are not warm-ups: what the next weight, records, charts and counts read. */
+    val workingSets: List<WorkoutSet> get() = sets.filterNot { it.isWarmup }
 
     /** True once any set of this exercise names a side. */
     val hasPerSideSets: Boolean get() = sets.any { it.side != null }
@@ -290,6 +300,8 @@ internal fun WorkoutSet.toJson(): JSONObject = JSONObject().apply {
     kind?.let { put("kind", it.wire) }
     // Omitted when not measured, so a set with no heart rate writes the object it always did.
     maxBpm?.let { put("maxBpm", it) }
+    // BACKUP-FORMAT `isWarmup: true`, omitted when false: a working set writes the object it always did.
+    if (isWarmup) put("isWarmup", true)
 }
 
 /** A heart rate as a file holds it: a whole bpm above zero, or nothing. Junk is not measured. */
@@ -312,7 +324,9 @@ internal fun workoutSetFromJson(o: JSONObject): WorkoutSet = WorkoutSet(
     kind = SetKind.fromWire(o.opt("kind")),
     // No `maxBpm`, or anything but a whole bpm above zero, is not measured: an older file restores
     // exactly as it did.
-    maxBpm = o.bpmOrNull("maxBpm")
+    maxBpm = o.bpmOrNull("maxBpm"),
+    // Only `true` is a warm-up; anything else, or nothing, is a working set, never a failed read.
+    isWarmup = o.opt("isWarmup") == true
 )
 
 internal fun LoggedExercise.toJson(): JSONObject = JSONObject().apply {

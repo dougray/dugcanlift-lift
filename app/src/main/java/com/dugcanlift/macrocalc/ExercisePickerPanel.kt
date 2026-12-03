@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import com.dugcanlift.macrocalc.data.ExerciseSort
+import com.dugcanlift.macrocalc.data.WorkoutRepository
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,15 +88,45 @@ fun ExercisePickerPanel(
     }
 
     val recentKeys = remember(known) { known.map { it.matchKey } }
-    val search = remember(library, query, filter, recentKeys, filtering) {
+    // Sort (spec item 26): Recent, Most done or A to Z, stored on this phone. It orders the chips of
+    // their own lifts and the search results, before the cap. Identity is name|equipment.
+    val settings = remember { SettingsStore.get(context) }
+    var sort by remember { mutableStateOf(settings.exerciseSort) }
+    val history = remember(known) { ExerciseSort.history(WorkoutRepository.get(context).sessions.value) }
+    val sortedKnown = remember(known, sort, history) {
+        ExerciseSort.sorted(known, sort, history, { it.name }, { it.equipment })
+    }
+    val search = remember(library, query, filter, recentKeys, filtering, sort, history) {
         library?.let {
-            searchExerciseLibraryOwned(it, query, filter, recentKeys, notOwned = if (filtering) notOwned else emptySet())
+            searchExerciseLibraryOwned(
+                it, query, filter, recentKeys, notOwned = if (filtering) notOwned else emptySet(),
+                sort = { list -> ExerciseSort.sorted(list, sort, history, { e -> e.name }, { e -> e.storedEquipment }) }
+            )
         }
     }
     val results = search?.shown.orEmpty()
     val leftOut = search?.leftOut ?: 0
 
     NameField(value = query, onValueChange = { query = it }, label = "Exercise")
+
+    Spacer(modifier = Modifier.height(8.dp))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+    ) {
+        Text(text = ExerciseSort.LABEL, style = MaterialTheme.typography.labelLarge)
+        ExerciseSort.Order.entries.forEach { order ->
+            FilterChip(
+                selected = sort == order,
+                onClick = {
+                    sort = order
+                    settings.exerciseSort = order
+                },
+                label = { Text(order.label) }
+            )
+        }
+    }
 
     // Their own lifts, before they have typed anything to narrow by.
     if (query.isBlank() && known.isNotEmpty()) {
@@ -103,7 +135,7 @@ fun ExercisePickerPanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
         ) {
-            known.forEach { item ->
+            sortedKnown.forEach { item ->
                 AssistChip(
                     onClick = { onAdd(item.name, item.equipment) },
                     label = { Text(item.displayName) }

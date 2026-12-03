@@ -110,7 +110,7 @@ android {
 tasks.withType<Test>().configureEach {
     inputs.file("src/main/AndroidManifest.xml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*") }, fileTree("src/debug/assets"))
+    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*", "splits*", "exercises*") }, fileTree("src/debug/assets"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -163,7 +163,8 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.13.0")
+    // Pinned to the week-tools-kit commit (Train tools) until the 1.15.0 tag; moved to the tag on Doug's OK.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:68e7383ae3c16f81f379585d17561965cc12b78b")
     implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.13.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".

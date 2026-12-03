@@ -11,6 +11,11 @@ class SettingsStore private constructor(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("dcl_settings", Context.MODE_PRIVATE)
 
+    init {
+        // Every line that prints effort reads this; it follows the stored setting from launch.
+        EffortDisplay.scale = EffortDisplay.scaleFor(prefs.getBoolean(EffortDisplay.ENABLED_KEY, false))
+    }
+
     var focus: TrainingFocus
         get() {
             val stored = prefs.getString(KEY_FOCUS, null) ?: return TrainingFocus.BODYBUILDING
@@ -110,13 +115,66 @@ class SettingsStore private constructor(context: Context) {
         }
 
     /**
-     * The equipment this lifter does **not** have, as [MyEquipment] spells it. Empty -- and no key
-     * at all -- means everything is owned, so an untouched phone hides nothing. On this phone only,
-     * like [roadFoodRecent].
+     * Every gym and the current one ([Gyms]). The first read builds "My gym" from the old
+     * equipment and plate keys and stores it; from then on those keys are left in place and no
+     * longer read. On this phone only, like [roadFoodRecent]: not in the backup file.
+     */
+    var gyms: Gyms
+        get() {
+            val raw = prefs.getString(Gyms.STORAGE_KEY, null)
+            val gyms = Gyms.fromJson(raw, MyEquipment.load(prefs), PlateSetup.fromJson(prefs.getString(KEY_PLATE_SETUP, null)))
+            if (raw == null) prefs.edit().putString(Gyms.STORAGE_KEY, gyms.toJson()).apply()
+            return gyms
+        }
+        set(value) { prefs.edit().putString(Gyms.STORAGE_KEY, value.toJson()).apply() }
+
+    /** The current gym ([Gyms.currentGym]). */
+    val currentGym: Gym get() = gyms.currentGym
+
+    /**
+     * The equipment the **current gym** does **not** have, as [MyEquipment] spells it. Empty means
+     * everything is owned, so an untouched phone hides nothing.
      */
     var equipmentNotOwned: Set<String>
-        get() = MyEquipment.load(prefs)
-        set(value) = MyEquipment.save(value, prefs)
+        get() = currentGym.notOwned
+        set(value) { gyms = gyms.updateCurrent { it.copy(notOwned = value.toSet()) } }
+
+    /** Whether Train offers a warm-up ramp above an exercise's sets ([WarmupSuggestion]). On unless turned off. */
+    var suggestsWarmups: Boolean
+        get() = prefs.getBoolean(WarmupSuggestion.ENABLED_KEY, true)
+        set(value) { prefs.edit().putBoolean(WarmupSuggestion.ENABLED_KEY, value).apply() }
+
+    /** Whether Train suggests a lighter week ([LighterWeek]). On unless turned off. */
+    var suggestsLighterWeek: Boolean
+        get() = prefs.getBoolean(LighterWeek.ENABLED_KEY, true)
+        set(value) { prefs.edit().putBoolean(LighterWeek.ENABLED_KEY, value).apply() }
+
+    /** The lighter weeks taken, the last eight, and the snooze ([LighterWeek.State]). On this phone only. */
+    var lighterWeeks: LighterWeek.State
+        get() = LighterWeek.State.fromJson(prefs.getString(LighterWeek.STATE_KEY, null))
+        set(value) { prefs.edit().putString(LighterWeek.STATE_KEY, value.toJson()).apply() }
+
+    /** The Add Exercise picker's order ([ExerciseSort]): Recent until someone chooses. */
+    var exerciseSort: ExerciseSort.Order
+        get() = ExerciseSort.Order.fromKey(prefs.getString(ExerciseSort.STORAGE_KEY, null))
+        set(value) { prefs.edit().putString(ExerciseSort.STORAGE_KEY, value.key).apply() }
+
+    /**
+     * "Show effort as RIR": off by default. Display only -- every set still stores, backs up and
+     * sends RPE ([com.dugcanlift.kit.Effort]). Writing it also sets [EffortDisplay.scale], which every
+     * line that prints effort reads.
+     */
+    var showsEffortAsRir: Boolean
+        get() = prefs.getBoolean(EffortDisplay.ENABLED_KEY, false)
+        set(value) {
+            prefs.edit().putBoolean(EffortDisplay.ENABLED_KEY, value).apply()
+            EffortDisplay.scale = EffortDisplay.scaleFor(value)
+        }
+
+    /** Ready-made's "Days a week", 2 to 6, 3 until someone chooses ([StarterSplitChoice]). */
+    var splitDays: Int
+        get() = prefs.getInt(StarterSplitChoice.DAYS_KEY, StarterSplitChoice.DEFAULT_DAYS).coerceIn(StarterSplitChoice.DAY_CHOICES.first(), StarterSplitChoice.DAY_CHOICES.last())
+        set(value) { prefs.edit().putInt(StarterSplitChoice.DAYS_KEY, value).apply() }
 
     /** Whether Train suggests the next weight ([ProgressionRule]). On unless turned off. */
     var suggestsNextWeight: Boolean
@@ -158,13 +216,13 @@ class SettingsStore private constructor(context: Context) {
         set(value) { prefs.edit().putBoolean(LiveSessionScreen.ENABLED_KEY, value).apply() }
 
     /**
-     * The plates on the rack and what each bar weighs, for the plate line under a set's weight
-     * ([PlateMath]). Pounds. Unset or unreadable is the standard gym, never an empty rack. On this
-     * phone only: not in the backup file, as the iPhone's is not.
+     * The **current gym's** plates and what each bar weighs, for the plate line under a set's weight
+     * ([PlateMath]). Pounds. Never an empty rack. On this phone only: not in the backup file, as the
+     * iPhone's is not.
      */
     var plateSetup: PlateSetup
-        get() = PlateSetup.fromJson(prefs.getString(KEY_PLATE_SETUP, null))
-        set(value) { prefs.edit().putString(KEY_PLATE_SETUP, value.toJson()).apply() }
+        get() = currentGym.plates
+        set(value) { gyms = gyms.updateCurrent { it.copy(plates = value) } }
 
     /**
      * Where a run's heart rate comes from ([HeartRateSourcePicker]). Unset is automatic, which

@@ -97,6 +97,8 @@ object BackupStore {
         val weights = JSONObject()
         coach.bodyweights().forEach { (date, lb) -> weights.put(date, lb) }
         data.put("weights", weights)
+        // BACKUP-FORMAT `tape`: day → site → inches, beside `weights`, omitted when empty.
+        TapeStore.get(context).all().takeIf { it.isNotEmpty() }?.let { data.put("tape", Tape.toBackup(it)) }
 
         // Steps are not here. They are read from Health Connect at the moment
         // they are needed rather than stored, so this app has nothing of its
@@ -149,7 +151,7 @@ object BackupStore {
 
         data.optJSONArray("workouts")?.let { array ->
             val incoming = (0 until array.length()).mapNotNull {
-                runCatching { workoutSessionFromJson(array.getJSONObject(it)) }.getOrNull()
+                runCatching { withIosWarmups(workoutSessionFromJson(array.getJSONObject(it)), ios?.optJSONObject("sets")) }.getOrNull()
             }
             added += WorkoutRepository.get(context).restoreMissing(incoming)
         }
@@ -242,6 +244,11 @@ object BackupStore {
             }
         }
 
+        // Tape: additive by (day, site), this phone's reading winning; junk skipped, never fatal.
+        data.optJSONObject("tape")?.let { incoming ->
+            added += TapeStore.get(context).restore(Tape.fromBackup(incoming))
+        }
+
         // Keep the parts of the file this app cannot read, so saving again
         // returns them intact. See coach/BACKUP-FORMAT.md in the site repo.
         root.optJSONObject("ext")?.let { ext ->
@@ -296,6 +303,21 @@ object BackupStore {
      * wrote them only there; the common field wins whenever both exist.
      * iOS never recorded saturated fat, so there is nothing to fall back to.
      */
+    /**
+     * BACKUP-FORMAT's `isWarmup`, read from `ext.ios.sets` (keyed by set id) where the common field
+     * is missing: an iPhone file written before the flag joined the common shape kept it only there.
+     * Only `true` marks a warm-up; the common field's own `true` always stands.
+     */
+    internal fun withIosWarmups(session: WorkoutSession, iosSets: JSONObject?): WorkoutSession {
+        if (iosSets == null || iosSets.length() == 0) return session
+        fun warm(id: String) = iosSets.optJSONObject(id)?.opt("isWarmup") == true ||
+            iosSets.optJSONObject(id.uppercase())?.opt("isWarmup") == true
+        if (session.exercises.none { e -> e.sets.any { !it.isWarmup && warm(it.id) } }) return session
+        return session.copy(exercises = session.exercises.map { e ->
+            e.copy(sets = e.sets.map { if (!it.isWarmup && warm(it.id)) it.copy(isWarmup = true) else it })
+        })
+    }
+
     internal fun withIosDetails(entry: FoodEntry, extras: JSONObject?): FoodEntry =
         if (extras == null) entry else entry.copy(
             sugarG = entry.sugarG ?: optNutrient(extras, "sugarG"),
@@ -458,7 +480,7 @@ object BackupStore {
      *  reads steps from Health Connect, so a browser's `steps` is preserved,
      *  not stored. */
     internal val STORED = setOf(
-        "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights",
+        "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights", "tape",
         "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes"
     )
 
