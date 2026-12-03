@@ -63,7 +63,8 @@ class PhotoImportTest {
     @Test
     fun everyCpuTypeShipsPhotoImport() {
         // Doug, 2026-12-03: every CPU type ships, Tesseract included, so x86 Chromebooks keep the
-        // app. The per-CPU splits are the only ABI rule; AGP refuses ndk abiFilters beside them.
+        // app. The per-CPU splits are the only ABI rule: an ndk abiFilters beside them would strip
+        // x86 from the universal APK, the one the website links to.
         val gradle = File("build.gradle.kts").readText()
         assertTrue(gradle.contains("""include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")"""))
         assertTrue(gradle.contains("isUniversalApk = true"))

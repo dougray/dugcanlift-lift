@@ -70,8 +70,9 @@ android {
     // under 30 MB, and MapLibre's native library alone is ~10 MB per CPU type.
     // The universal APK is still the one the website links to. Every CPU type ships, photo
     // import's Tesseract included (Doug, 2026-12-03, over the ReciMe spec's ARM-only call 4), so
-    // x86 Chromebooks keep working. No ndk abiFilters anywhere: AGP refuses them beside these
-    // splits. PhotoImportTest pins it.
+    // x86 Chromebooks keep working. No ndk abiFilters anywhere: beside these splits AGP still
+    // builds the x86 APKs, but strips x86 from the universal one, which is the APK the website
+    // links to (checked on AGP 9.5, 2026-12-03). PhotoImportTest pins it.
     splits {
         abi {
             isEnable = true

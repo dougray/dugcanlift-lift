@@ -908,8 +908,9 @@ as constants beside the screens, and tests pin them.
   the paste box, then the person's Read it and Save as before. `PhotoImport` is the state, with no
   view in it. The picture is never stored, backed up or sent. Every CPU type ships it -- the per-CPU
   splits' four ABIs and the universal APK -- so x86 Chromebooks keep the app (Doug, 2026-12-03,
-  over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: AGP refuses it beside the
-  splits (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
+  over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: beside the splits AGP still
+  builds the x86 APKs but strips x86 from the universal APK, the one the website links to
+  (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
 
 ## Cook week tools: Fill my week, Move, Add all, Duplicate
 
