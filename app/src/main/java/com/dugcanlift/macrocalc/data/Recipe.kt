@@ -87,6 +87,16 @@ data class Recipe(
             if (weight <= 0) return null
             return total.scaled(1.0 / weight)
         }
+
+    /**
+     * Duplicate: a new recipe with a new id, [name] (the kit's `CopyName`, see [Duplicate]) and
+     * [now] as its time, and everything else this one stores -- ingredients, steps, macros, weight,
+     * the source and its credit, tags. Planned meals and the shopping list are not the recipe's, so
+     * nothing of theirs comes with it. Ingredients are immutable values here, with no id of their
+     * own, so the copy shares no row it could change.
+     */
+    fun duplicated(name: String, now: Long = System.currentTimeMillis(), newId: String = UUID.randomUUID().toString()): Recipe =
+        copy(id = newId, name = name, importedAt = now)
 }
 
 /**
@@ -134,6 +144,39 @@ data class PlannedMeal(
     val coachName: String? = null
 ) {
     val isLogged: Boolean get() = loggedFoodEntryId != null
+
+    companion object {
+        /**
+         * A meal of [recipe] on [date] at [meal], with its snapshot taken now: per serving, and per
+         * gram as well when planned by weight. [RecipeRepository.plan] books with it and Fill my
+         * week's review previews with it, so a suggestion's figures are the booked meal's.
+         */
+        fun of(
+            recipe: Recipe,
+            date: String,
+            meal: Meal,
+            servings: Double = 1.0,
+            amountGrams: Double? = null,
+            fromCoach: Boolean = false,
+            coachName: String? = null
+        ): PlannedMeal = PlannedMeal(
+            recipeId = recipe.id,
+            date = date,
+            meal = meal.name,
+            servings = servings,
+            amountGrams = amountGrams,
+            recipeName = recipe.name,
+            // Snapshot at plan time, per serving. PlannedMeal.toFoodEntry
+            // passes servings through, so this must NOT be pre-scaled.
+            snapshotNutrition = recipe.nutritionPerServing,
+            // Snapshot at plan time, per gram, only for the gram-based
+            // flow — a later edit to the recipe must not change an
+            // already-planned meal.
+            snapshotNutritionPerGram = if (amountGrams != null) recipe.nutritionPerGram else null,
+            fromCoach = fromCoach,
+            coachName = coachName
+        )
+    }
 
     val mealOrDefault: Meal
         get() = Meal.entries.firstOrNull { it.name == meal } ?: Meal.DINNER
@@ -256,6 +299,12 @@ object ShoppingList {
      */
     fun forRecipe(recipe: Recipe, servings: Double): List<ShoppingListLine> =
         aggregate(listOf(recipe to servings))
+
+    /**
+     * Several recipes, each at its own servings, as one set of lines: "Add all to the list". The
+     * same aggregator again, so butter in two recipes is one line, as it is on the plan's list.
+     */
+    fun forPortions(portions: List<Pair<Recipe, Double>>): List<ShoppingListLine> = aggregate(portions)
 
     /**
      * The one aggregator: each recipe's non-optional ingredients scaled by the servings asked for

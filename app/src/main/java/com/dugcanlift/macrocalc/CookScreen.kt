@@ -86,6 +86,12 @@ import com.dugcanlift.macrocalc.data.RecipeWeightField
 import com.dugcanlift.macrocalc.data.RecipeWeightUnit
 import com.dugcanlift.macrocalc.data.ShoppingList
 import com.dugcanlift.macrocalc.data.AddIngredients
+import com.dugcanlift.macrocalc.data.AddAll
+import com.dugcanlift.macrocalc.data.Duplicate
+import com.dugcanlift.macrocalc.data.shown
+import com.dugcanlift.macrocalc.data.FillWeekInput
+import com.dugcanlift.macrocalc.data.PlanMove
+import androidx.compose.ui.platform.LocalView
 import com.dugcanlift.macrocalc.data.RoadFoodStore
 import com.dugcanlift.macrocalc.data.ShoppingRow
 import com.dugcanlift.macrocalc.data.ShoppingRows
@@ -234,6 +240,12 @@ private fun RecipesSection(
     var addingToList by rememberSaveable { mutableStateOf<String?>(null) }
     // The recipe open in Cook mode, by id.
     var cookingId by rememberSaveable { mutableStateOf<String?>(null) }
+    // "Add all to the list" open, for the recipes shown under the selected tag.
+    var addingAll by rememberSaveable { mutableStateOf(false) }
+    // Duplicate: the copy is saved at once and its editor opens, the name field showing the copy name.
+    val duplicate: (Recipe) -> Unit = { recipe ->
+        scope.launch { repo.duplicateRecipe(recipe.id)?.let { onEdit(it.id) } }
+    }
     val columns = AdaptiveLayout.cardColumns(contentWidth)
     // The tag chips: All, then the tags in use, most-used first (the kit's RecipeTags). A chip whose
     // last recipe went falls back to All, so a filtered list can never be left with no way out.
@@ -271,6 +283,8 @@ private fun RecipesSection(
                 colors = dclTextFieldColors()
             )
             Spacer(modifier = Modifier.height(12.dp))
+            // The search text AND the chip: both narrow the same list. Search does not read tags.
+            val sorted = RecipeSearch.shown(recipes, query, selectedTag)
             if (chips.isNotEmpty()) {
                 ChipRow(
                     options = listOf<String?>(null) + chips,
@@ -280,11 +294,14 @@ private fun RecipesSection(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
+            // A tag is a collection: under a tag chip, everything shown onto the shopping list at once.
+            if (selectedTag != null && sorted.isNotEmpty()) {
+                OutlinedButton(onClick = { addingAll = true }, colors = dclOutlinedButtonColors()) {
+                    Text(AddAll.TITLE)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
-            // The search text AND the chip: both narrow the same list. Search does not read tags.
-            val sorted = recipes
-                .filter { RecipeSearch.matches(it, query) && RecipeTags.matches(it.tags, selectedTag) }
-                .sortedBy { it.name.lowercase() }
             val share: (Recipe) -> Unit = { shareText(context, recipeText(it)) }
             val print: (Recipe) -> Unit = { TextPrintDocument.print(context, it.name, recipeText(it)) }
             if (sorted.isEmpty()) {
@@ -298,7 +315,8 @@ private fun RecipesSection(
                         onShare = { share(recipe) },
                         onPrint = { print(recipe) },
                         onAddToList = { addingToList = recipe.id },
-                        onCook = { cookingId = recipe.id }
+                        onCook = { cookingId = recipe.id },
+                        onDuplicate = { duplicate(recipe) }
                     )
                 }
             } else {
@@ -311,7 +329,8 @@ private fun RecipesSection(
                             onShare = { share(recipe) },
                             onPrint = { print(recipe) },
                             onAddToList = { addingToList = recipe.id },
-                            onCook = { cookingId = recipe.id }
+                            onCook = { cookingId = recipe.id },
+                            onDuplicate = { duplicate(recipe) }
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -355,6 +374,26 @@ private fun RecipesSection(
             onClose = { cookingId = null }
         )
     }
+    if (addingAll) {
+        val tagShown = RecipeTags.selection(tag, RecipeTags.chips(recipes.map { it.tags }))
+        val shown = RecipeSearch.shown(recipes, query, tagShown)
+        if (tagShown == null || shown.isEmpty()) {
+            addingAll = false
+        } else {
+            AddAllDialog(
+                tag = tagShown,
+                recipes = shown,
+                onAdd = { portions ->
+                    addingAll = false
+                    scope.launch {
+                        val count = repo.addItems(AddAll.texts(portions))
+                        feedback.show(ShoppingRows.addedMessage(count))
+                    }
+                },
+                onDismiss = { addingAll = false }
+            )
+        }
+    }
     addingToList?.let { id -> recipes.firstOrNull { it.id == id } }?.let { recipe ->
         AddIngredientsDialog(
             recipe = recipe,
@@ -383,6 +422,7 @@ internal fun recipeText(recipe: Recipe): String = RecipeText.text(
     perServing = recipe.nutritionPerServing
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecipeCard(
     recipe: Recipe,
@@ -391,7 +431,8 @@ private fun RecipeCard(
     onShare: () -> Unit,
     onPrint: () -> Unit,
     onAddToList: () -> Unit,
-    onCook: () -> Unit
+    onCook: () -> Unit,
+    onDuplicate: () -> Unit
 ) {
     Card(modifier = modifier, onClick = onClick, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -459,13 +500,20 @@ private fun RecipeCard(
             // The recipe as plain text: the share sheet, or paper. Neither is a send and neither
             // records anything. Named for the recipe, as LIFT web's buttons are, so a screen
             // reader does not hear a row of identical "Share"s. Cook comes first: it is the one
-            // that is used with flour on your hands.
-            Row {
+            // that is used with flour on your hands. Duplicate sits beside Share, and the row wraps
+            // rather than squeezing a word in two on a phone.
+            FlowRow {
                 TextButton(
                     onClick = onCook,
                     colors = dclTextButtonColors(),
                     modifier = Modifier.semantics { contentDescription = "Cook ${recipe.name}" }
                 ) { Text(COOK_BUTTON) }
+                // A copy to make a variation of: saved at once, and its editor opens.
+                TextButton(
+                    onClick = onDuplicate,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = Duplicate.accessibleName(recipe.name) }
+                ) { Text(Duplicate.LABEL) }
                 TextButton(
                     onClick = onShare,
                     colors = dclTextButtonColors(),
@@ -964,6 +1012,23 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: Macro
     val plan by repo.plan.collectAsState()
 
     var picking by rememberSaveable { mutableStateOf<Pair<String, Meal>?>(null) }
+    // The meal whose Move dialog is open, by id.
+    var movingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filling by rememberSaveable { mutableStateOf(false) }
+    val view = LocalView.current
+    val days = weekDays()
+
+    // A move, by drag or by the dialog: the same row on another day or meal, then a screen reader
+    // hears where it went. Onto its own slot, or for a logged meal, nothing happens.
+    val move: (PlannedMeal, String, Meal) -> Unit = { planned, day, meal ->
+        if (PlanMove.canMove(planned) && PlanMove.changes(planned, day, meal)) {
+            scope.launch {
+                if (repo.move(planned.id, day, meal)) {
+                    view.announceForAccessibility(PlanMove.announcement(planned.recipeName, dayLabel(day), meal))
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (recipes.isEmpty()) {
@@ -973,6 +1038,18 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: Macro
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+
+        // Fill my week: shown whenever the plan is, and disabled with the reason under it.
+        val unavailable = FillWeekInput.unavailable(goal, recipes)
+        OutlinedButton(
+            onClick = { filling = true },
+            enabled = unavailable == null,
+            colors = dclOutlinedButtonColors()
+        ) { Text(FillWeekInput.TITLE) }
+        unavailable?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(modifier = Modifier.height(12.dp))
 
         val columns = AdaptiveLayout.planDayColumns(contentWidth)
         val dayCard: @Composable (String, Modifier) -> Unit = { day, cardModifier ->
@@ -999,21 +1076,44 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: Macro
                 onRemove = { planned ->
                     scope.launch { repo.unplan(planned.id) }
                     feedback.showUndo("Removed ${planned.recipeName}") { repo.restorePlanned(planned) }
-                }
+                },
+                onMove = { planned -> movingId = planned.id },
+                onDrop = { id, meal -> plan.firstOrNull { it.id == id }?.let { move(it, day, meal) } }
             )
         }
         if (columns == 1) {
-            weekDays().forEach { day ->
+            days.forEach { day ->
                 dayCard(day, Modifier.fillMaxWidth().padding(bottom = 12.dp))
             }
         } else {
-            rowMajor(weekDays(), columns).forEach { row ->
+            rowMajor(days, columns).forEach { row ->
                 GridRow(cells = row, columns = columns, gap = if (columns > 2) 8f else AdaptiveLayout.GRID_GAP_DP) { day ->
                     dayCard(day, Modifier.fillMaxSize())
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
+    }
+
+    movingId?.let { id -> plan.firstOrNull { it.id == id } }?.let { planned ->
+        MoveMealDialog(
+            planned = planned,
+            days = days,
+            dayLabel = ::dayLabel,
+            onMove = { day, meal ->
+                movingId = null
+                move(planned, day, meal)
+            },
+            onDismiss = { movingId = null }
+        )
+    }
+    if (filling) {
+        FillWeekDialog(
+            repo = repo,
+            goal = goal,
+            days = days,
+            onDismiss = { filling = false }
+        )
     }
 
     picking?.let { (day, meal) ->
@@ -1043,7 +1143,10 @@ private fun PlanDayCard(
     modifier: Modifier,
     onAdd: (Meal) -> Unit,
     onLog: (PlannedMeal) -> Unit,
-    onRemove: (PlannedMeal) -> Unit
+    onRemove: (PlannedMeal) -> Unit,
+    onMove: (PlannedMeal) -> Unit,
+    /** A meal dragged here by its id, onto [Meal]: it is added beside what is there. */
+    onDrop: (String, Meal) -> Unit
 ) {
     Card(modifier = modifier, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(if (stacked) 12.dp else 16.dp)) {
@@ -1076,6 +1179,7 @@ private fun PlanDayCard(
                                     planned = planned,
                                     onLog = { onLog(planned) },
                                     onRemove = { onRemove(planned) },
+                                    onMove = { onMove(planned) },
                                     narrow = stacked
                                 )
                             }
@@ -1083,13 +1187,15 @@ private fun PlanDayCard(
                     }
                 }
 
+                // Every slot takes a dragged meal, outlined in the accent while one is over it.
+                val dropModifier = Modifier.mealDropTarget { id -> onDrop(id, meal) }
                 if (stacked) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth().then(dropModifier).padding(vertical = 4.dp)) {
                         Text(text = meal.label, style = MaterialTheme.typography.bodySmall)
                         slot(Modifier.fillMaxWidth())
                     }
                 } else {
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().then(dropModifier).padding(vertical = 4.dp)) {
                         Text(
                             text = meal.label,
                             style = MaterialTheme.typography.bodySmall,
@@ -1108,10 +1214,18 @@ private fun PlannedRow(
     planned: PlannedMeal,
     onLog: () -> Unit,
     onRemove: () -> Unit,
+    onMove: () -> Unit,
     /** In a week's narrow column: the two actions stack rather than breaking "Remove" in two. */
     narrow: Boolean = false
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    // A long press lifts the meal to drag it to another slot; a logged meal is in the food log on
+    // its day and stays put. Move below does the same without a drag.
+    val canMove = PlanMove.canMove(planned)
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .then(if (canMove) Modifier.mealDragSource(planned.id) else Modifier)
+            .padding(bottom = 4.dp)
+    ) {
         Text(planned.recipeName, style = MaterialTheme.typography.bodyMedium)
 
         // Scaled by grams or servings in one place, the same figure the day totals add up.
@@ -1131,6 +1245,13 @@ private fun PlannedRow(
                 planned.snapshotNutrition != null ->
                     TextButton(onClick = onLog, colors = dclTextButtonColors()) { Text("Log it", maxLines = 1) }
             }
+            if (canMove) {
+                TextButton(
+                    onClick = onMove,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = PlanMove.title(planned.recipeName) }
+                ) { Text(PlanMove.LABEL, maxLines = 1) }
+            }
             TextButton(onClick = onRemove, colors = dclTextButtonColors()) { Text("Remove", maxLines = 1) }
         }
         if (narrow) {
@@ -1143,7 +1264,7 @@ private fun PlannedRow(
 }
 
 @Composable
-private fun RecipePickerDialog(
+internal fun RecipePickerDialog(
     recipes: List<Recipe>,
     onDismiss: () -> Unit,
     // recipe, servings, amountGrams — amountGrams is non-null only for the
@@ -1619,9 +1740,9 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
 /* ---------- days ---------- */
 
 /** Today plus six. A plan is a week you are shopping for, not a calendar. The watch's list's rule too. */
-private fun weekDays(): List<String> = ShoppingWatchSync.upcomingDays()
+internal fun weekDays(): List<String> = ShoppingWatchSync.upcomingDays()
 
-private fun dayLabel(key: String): String {
+internal fun dayLabel(key: String): String {
     if (key == todayKey()) return "Today"
     val date = DAY_KEY_FORMAT.parse(key) ?: return key
     val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }

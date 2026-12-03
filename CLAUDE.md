@@ -859,6 +859,40 @@ as constants beside the screens, and tests pin them.
   over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: AGP refuses it beside the
   splits (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
 
+## Cook week tools: Fill my week, Move, Add all, Duplicate
+
+LIFT superproject spec `2026-12-02-cook-fill-week-drag-collections-duplicate-design.md` (items 19,
+20, 30, 31) and its plan. The shared rules are the kit's (liftcore 1.15.0: `FillWeek`, `CopyName`),
+pinned by dugcanlift-kit's `fill-week-cases.json` and `copy-name-cases.json` (copied with their
+`.sha256`; never edit or regenerate either). LIFT's rules, with no view in them, are
+`data/FillWeekInput.kt` and `data/CookWeekTools.kt`; the words are the spec's, as constants there.
+
+- **Fill my week** (Cook -> Plan) hands the kit the figures day totals read: a planned meal's own
+  scaled snapshot, a recipe's per-serving macros, `GoalStore`'s goal, today plus six. Disabled with
+  "Fill my week needs your goal. Set one first." or "None of your recipes has macros yet." The
+  review (`FillWeekReview`) is a value: Suggest, servings, Change (the plan's own picker, grams
+  included), Remove, Back and Cancel write nothing; "Add N meals to the plan" books what stands in
+  one write (`RecipeRepository.planAll`), built by `PlannedMeal.of`, the function `plan` books with,
+  so a suggestion's day lines are the booked day's. **It ranks recipes and grades nothing**: no
+  "best", "match", percentage or color, which `FillWeekTest` checks on every string. The meals to
+  fill are `SettingsStore.fillWeekSlots` (`fillWeekSlots`), this phone only, never backed up.
+- **Move** on every unlogged planned meal (a logged one is in the food log on its day: no Move, no
+  drag), a dialog over the shown days and four meals, and a long-press drag (`PlanDrag.kt`: the id
+  only, under `PlanMove.DRAG_LABEL`, flags 0 so it never leaves the app) onto any slot, outlined in
+  the accent. Only `date` and `meal` change; onto its own slot is nothing; onto an occupied slot it
+  goes beside. TalkBack hears "Moved Turkey chili to Tuesday, dinner." `MoveWithoutDraggingTest`
+  moves one through the dialog alone, a Compose test under Robolectric -- which is why unit tests
+  merge the app's resources (`isIncludeAndroidResources`) and run under a plain `Application`
+  (`robolectric.properties`): `LiftApplication`'s MapLibre guard needs native code.
+- **Add all to the list** under a tag chip (a tag is the collection; nothing new is stored): the
+  recipes shown (chip and search, `RecipeSearch.shown`), each at its own servings by 0.5, through
+  one `ShoppingList.forPortions` aggregate as added lines. Never merged with what is on the list.
+- **Duplicate** on every recipe card (saved at once, the editor opens; Cancel keeps it) and every
+  routine card (named first, since a LIFT routine cannot be renamed; a named folder's copy takes a
+  turn in its rotation and says so). A copy is every field under a new id, name and time, exercises
+  under new ids with their sides, groups and kinds -- plain fields here, nothing to re-key. Planned
+  meals, the shopping list, bookings and history are not copied. No backup or link change.
+
 ## Send to LIFT: recipes from the browser
 
 The kit's bookmarklet (`dugcanlift-kit/bookmarklet/README.md` -- read it; its "Rules every build

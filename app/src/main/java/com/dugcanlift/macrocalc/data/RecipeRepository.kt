@@ -71,6 +71,21 @@ class RecipeRepository private constructor(context: Context) {
     }
 
     /**
+     * Duplicate: a copy of recipe [id] under the kit's copy name, saved at once, or null when there
+     * is no such recipe. The editor opens on it; Cancel there keeps it and Delete removes it.
+     */
+    suspend fun duplicateRecipe(id: String, now: Long = System.currentTimeMillis()): Recipe? =
+        withContext(Dispatchers.IO) {
+            val current = readRecipes()
+            val original = current.firstOrNull { it.id == id } ?: return@withContext null
+            val copy = original.duplicated(Duplicate.recipeName(original, current), now)
+            val updated = current + copy
+            writeRecipes(updated)
+            _recipes.value = updated
+            copy
+        }
+
+    /**
      * Deletes a recipe and any *unlogged* plan entries pointing at it.
      *
      * Logged entries are left alone: the [FoodEntry] they produced carries its
@@ -104,26 +119,35 @@ class RecipeRepository private constructor(context: Context) {
         /** The coach who booked it, when the plan named one. */
         coachName: String? = null
     ) = withContext(Dispatchers.IO) {
-        val entry = PlannedMeal(
-            recipeId = recipe.id,
-            date = date,
-            meal = meal.name,
-            servings = servings,
-            amountGrams = amountGrams,
-            recipeName = recipe.name,
-            // Snapshot at plan time, per serving. PlannedMeal.toFoodEntry
-            // passes servings through, so this must NOT be pre-scaled.
-            snapshotNutrition = recipe.nutritionPerServing,
-            // Snapshot at plan time, per gram, only for the gram-based
-            // flow — a later edit to the recipe must not change an
-            // already-planned meal.
-            snapshotNutritionPerGram = if (amountGrams != null) recipe.nutritionPerGram else null,
-            fromCoach = fromCoach,
-            coachName = coachName
-        )
+        val entry = PlannedMeal.of(recipe, date, meal, servings, amountGrams, fromCoach, coachName)
         val updated = readPlan() + entry
         writePlan(updated)
         _plan.value = updated
+    }
+
+    /**
+     * Books [meals] in one write, in order: Fill my week's "Add N meals to the plan". They are
+     * ordinary meals, built by [PlannedMeal.of] as [plan] builds one.
+     */
+    suspend fun planAll(meals: List<PlannedMeal>) = withContext(Dispatchers.IO) {
+        if (meals.isEmpty()) return@withContext
+        val updated = readPlan() + meals
+        writePlan(updated)
+        _plan.value = updated
+    }
+
+    /**
+     * Moves a planned meal to [date] and [meal]: the same row, id, servings or grams, snapshot and
+     * coach marker, only its day and meal changed ([PlanMove]). A logged meal, a meal not here, or
+     * a move onto its own slot writes nothing and returns false.
+     */
+    suspend fun move(id: String, date: String, meal: Meal): Boolean = withContext(Dispatchers.IO) {
+        val current = readPlan()
+        val updated = PlanMove.move(current, id, date, meal)
+        if (updated === current) return@withContext false
+        writePlan(updated)
+        _plan.value = updated
+        true
     }
 
     suspend fun unplan(id: String) = withContext(Dispatchers.IO) {

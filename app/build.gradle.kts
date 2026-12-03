@@ -91,6 +91,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        // Compose UI tests under Robolectric need the app's merged resources and manifest
+        // (Material 3's strings; the test manifest's ComponentActivity): MoveWithoutDraggingTest.
+        unitTests.isIncludeAndroidResources = true
+    }
     buildFeatures {
         compose = true
         // Each build type sets its own app_name, so the launcher shows which is which.
@@ -166,12 +171,13 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    // An exact release tag, never a branch or SNAPSHOT.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.14.0")
+    // An exact release tag, never a branch or SNAPSHOT. 1.15.0 brings Cook week tools'
+    // FillWeek and CopyName.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.15.0")
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.14.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.14.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.15.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.15.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))
@@ -180,6 +186,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Compose UI tests under Robolectric, so CI runs them: Move without a drag (MoveWithoutDraggingTest).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
