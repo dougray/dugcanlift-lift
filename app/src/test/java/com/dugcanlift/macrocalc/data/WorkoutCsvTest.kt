@@ -13,8 +13,8 @@ import java.time.ZoneOffset
  * A port of LIFT iPhone's `WorkoutCSVTests`, case for case, against its fixtures copied unchanged
  * (`fixtures/csv-*.csv`, built from the shapes of real exports people have published; none of the
  * three apps documents its format). Pounds where the iPhone asserts kilograms, because this build
- * stores pounds; plus what this build does differently -- warm-ups left out and counted, two
- * workouts on a day kept as two sessions, a zero read as a blank.
+ * stores pounds; plus what this build does differently -- two workouts on a day kept as two
+ * sessions, a zero read as a blank. Warm-ups are kept as warm-ups, as on the iPhone.
  */
 class WorkoutCsvTest {
 
@@ -137,9 +137,12 @@ class WorkoutCsvTest {
         val first = WorkoutCsv.plan(workouts, listOf(mine), ZoneOffset.UTC)
         assertEquals(1, first.outcome.daysAdded)
         assertEquals(1, first.outcome.daysSkipped)
-        assertEquals(6, first.outcome.setsAdded) // 7 sets on Mar 2, one of them a warm-up
-        assertEquals(1, first.outcome.warmupsLeftOut)
+        assertEquals(7, first.outcome.setsAdded) // 7 sets on Mar 2, one of them a warm-up, kept
         assertEquals(listOf("2026-03-02"), first.sessions.map { it.date })
+        // The warm-up is kept, as a warm-up: it is in the log and out of every count that reads working sets.
+        val bench = first.sessions.single().exercises.first { it.name == "Bench Press" }
+        assertEquals(listOf(true, false, false, false), bench.sets.map { it.isWarmup })
+        assertEquals(3, bench.workingSets.size)
         assertEquals("Upper A", first.sessions.single().name)
 
         val again = WorkoutCsv.plan(workouts, listOf(mine) + first.sessions, ZoneOffset.UTC)
@@ -170,18 +173,15 @@ class WorkoutCsvTest {
 
     @Test fun `the words before and after`() {
         assertEquals(
-            "Added 3 days (40 sets). 2 days you already had training on were left as they were. " +
-                "1 warm-up set was left out: LIFT for Android doesn't mark warm-ups.",
-            WorkoutCsv.summary(WorkoutCsv.Outcome(daysAdded = 3, setsAdded = 40, daysSkipped = 2, warmupsLeftOut = 1))
+            "Added 3 days (40 sets). 2 days you already had training on were left as they were.",
+            WorkoutCsv.summary(WorkoutCsv.Outcome(daysAdded = 3, setsAdded = 40, daysSkipped = 2))
         )
         assertEquals("Added 1 day (1 set).", WorkoutCsv.summary(WorkoutCsv.Outcome(daysAdded = 1, setsAdded = 1)))
         val workouts = WorkoutCsv.read(fixture("csv-strong-semicolon")).parse(null)
-        assertEquals("2 workouts, 8 sets, 2026-03-02 to 2026-03-04.", WorkoutCsv.describe(workouts) { it.toString() })
+        // Every set the file holds, the warm-up included: it is imported as one.
+        assertEquals("2 workouts, 9 sets, 2026-03-02 to 2026-03-04.", WorkoutCsv.describe(workouts) { it.toString() })
         assertEquals("No sets found in this file.", WorkoutCsv.describe(emptyList()) { it.toString() })
-        assertEquals(
-            "1 warm-up set will be left out: LIFT for Android doesn't mark warm-ups.",
-            WorkoutCsv.warmupLine(WorkoutCsv.warmups(workouts), done = false)
-        )
+        assertEquals(1, WorkoutCsv.warmups(workouts))
     }
 
     // MARK: - Out
@@ -213,5 +213,18 @@ class WorkoutCsvTest {
         )
         assertEquals("1", WorkoutCsv.export(listOf(rows[0].copy(weightKg = 1.0001))).lines()[1].split(",")[7])
         assertEquals(LocalDate.of(2026, 10, 26).toString(), rows[0].dayKey)
+    }
+
+    /** A warm-up goes out marked in the Warmup column, as the iPhone writes it, and a working set blank. */
+    @Test fun `the export writes the warmup column`() {
+        val session = WorkoutSession(date = "2026-12-01", name = "Push", exercises = listOf(
+            LoggedExercise(name = "Bench Press", equipment = "Barbell", sets = listOf(
+                WorkoutSet(weightLb = 45.0, reps = 10, isWarmup = true),
+                WorkoutSet(weightLb = 225.0, reps = 5)
+            ))
+        ))
+        val lines = WorkoutCsv.export(WorkoutCsv.exportRows(listOf(session))).lines()
+        assertEquals("yes", lines[1].split(",")[5])
+        assertEquals("", lines[2].split(",")[5])
     }
 }

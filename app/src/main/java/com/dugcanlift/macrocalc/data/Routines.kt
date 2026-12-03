@@ -79,7 +79,7 @@ data class RoutineExercise(
             parts += "$targetSets sets"
             targetReps?.let { parts += "x $it" }
             targetWeightLb?.let { parts += "@ ${it.toInt()} lb" }
-            targetRpe?.let { parts += "RPE ${it}" }
+            targetRpe?.let { parts += EffortDisplay.labeled(it) }
             targetDurationSec?.let { parts += "${it}s" }
             targetDistanceMeters?.let { parts += "${it.toInt()}m" }
             // "4 sets x 8 @ 185 lb · set 3 drop, set 4 rest-pause": the kinded sets, by number.

@@ -191,12 +191,12 @@ fun List<WorkoutSession>.historyFor(
 fun LoggedExercise.topWeightLb(): Double? = sets.mapNotNull { it.weightLb }.maxOrNull()
 
 /**
- * Estimated one-rep max via the Epley formula, taking the best set.
+ * Estimated one-rep max via the Epley formula, taking the best working set: a warm-up is not read.
  *
  * It's an estimate, and it drifts at high rep counts — but it's the standard
  * way to compare 185x5 against 195x3, which raw top weight can't do.
  */
-fun LoggedExercise.estimatedOneRepMax(): Double? = sets
+fun LoggedExercise.estimatedOneRepMax(): Double? = workingSets
     .mapNotNull { set ->
         val weight = set.weightLb ?: return@mapNotNull null
         val reps = set.reps ?: return@mapNotNull null

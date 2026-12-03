@@ -265,6 +265,58 @@ nothing in the backup.
   booking names, a lift logged a side at a time, a bodyweight lift, a first session, a session whose
   name matches two routines, or with "Suggest the next weight" off (`SettingsStore.suggestsNextWeight`).
 
+## Train tools: warm-ups, lighter weeks, gyms, records, tape, sort, RIR, the routine editor, starter splits
+
+LIFT superproject spec `docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md`,
+items 21-29, and plan `docs/superpowers/plans/2026-12-02-train-from-alpha-progression.md` (Phase A).
+The rules and their words are the kit's (`WarmupRamp`, `DeloadRule`, `PersonalBests`, `Effort`,
+`StarterSplitPicker`, `TapeSite`, `CopyName`); each app-side test reads the kit's fixture from
+`src/test/resources/fixtures/` (`*-cases.json` + `.sha256`), copied byte for byte and never
+regenerated here. **Fixtures win over spec examples.**
+
+- **The warm-up flag** is `WorkoutSet.isWarmup`, written to JSON only when true. A warm-up row reads
+  in the secondary color with "warmup"; a long press on a row (or the TalkBack action) marks it
+  Warmup or Working, and the set form has a Working / Warmup choice. Left out of the next weight,
+  the lighter week, records, e1RM and side balance, "Your year", "Muscles this week" and the week
+  card's logged half (`LoggedExercise.workingSets`). Sent as `flags` bit 0; an iPhone backup's
+  warm-ups are read from `ext.ios.sets[id].isWarmup` (`BackupStore.withIosWarmups`).
+- **Warm-ups** (`data/WarmupSuggestion.kt`): "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x
+  2" and Add, under the next weight, while "Suggest warmups" is on and the exercise has a working
+  weight and no warm-up. The load is the current gym's (`Gyms.roundDown`: plate math on a bar, the
+  dumbbells owned, else 5 lb steps).
+- **Lighter weeks** (`data/LighterWeek.kt`): "A lighter week?" at the top of Train. Never reads a
+  session started from a routine any booking names, nor days inside a lighter week. State on this
+  phone only (`lighter_weeks`: the last 8 `{from, to}` and `snoozedUntil`). During one, the next
+  weight is `DeloadRule.line`.
+- **Gyms** (`data/Gyms.kt`, `gyms` in settings, never in the backup): the first read builds "My gym"
+  from `equipment_not_owned` and `plate_setup_pounds`, which are then no longer read or written.
+  `SettingsStore.equipmentNotOwned` / `plateSetup` read and write the current gym. Training settings
+  lists gyms (Equipment, Plates and bars, Dumbbells). "Gym: Home" shows on Train only with two or
+  more. A dumbbell lift steps to the next dumbbell owned and backs off to the heaviest at or under
+  90%.
+- **New bests** (`data/NewBests.kt`): under the day's last session, worked out when shown, never
+  stored. A lift is name, equipment and side; a day's sessions are pooled.
+- **Tape** (`data/TapeStore.kt`, Home → Body weight → Tape): inches, one reading per day and site.
+  It travels in the backup as `data.tape` and in Send to Coach as `tm`.
+  `TapeTest` checks the `tm` this build writes against LIFT web's own output
+  (`tape-share-expected.json`), as text, so site order counts.
+- **Sort** (`data/ExerciseSort.kt`, `exercise_sort`): Recent, Most done, A to Z in the picker, on the
+  chips of your own lifts and on search before the 40-row cap. Identity is name|equipment.
+- **RIR** (`data/EffortDisplay.kt`, `shows_effort_as_rir`): display only, one process-wide scale.
+  Every line that prints effort goes through it. Storage, backup, CSV and both formats stay RPE; a
+  typed RIR stores `10 − RIR`, and outside 0-10 is refused on either scale (`effort-cases.json`).
+  Tests that set RIR put RPE back in `@After`.
+- **Routine editor** (`RoutineEditorScreen.kt`, rules in `data/RoutineEditing.kt`): Edit on a routine
+  card, never for one a booking names. Arrange on each folder header moves an exercise up, down or
+  to another routine by menu; a moved exercise leaves its superset and both routines are
+  regrouped. "Copy a routine in" uses `Routine.duplicated` (the same function as the Cook branch) and
+  `CopyName.next` only when the name is taken in the folder. Done saves. **No drag** yet: the
+  menu is the whole of it.
+- **Starter splits**: `assets/splits.json` + `splits.sha256` are the kit's (26 routines, 12 folders);
+  `StarterSplitsTest` checks the hash. Ready-made asks "Days a week" (`split_days`, default 3) and
+  reads the current gym, lists the strength splits that fit with every exercise shown, "Add these N
+  routines", then "Mobility and runs".
+
 ## Live session
 
 A port of LIFT iPhone's live session tools (lift-ios #58, its CLAUDE.md "Live sessions" and the
@@ -350,15 +402,15 @@ Where this build differs from the iPhone, and why:
 - **Weights become pounds**, rounded to the hundredth, because every weight here is pounds.
 - **A zero is a blank.** Set fields are optional here; "0.0" on a pull-up is a bodyweight lift, not
   a 0 lb load, and an all-blank set is dropped.
-- **Warm-ups are left out and counted**, in the dialog before Import and in the result after it.
-  This build has no warm-up flag, and a warm-up stored as a working set would count in volume, the
-  next weight and the muscles.
+- **Warm-ups are kept as warm-ups** (`WorkoutSet.isWarmup`, since the Train tools) and counted in the
+  dialog before Import. Before the flag existed they were left out, because a warm-up stored as a
+  working set would count in volume, the next weight and the muscles; now those leave it out.
 - **FitNotes' category is read but not kept**: a logged exercise has no muscle field here.
 - **Two workouts on one day stay two sessions**, because a day here can hold several; the iPhone
   has one day and folds them into it.
 - **The export is the iPhone's file**: one row per set, `Weight (kg)` converted from pounds, blanks
-  blank (a set with no weight or reps leaves the cell empty, where the iPhone writes `0`), Warmup
-  always empty. Decimals drop a bare trailing point (`1.00` is `1`, the iPhone would write `1.`).
+  blank (a set with no weight or reps leaves the cell empty, where the iPhone writes `0`), and the
+  Warmup column written from the flag. Decimals drop a bare trailing point (`1.00` is `1`, the iPhone would write `1.`).
 - Imported sessions are ordinary sessions: they are in the backup file and Send to Coach like any
   other, as imported days are on the iPhone.
 
@@ -374,7 +426,7 @@ them.
 - **Your year** (Train, under Outdoor's highlights) is every day of the last 53 weeks as a square,
   the reader's first weekday at the top. Levels are fixed steps of a day's sets -- 1-9, 10-19, 20 or
   more -- not quartiles, so a day reads the same next month. Days after today draw as nothing.
-  **Every set counts**: the iPhone leaves warm-ups out, and this build records no warm-up flag.
+  **Every working set counts**: warm-ups are left out, as the iPhone leaves them out.
 - **Muscles this week** (Train) counts sets per primary muscle, the reader's first weekday to today.
   This build's logged exercise has no muscle field, so the muscle comes from `exercises.json` by
   name and equipment, then by name alone (`MuscleWeek.lookup`, keyed as `matchKey` is). An exercise
@@ -483,9 +535,9 @@ not. **The sentence itself is never shortened** — three builds share it — so
 name with no end to it is the view's problem, answered in the view
 (`maxLines = 2` and an ellipsis).
 
-**No warmup flag exists here**, so `loggedIn` has nothing to exclude -- web
-filters warmups out of both halves. If one is ever recorded on this platform,
-that function is where it is dropped, on both halves, masked and never compared.
+**Warm-ups are dropped in `loggedIn`** (`LoggedExercise.workingSets`), as web
+filters them out of both halves; the asked half never holds one, because
+PLAN-FORMAT never sends a warm-up.
 
 **Sides are `PerSideLogging`'s, not a second reading.** `targetsLabel` is the
 same `L 3/3 · R 2/3` the session header has shown since per-side prescriptions

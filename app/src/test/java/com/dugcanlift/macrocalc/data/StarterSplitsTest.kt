@@ -61,17 +61,79 @@ class StarterSplitsTest {
 
     // MARK: - What shipped
 
-    @Test fun `the ten splits are there, in five folders`() {
-        assertEquals(10, splits.size)
+    @Test fun `the twenty-six routines are there, in twelve folders`() {
+        // dugcanlift-kit's splits.json since the Train tools (spec item 29): the five folders this
+        // build always had, then seven more strength splits for home gyms, dumbbells and bodyweight.
+        assertEquals(26, splits.size)
         assertEquals(
-            listOf("Push/Pull/Legs", "Upper/Lower", "Full Body", "Mobility & Recovery", "Running"),
+            listOf("Push/Pull/Legs", "Upper/Lower", "Full Body", "Mobility & Recovery", "Running",
+                   "Home Gym Upper/Lower", "Home Gym Push/Pull/Legs", "Dumbbell Full Body",
+                   "Dumbbell Upper/Lower", "Dumbbell Push/Pull/Legs", "Bodyweight Full Body",
+                   "Bodyweight Upper/Lower"),
             splits.map { it.folder }.distinct()
         )
         assertEquals(
             listOf("Push", "Pull", "Legs", "Upper", "Lower", "Full Body",
                    "Mobility", "Active Rest", "Short Run", "Long Run"),
-            splits.map { it.name }
+            splits.take(10).map { it.name }
         )
+    }
+
+    @Test fun `the asset is the kit's bytes`() {
+        // Copied from dugcanlift-kit with splits.sha256, as road-food.json is: never edited here.
+        val bytes = File("src/main/assets/$STARTER_SPLITS_ASSET").readBytes()
+        val expected = File("src/main/assets/splits.sha256").readText().trim().split(Regex("\\s+")).first()
+        val actual = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        assertEquals(expected, actual)
+    }
+
+    // MARK: - Picking by days and equipment (split-picks-cases.json, the kit's)
+
+    private fun fixture(name: String): String =
+        String(javaClass.classLoader!!.getResourceAsStream("fixtures/$name")!!.readBytes(), Charsets.UTF_8)
+
+    @Test fun `split picks are the kit's cases, through what Ready-made shows`() {
+        val picker = com.dugcanlift.kit.StarterSplitPicker.splits(File("src/main/assets/$STARTER_SPLITS_ASSET").readText())
+        val cases = org.json.JSONObject(fixture("split-picks-cases.json")).getJSONArray("cases")
+        assertTrue(cases.length() > 0)
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val notOwned = c.getJSONArray("notOwned").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+            val expect = c.getJSONArray("expect").let { a -> (0 until a.length()).map { a.getString(it) } }
+            val offer = StarterSplitChoice.offer(splits, picker, c.getInt("days"), notOwned)
+            assertEquals(c.getString("id"), expect, offer.fitting.map { it.first })
+        }
+    }
+
+    @Test fun `split-picks fixture is the kit's bytes`() {
+        val sum = fixture("split-picks-cases.sha256").trim().split(Regex("\\s+")).first()
+        val bytes = javaClass.classLoader!!.getResourceAsStream("fixtures/split-picks-cases.json")!!.readBytes()
+        val actual = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        assertEquals(sum, actual)
+    }
+
+    @Test fun `mobility and runs are offered for any week, apart from the strength splits`() {
+        val picker = com.dugcanlift.kit.StarterSplitPicker.splits(File("src/main/assets/$STARTER_SPLITS_ASSET").readText())
+        listOf(2, 6).forEach { days ->
+            val offer = StarterSplitChoice.offer(splits, picker, days, emptySet())
+            assertEquals(listOf("Mobility & Recovery", "Running"), offer.others.map { it.first })
+        }
+    }
+
+    @Test fun `nothing fits, and Show all lists every strength split`() {
+        val picker = com.dugcanlift.kit.StarterSplitPicker.splits(File("src/main/assets/$STARTER_SPLITS_ASSET").readText())
+        val everything = MyEquipment.kinds.map { it.id }.toSet() + setOf("body only", "")
+        val none = StarterSplitChoice.offer(splits, picker, 4, everything)
+        assertTrue(none.fitting.isEmpty())
+        val all = StarterSplitChoice.offer(splits, picker, 4, everything, showAll = true)
+        assertEquals(10, all.fitting.size)
+    }
+
+    @Test fun `the words`() {
+        assertEquals("Add these 3 routines", StarterSplitChoice.addLabel(3))
+        assertEquals("Days a week", StarterSplitChoice.DAYS_LABEL)
+        assertEquals("Mobility and runs", StarterSplitChoice.OTHERS_HEADING)
+        assertEquals("With your equipment at Home", StarterSplitChoice.gymLine(Gym(name = "Home")))
     }
 
     @Test fun `mobility, recovery and running are timed, never repped`() {

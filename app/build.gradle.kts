@@ -118,7 +118,7 @@ android {
 tasks.withType<Test>().configureEach {
     inputs.file("src/main/AndroidManifest.xml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*") }, fileTree("src/debug/assets"))
+    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*", "splits*", "exercises*") }, fileTree("src/debug/assets"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -171,8 +171,8 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    // An exact release tag, never a branch or SNAPSHOT. 1.15.0 brings Cook week tools'
-    // FillWeek and CopyName.
+    // An exact release tag, never a branch or SNAPSHOT. 1.15.0 is the release that carries Cook
+    // week tools (FillWeek, CopyName) and Train tools.
     implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.15.0")
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.

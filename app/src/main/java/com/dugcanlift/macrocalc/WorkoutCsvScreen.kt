@@ -153,10 +153,6 @@ private fun WorkoutCsvImportDialog(
                 workouts?.let {
                     Spacer(Modifier.height(4.dp))
                     Text(WorkoutCsv.describe(it, ::csvDay), style = MaterialTheme.typography.bodyMedium)
-                    WorkoutCsv.warmupLine(WorkoutCsv.warmups(it), done = false)?.let { line ->
-                        Spacer(Modifier.height(4.dp))
-                        Text(line, style = MaterialTheme.typography.bodyMedium)
-                    }
                 }
                 if (reading.needsUnit) {
                     Spacer(Modifier.height(12.dp))

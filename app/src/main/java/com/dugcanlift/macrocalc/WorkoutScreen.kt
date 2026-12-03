@@ -1,5 +1,22 @@
 package com.dugcanlift.macrocalc
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.dugcanlift.kit.DeloadRule
+import com.dugcanlift.kit.PersonalBests
+import com.dugcanlift.macrocalc.data.Gyms
+import com.dugcanlift.macrocalc.data.LighterWeek
+import com.dugcanlift.macrocalc.data.NewBests
+import com.dugcanlift.macrocalc.data.RoutineEditing
+import com.dugcanlift.macrocalc.data.StarterSplitChoice
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.graphics.Color
+import com.dugcanlift.macrocalc.data.EffortDisplay
+import com.dugcanlift.macrocalc.data.WarmupSuggestion
 import com.dugcanlift.liftmap.RouteMap
 import com.dugcanlift.macrocalc.ui.theme.dclAccentText
 import androidx.activity.compose.BackHandler
@@ -113,7 +130,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import com.dugcanlift.macrocalc.data.Duplicate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -144,7 +160,10 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
     val live by liveStore.live.collectAsState()
     val restRunning by liveStore.timer.current.collectAsState()
     val restCue by liveStore.timer.cue.collectAsState()
-    val plateSetup = rememberPlateSetup()
+    // Gyms (spec item 23): the current one's plates, dumbbells and equipment. "Gym: Home" at the top
+    // of the day switches it, shown only with two or more.
+    var gyms by remember { mutableStateOf(settings.gyms) }
+    val plateSetup = gyms.currentGym.plates
 
     LaunchedEffect(Unit) {
         workouts.load()
@@ -174,6 +193,16 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
     var focus by remember { mutableStateOf(settings.focus) }
     // Read as Train opens; the switch is on Home, and leaving Train for Home disposes this screen.
     val suggestsNextWeight = remember { settings.suggestsNextWeight }
+    val suggestsWarmups = remember { settings.suggestsWarmups }
+    val suggestsLighterWeek = remember { settings.suggestsLighterWeek }
+    var lighterWeeks by remember { mutableStateOf(settings.lighterWeeks) }
+    // The routine editor and Arrange (item 28), opened from a routine card and a folder header.
+    var editingRoutineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var arrangingFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    // Ready-made (item 29): "Show all splits" when nothing fits, for this visit only.
+    var showsAllSplits by rememberSaveable { mutableStateOf(false) }
+    var splitDays by remember { mutableStateOf(settings.splitDays) }
+    var changingGym by rememberSaveable { mutableStateOf(false) }
 
     // The week the coach's-plan-beside-your-log card is showing, and the day of it it has open.
     // Both null means "follow Train": the week containing the day on screen, with that day open.
@@ -257,6 +286,41 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
 
     // Each part once, placed by width: one column exactly as on the phone, or the day's lifting
     // beside Outdoor once two phone-width panes fit, with routines as a card grid below both.
+    // The top of the day: "Gym: Home" (two or more gyms), then the lighter week (item 22).
+    val trainTopBlock: @Composable () -> Unit = rememberMovablePart {
+        if (gyms.showsMenu) {
+            GymMenu(gyms) { id ->
+                gyms = gyms.select(id)
+                settings.gyms = gyms
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+        val today = todayKey()
+        val active = lighterWeeks.active(today)
+        val offer = remember(sessions, routines, scheduledSessions, lighterWeeks) {
+            LighterWeek.suggestion(suggestsLighterWeek, today, sessions, routines, scheduledSessions, lighterWeeks)
+        }
+        if (active != null || offer != null) {
+            LighterWeekCard(
+                active = active,
+                lines = offer?.lines.orEmpty(),
+                onStart = {
+                    lighterWeeks = lighterWeeks.starting(today)
+                    settings.lighterWeeks = lighterWeeks
+                },
+                onNotNow = {
+                    lighterWeeks = lighterWeeks.snoozing(today)
+                    settings.lighterWeeks = lighterWeeks
+                },
+                onEnd = {
+                    lighterWeeks = lighterWeeks.ending(today)
+                    settings.lighterWeeks = lighterWeeks
+                }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
     val focusBlock: @Composable () -> Unit = rememberMovablePart {
         Text(text = "Focus", style = MaterialTheme.typography.labelLarge)
         Spacer(modifier = Modifier.height(8.dp))
@@ -512,11 +576,17 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
             byFolder.forEach { (folder, folderRoutines) ->
                 // A named folder in rotation order, so it reads as the rotation it is.
                 val list = RoutineRotation.listed(folderRoutines)
-                Text(
-                    text = "$folder (${list.size})",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$folder (${list.size})",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { arrangingFolder = folder }, colors = dclTextButtonColors()) {
+                        Text(RoutineEditing.ARRANGE)
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 val routineCard: @Composable (Routine, Modifier) -> Unit = { routine, cardModifier ->
                     RoutineCard(
@@ -531,6 +601,9 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                         },
                         onChange = { updated -> scope.launch { routineRepo.save(updated) } },
                         onDelete = { scope.launch { routineRepo.delete(routine.id) } },
+                        // A coach's routine has no Edit: those numbers are the coach's.
+                        onEdit = if (RoutineEditing.isCoachBooked(routine, scheduledSessions)) null
+                            else { { editingRoutineId = routine.id } },
                         onDuplicate = { duplicatingId = routine.id }
                     )
                 }
@@ -573,7 +646,79 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            unclaimed.groupBy { it.folder }.forEach { (folder, list) ->
+            // Item 29: days a week and the current gym's equipment pick the strength splits.
+            Text(text = StarterSplitChoice.DAYS_LABEL, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StarterSplitChoice.DAY_CHOICES.forEach { days ->
+                    FilterChip(
+                        selected = days == splitDays,
+                        onClick = {
+                            splitDays = days
+                            settings.splitDays = days
+                            showsAllSplits = false
+                        },
+                        label = { Text("$days") }
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = StarterSplitChoice.gymLine(gyms.currentGym) + " ·",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { changingGym = true }, colors = dclTextButtonColors()) { Text("Change") }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+
+            val offer = StarterSplitChoice.offer(
+                starters = unclaimed,
+                splits = StarterSplitStore.splits,
+                days = splitDays,
+                notOwned = gyms.currentGym.notOwned,
+                showAll = showsAllSplits
+            )
+            if (offer.fitting.isEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = StarterSplitChoice.NOTHING_FITS,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    TextButton(onClick = { showsAllSplits = true }, colors = dclTextButtonColors()) {
+                        Text(StarterSplitChoice.SHOW_ALL + ".")
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            val splitCard: @Composable (Pair<String, List<Routine>>, Modifier) -> Unit = { (folder, list), cardModifier ->
+                SplitOfferCard(
+                    folder = folder,
+                    routines = list,
+                    modifier = cardModifier,
+                    // Copied, not referenced: from here on they are ordinary routines of theirs.
+                    onAdd = { scope.launch { list.forEach { routineRepo.save(it) } } }
+                )
+            }
+            if (cardColumns == 1) {
+                offer.fitting.forEach { split ->
+                    splitCard(split, Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            } else {
+                rowMajor(offer.fitting, cardColumns).forEach { row ->
+                    GridRow(cells = row, columns = cardColumns) { splitCard(it, Modifier.fillMaxSize()) }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
+
+            if (offer.others.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(text = StarterSplitChoice.OTHERS_HEADING, style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            offer.others.forEach { (folder, list) ->
                 Text(
                     text = folder,
                     style = MaterialTheme.typography.bodyMedium,
@@ -584,9 +729,6 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                     StarterSplitCard(
                         routine = starter,
                         modifier = cardModifier,
-                        // Copied, not referenced: from here on it is an
-                        // ordinary routine of theirs, editable and deletable,
-                        // and nothing about it stays special.
                         onAdd = { scope.launch { routineRepo.save(starter) } }
                     )
                 }
@@ -636,8 +778,13 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                         today = todayKey(),
                         all = sessions,
                         routines = routines,
-                        bookings = scheduledSessions
+                        bookings = scheduledSessions,
+                        dumbbells = gyms.currentGym.dumbbells,
+                        lighterWeeks = lighterWeeks
                     )
+                },
+                warmup = { exercise, perSide ->
+                    WarmupSuggestion.line(suggestsWarmups, perSide, exercise, gyms.currentGym)
                 },
                 onChange = { scope.launch { workouts.save(it) } },
                 // Never brings back a workout that was deleted while its name was pending.
@@ -664,6 +811,13 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                     scope.launch { routineRepo.save(session.toRoutine(name, folder)) }
                 }
             )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        // "New bests", the day's, under its last session (item 24). Worked out here, never stored.
+        val bests = remember(sessions, selectedDate) { NewBests.results(selectedDate, sessions) }
+        if (bests.isNotEmpty()) {
+            NewBestsCard(bests)
             Spacer(modifier = Modifier.height(16.dp))
         }
 
@@ -704,6 +858,7 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(16.dp))
 
             if (!twoPane) {
+                trainTopBlock()
                 focusBlock()
                 Spacer(modifier = Modifier.height(24.dp))
                 scheduledBlock()
@@ -720,6 +875,7 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(AdaptiveLayout.PANE_GAP_DP.dp)) {
                     Column(modifier = Modifier.weight(1f)) {
+                        trainTopBlock()
                         focusBlock()
                         Spacer(modifier = Modifier.height(24.dp))
                         scheduledBlock()
@@ -745,6 +901,52 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
     }
     RestBanner(modifier = Modifier.align(Alignment.BottomCenter))
     }
+
+    editingRoutineId?.let { id ->
+        routines.firstOrNull { it.id == id }?.let { routine ->
+            RoutineEditorDialog(
+                routine = routine,
+                known = known,
+                equipmentOptions = equipmentOptions,
+                onDone = { edited ->
+                    scope.launch { routineRepo.save(edited) }
+                    editingRoutineId = null
+                },
+                onDismiss = { editingRoutineId = null }
+            )
+        }
+    }
+    arrangingFolder?.let { folder ->
+        ArrangeDialog(
+            folder = folder,
+            all = routines,
+            bookings = scheduledSessions,
+            onDone = { changed ->
+                scope.launch { changed.forEach { routineRepo.save(it) } }
+                arrangingFolder = null
+            },
+            onDismiss = { arrangingFolder = null }
+        )
+    }
+    if (changingGym) {
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = {
+                changingGym = false
+                gyms = settings.gyms
+            },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    TextButton(onClick = {
+                        changingGym = false
+                        gyms = settings.gyms
+                    }, colors = dclTextButtonColors()) { Text("Done") }
+                    GymsSettings(settings, startOpen = gyms.current)
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -757,6 +959,8 @@ private fun RoutineCard(
     /** The routine with an exercise joined to or split from the next: "Superset with next". */
     onChange: (Routine) -> Unit,
     onDelete: () -> Unit,
+    /** Opens the routine editor; null for a routine a coach booked. */
+    onEdit: (() -> Unit)? = null,
     /** Duplicate: asks for the copy's name first, since LIFT cannot rename a routine later. */
     onDuplicate: () -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
@@ -790,20 +994,24 @@ private fun RoutineCard(
             }
             if (showingExercises) RoutineExercises(routine = routine, onChange = onChange)
             Spacer(modifier = Modifier.height(12.dp))
-            // Wraps rather than squeezing a word in two: four actions do not fit a phone's row.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Wraps rather than squeezing a word in two: with Edit and Duplicate there are five
+            // actions, and a phone's row fits three.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.Center) {
                 Button(onClick = onStart) { Text("Start routine") }
                 if (routine.exercises.isNotEmpty()) {
                     TextButton(onClick = { showingExercises = !showingExercises }, colors = dclTextButtonColors()) {
                         Text(if (showingExercises) "Hide exercises" else "Exercises", maxLines = 1)
                     }
                 }
+                onEdit?.let { edit ->
+                    TextButton(onClick = edit, colors = dclTextButtonColors()) { Text(RoutineEditing.EDIT, maxLines = 1) }
+                }
                 TextButton(
                     onClick = onDuplicate,
                     colors = dclTextButtonColors(),
                     modifier = Modifier.semantics { contentDescription = Duplicate.accessibleName(routine.name) }
                 ) { Text(Duplicate.LABEL, maxLines = 1) }
-                TextButton(onClick = { confirmingDelete = true }, colors = dclTextButtonColors()) { Text("Delete") }
+                TextButton(onClick = { confirmingDelete = true }, colors = dclTextButtonColors()) { Text("Delete", maxLines = 1) }
             }
         }
     }
@@ -856,53 +1064,63 @@ private fun RoutineExercises(routine: Routine, onChange: (Routine) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val takesKinds = exercise.prescribed == null && exercise.targetSets >= 2
-        // Where you are on the screen, like the card's own Exercises toggle: not stored.
-        var showingKinds by rememberSaveable(routine.id, exercise.id) { mutableStateOf(false) }
-        val joinable = index + 1 < routine.exercises.size
-        if (joinable || takesKinds) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (joinable) {
-                    val joined = routine.groupedWithNext(index)
-                    FilterChip(
-                        selected = joined,
-                        onClick = { onChange(routine.withGroupedWithNext(index, !joined)) },
-                        label = { Text("Superset with next", maxLines = 1) }
-                    )
-                }
-                if (takesKinds) {
-                    TextButton(onClick = { showingKinds = !showingKinds }, colors = dclTextButtonColors()) {
-                        Text(if (showingKinds) "Hide drop / rest-pause" else "Drop / rest-pause", maxLines = 1)
-                    }
+        SetTypeControls(routine, index, onChange)
+    }
+}
+
+/**
+ * "Superset with next" and "Drop / rest-pause" for exercise [index] of [routine]: on the card's
+ * Exercises list and in the routine editor, the same controls in both.
+ */
+@Composable
+internal fun SetTypeControls(routine: Routine, index: Int, onChange: (Routine) -> Unit) {
+    val exercise = routine.exercises[index]
+    val takesKinds = exercise.prescribed == null && exercise.targetSets >= 2
+    // Where you are on the screen, like the card's own Exercises toggle: not stored.
+    var showingKinds by rememberSaveable(routine.id, exercise.id) { mutableStateOf(false) }
+    val joinable = index + 1 < routine.exercises.size
+    if (joinable || takesKinds) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (joinable) {
+                val joined = routine.groupedWithNext(index)
+                FilterChip(
+                    selected = joined,
+                    onClick = { onChange(routine.withGroupedWithNext(index, !joined)) },
+                    label = { Text("Superset with next", maxLines = 1) }
+                )
+            }
+            if (takesKinds) {
+                TextButton(onClick = { showingKinds = !showingKinds }, colors = dclTextButtonColors()) {
+                    Text(if (showingKinds) "Hide drop / rest-pause" else "Drop / rest-pause", maxLines = 1)
                 }
             }
         }
-        if (takesKinds && showingKinds) {
-            for (set in 1 until exercise.targetSets) {
-                val kind = exercise.setKind(set)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Set ${set + 1}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.width(52.dp)
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.horizontalScroll(rememberScrollState())
-                    ) {
-                        listOf(null to "Straight", SetKind.DROP to "Drop", SetKind.REST_PAUSE to "Rest-pause")
-                            .forEach { (choice, word) ->
-                                FilterChip(
-                                    selected = kind == choice,
-                                    onClick = {
-                                        onChange(routine.copy(exercises = routine.exercises.mapIndexed { i, e ->
-                                            if (i == index) e.withSetKind(set, choice) else e
-                                        }))
-                                    },
-                                    label = { Text(word, maxLines = 1) }
-                                )
-                            }
-                    }
+    }
+    if (takesKinds && showingKinds) {
+        for (set in 1 until exercise.targetSets) {
+            val kind = exercise.setKind(set)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Set ${set + 1}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.width(52.dp)
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    listOf(null to "Straight", SetKind.DROP to "Drop", SetKind.REST_PAUSE to "Rest-pause")
+                        .forEach { (choice, word) ->
+                            FilterChip(
+                                selected = kind == choice,
+                                onClick = {
+                                    onChange(routine.copy(exercises = routine.exercises.mapIndexed { i, e ->
+                                        if (i == index) e.withSetKind(set, choice) else e
+                                    }))
+                                },
+                                label = { Text(word, maxLines = 1) }
+                            )
+                        }
                 }
             }
         }
@@ -1179,6 +1397,7 @@ private fun SessionCard(
     onLogsPerSideChange: (String, Boolean) -> Unit,
     /** The next weight for an exercise of this session, given whether it is logged per side. */
     nextWeight: (LoggedExercise, Boolean) -> ProgressionRule.Suggestion?,
+    warmup: (LoggedExercise, Boolean) -> WarmupSuggestion.Line?,
     onChange: (WorkoutSession) -> Unit,
     /** Saves straight away, outside any screen scope: the name's last edit as the card goes. */
     onSaveNow: suspend (WorkoutSession) -> Unit,
@@ -1273,6 +1492,7 @@ private fun SessionCard(
                     logsPerSide = logsPerSide,
                     onLogsPerSideChange = onLogsPerSideChange,
                     nextWeight = nextWeight,
+                    warmup = warmup,
                     onChange = { updated ->
                         // A set deleted takes its tick, and a rest it started, with it.
                         val gone = exercise.sets.map { it.id } - updated.sets.map { it.id }.toSet()
@@ -1408,6 +1628,8 @@ private fun ExerciseBlock(
     logsPerSide: (String) -> Boolean,
     onLogsPerSideChange: (String, Boolean) -> Unit,
     nextWeight: (LoggedExercise, Boolean) -> ProgressionRule.Suggestion?,
+    /** The warm-up line for an exercise, given whether it is logged per side ([WarmupSuggestion]). */
+    warmup: (LoggedExercise, Boolean) -> WarmupSuggestion.Line?,
     onChange: (LoggedExercise) -> Unit,
     onRemove: () -> Unit
 ) {
@@ -1497,6 +1719,23 @@ private fun ExerciseBlock(
             }
         }
 
+        // "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x 2" with Add, under the next weight.
+        // Add puts them before the first working set, not ticked; the line then goes.
+        warmup(exercise, perSide)?.let { line ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = line.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = { onChange(WarmupSuggestion.add(exercise, line)) },
+                    colors = dclTextButtonColors()
+                ) { Text("Add") }
+            }
+        }
+
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             // The preference itself, not whether L / R happens to be offered: a
@@ -1529,18 +1768,38 @@ private fun ExerciseBlock(
         val bar = BarKind.of(exercise.name, exercise.equipment)
         exercise.sets.forEachIndexed { index, set ->
             val ticked = set.id in done
+            var setMenu by remember(set.id) { mutableStateOf(false) }
+            // Warmup or Working: a long press on the row, as LIFT iPhone's set editor has it. The
+            // other way to say it is the Working / Warmup choice when the set is added.
+            val markLabel = if (set.isWarmup) "Mark as working" else "Mark as warmup"
+            val toggleWarmup = {
+                onChange(exercise.copy(sets = exercise.sets.map { if (it.id == set.id) it.copy(isWarmup = !it.isWarmup) else it }))
+            }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(set.id) { detectTapGestures(onLongPress = { setMenu = true }) }
+                    .semantics { customActions = listOf(CustomAccessibilityAction(markLabel) { toggleWarmup(); true }) }
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         // "drop" or "rest-pause" when the plan asked for one: "3.  50 x 10 drop".
+                        // A warm-up reads in the secondary color with "warmup" beside it.
                         text = "${index + 1}.  ${formatSet(set)}" +
-                            SetTypes.suffix(SetTypes.kindAt(exercise.sets, index) { it.kind }),
-                        style = MaterialTheme.typography.bodyLarge
+                            SetTypes.suffix(SetTypes.kindAt(exercise.sets, index) { it.kind }) +
+                            (if (set.isWarmup) "  warmup" else ""),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (set.isWarmup) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
                     )
+                    DropdownMenu(expanded = setMenu, onDismissRequest = { setMenu = false }) {
+                        DropdownMenuItem(text = { Text(markLabel) }, onClick = {
+                            setMenu = false
+                            toggleWarmup()
+                        })
+                    }
                     // The highest heart rate the watch measured around the set, when it measured
                     // one. Muted and nothing more: shown, never graded.
                     HeartRateLines.set(set.maxBpm)?.let { line ->
@@ -1641,7 +1900,9 @@ private fun SetForm(
             else previousSet?.reps?.toString() ?: focus.defaultReps?.toString() ?: ""
         )
     }
-    var rpe by rememberSaveable { mutableStateOf(asked?.rpe?.trimZero() ?: "") }
+    var rpe by rememberSaveable { mutableStateOf(asked?.rpe?.let { EffortDisplay.fieldText(it) } ?: "") }
+    // Working or Warmup, LIFT iPhone's two words. Working unless said.
+    var warmup by rememberSaveable { mutableStateOf(false) }
     var time by rememberSaveable { mutableStateOf(asked?.durationSec?.let(::durationInput) ?: "") }
     var distance by rememberSaveable {
         mutableStateOf((if (asked != null) asked.distanceMeters else previousSet?.distanceMeters)?.trimZero() ?: "")
@@ -1656,12 +1917,17 @@ private fun SetForm(
         if (typed) return
         weight = next.weightLb?.trimZero() ?: ""
         reps = next.reps?.toString() ?: ""
-        rpe = next.rpe?.trimZero() ?: ""
+        rpe = next.rpe?.let { EffortDisplay.fieldText(it) } ?: ""
         time = next.durationSec?.let(::durationInput) ?: ""
         distance = next.distanceMeters?.trimZero() ?: ""
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !warmup, onClick = { warmup = false }, label = { Text("Working") })
+            FilterChip(selected = warmup, onClick = { warmup = true }, label = { Text("Warmup") })
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         if (startingSide != null || offerBoth) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (offerBoth) {
@@ -1691,7 +1957,7 @@ private fun SetForm(
             Spacer(modifier = Modifier.height(8.dp))
         }
         if (focus.showRpe) {
-            NumberField(value = rpe, onValueChange = { rpe = it; typed = true }, label = "RPE")
+            NumberField(value = rpe, onValueChange = { rpe = it; typed = true }, label = EffortDisplay.label())
             Spacer(modifier = Modifier.height(8.dp))
         }
         if (focus.showTime) {
@@ -1708,10 +1974,12 @@ private fun SetForm(
                 val set = WorkoutSet(
                     weightLb = weight.toDoubleOrNull(),
                     reps = reps.toIntOrNull(),
-                    rpe = rpe.toDoubleOrNull(),
+                    // A typed RIR is stored as the RPE it means: RIR 2 is RPE 8.
+                    rpe = EffortDisplay.toStored(rpe),
                     durationSec = parseDuration(time),
                     distanceMeters = distance.toDoubleOrNull(),
                     side = side,
+                    isWarmup = warmup,
                     // The kind of the coach's set this one answers, as a pre-filled set carries it:
                     // what was asked, so the row can say "drop". See SetTypes.
                     kind = prescribedFor(side)?.kind
@@ -1925,6 +2193,122 @@ private fun StarterSplitCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(onClick = onAdd, colors = dclOutlinedButtonColors()) { Text("Add to my routines") }
+        }
+    }
+}
+
+/**
+ * A strength split that fits (item 29): its routines and their exercises, shown before anything is
+ * saved, and "Add these 3 routines" -- only the ones not saved yet reach here.
+ */
+@Composable
+private fun SplitOfferCard(
+    folder: String,
+    routines: List<Routine>,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth()
+) {
+    Card(modifier = modifier, border = dclCardBorder()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = folder, style = MaterialTheme.typography.titleMedium)
+            routines.forEach { routine ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = routine.name, style = MaterialTheme.typography.bodyLarge)
+                routine.exercises.forEach { exercise ->
+                    Text(
+                        text = "${exercise.name} · ${exercise.summary}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(onClick = onAdd, colors = dclOutlinedButtonColors()) {
+                Text(StarterSplitChoice.addLabel(routines.size))
+            }
+        }
+    }
+}
+
+/** "Gym: Home", a menu of every gym; choosing one makes it current. Two or more gyms only. */
+@Composable
+private fun GymMenu(gyms: Gyms, onSelect: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }, colors = dclOutlinedButtonColors()) {
+            Text(Gyms.menuLabel(gyms.currentGym))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            gyms.gyms.forEach { gym ->
+                DropdownMenuItem(
+                    text = { Text(gym.name + if (gym.id == gyms.current) "  ✓" else "") },
+                    onClick = {
+                        open = false
+                        onSelect(gym.id)
+                    }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "A lighter week?" (item 22): the kit's lines with "Start a lighter week" and "Not now", or during
+ * one, "Lighter week until Tue, Dec 9" with "End it now". Never colored: a suggestion, not a grade.
+ */
+@Composable
+private fun LighterWeekCard(
+    active: LighterWeek.Window?,
+    lines: List<String>,
+    onStart: () -> Unit,
+    onNotNow: () -> Unit,
+    onEnd: () -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            if (active != null) {
+                Text(text = LighterWeek.untilLine(active), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onEnd, colors = dclTextButtonColors()) { Text(LighterWeek.END) }
+            } else {
+                Text(text = DeloadRule.TITLE, style = MaterialTheme.typography.titleMedium)
+                lines.forEach { line ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = onStart) { Text(LighterWeek.START) }
+                    TextButton(onClick = onNotNow, colors = dclTextButtonColors()) { Text(LighterWeek.NOT_NOW) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * "New bests" (item 24): each lift's title and the kit's lines. No badge, no count, no streak, no
+ * color: the lines say it.
+ */
+@Composable
+private fun NewBestsCard(results: List<PersonalBests.Result>) {
+    Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = NewBests.TITLE, style = MaterialTheme.typography.titleMedium)
+            results.forEach { result ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = result.title, style = MaterialTheme.typography.bodyLarge)
+                result.lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
