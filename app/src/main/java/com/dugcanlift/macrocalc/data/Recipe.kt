@@ -3,6 +3,8 @@ package com.dugcanlift.macrocalc.data
 import com.dugcanlift.kit.IngredientParser
 import com.dugcanlift.kit.RecipeIngredient
 import com.dugcanlift.kit.RecipeNutrition
+import com.dugcanlift.kit.RecipeTags
+import com.dugcanlift.kit.ShoppingAisle
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.trimZeros
 import org.json.JSONArray
@@ -57,7 +59,14 @@ data class Recipe(
     val sourceTranscript: String? = null,
     val prepMinutes: Int? = null,
     val cookMinutes: Int? = null,
-    val importedAt: Long = System.currentTimeMillis()
+    val importedAt: Long = System.currentTimeMillis(),
+    /**
+     * The person's own words for finding this recipe again ("dinner", "meal prep"), in the order
+     * typed and the case first typed, under the kit's [RecipeTags] rule. This app's own recipe
+     * record, so no shared model changes. Never in a link, a total, an amount or the shopping
+     * list: a tag finds a recipe and does nothing else. See CLAUDE.md "Recipe tags".
+     */
+    val tags: List<String> = emptyList()
 ) {
     val wasImported: Boolean get() = sourceUrl != null
 
@@ -78,6 +87,16 @@ data class Recipe(
             if (weight <= 0) return null
             return total.scaled(1.0 / weight)
         }
+
+    /**
+     * Duplicate: a new recipe with a new id, [name] (the kit's `CopyName`, see [Duplicate]) and
+     * [now] as its time, and everything else this one stores -- ingredients, steps, macros, weight,
+     * the source and its credit, tags. Planned meals and the shopping list are not the recipe's, so
+     * nothing of theirs comes with it. Ingredients are immutable values here, with no id of their
+     * own, so the copy shares no row it could change.
+     */
+    fun duplicated(name: String, now: Long = System.currentTimeMillis(), newId: String = UUID.randomUUID().toString()): Recipe =
+        copy(id = newId, name = name, importedAt = now)
 }
 
 /**
@@ -125,6 +144,39 @@ data class PlannedMeal(
     val coachName: String? = null
 ) {
     val isLogged: Boolean get() = loggedFoodEntryId != null
+
+    companion object {
+        /**
+         * A meal of [recipe] on [date] at [meal], with its snapshot taken now: per serving, and per
+         * gram as well when planned by weight. [RecipeRepository.plan] books with it and Fill my
+         * week's review previews with it, so a suggestion's figures are the booked meal's.
+         */
+        fun of(
+            recipe: Recipe,
+            date: String,
+            meal: Meal,
+            servings: Double = 1.0,
+            amountGrams: Double? = null,
+            fromCoach: Boolean = false,
+            coachName: String? = null
+        ): PlannedMeal = PlannedMeal(
+            recipeId = recipe.id,
+            date = date,
+            meal = meal.name,
+            servings = servings,
+            amountGrams = amountGrams,
+            recipeName = recipe.name,
+            // Snapshot at plan time, per serving. PlannedMeal.toFoodEntry
+            // passes servings through, so this must NOT be pre-scaled.
+            snapshotNutrition = recipe.nutritionPerServing,
+            // Snapshot at plan time, per gram, only for the gram-based
+            // flow — a later edit to the recipe must not change an
+            // already-planned meal.
+            snapshotNutritionPerGram = if (amountGrams != null) recipe.nutritionPerGram else null,
+            fromCoach = fromCoach,
+            coachName = coachName
+        )
+    }
 
     val mealOrDefault: Meal
         get() = Meal.entries.firstOrNull { it.name == meal } ?: Meal.DINNER
@@ -222,7 +274,12 @@ data class ShoppingListLine(
     val displayName: String,
     val amounts: Map<String, Double> = emptyMap(),
     /** Ingredients that never parsed, shown as-is so nothing is dropped. */
-    val unparsed: List<String> = emptyList()
+    val unparsed: List<String> = emptyList(),
+    /**
+     * Where in a shop the line is found: derived from the name each time the list is built, never
+     * stored, so the kit's table can improve without a migration ([ShoppingAisle.forKey]).
+     */
+    val aisle: ShoppingAisle = ShoppingAisle.OTHER
 )
 
 object ShoppingList {
@@ -244,6 +301,12 @@ object ShoppingList {
         aggregate(listOf(recipe to servings))
 
     /**
+     * Several recipes, each at its own servings, as one set of lines: "Add all to the list". The
+     * same aggregator again, so butter in two recipes is one line, as it is on the plan's list.
+     */
+    fun forPortions(portions: List<Pair<Recipe, Double>>): List<ShoppingListLine> = aggregate(portions)
+
+    /**
      * The one aggregator: each recipe's non-optional ingredients scaled by the servings asked for
      * over the recipe's own, added together by item name and unit. The kit has none, so this is it
      * for both the plan and Add ingredients.
@@ -252,6 +315,8 @@ object ShoppingList {
         val amounts = mutableMapOf<String, MutableMap<String, Double>>()
         val names = mutableMapOf<String, String>()
         val unparsed = mutableMapOf<String, MutableList<String>>()
+        // For the aisle: the ingredients behind each line (ShoppingAisle.forKey reads them).
+        val behind = mutableMapOf<String, MutableList<RecipeIngredient>>()
 
         for ((recipe, servings) in portions) {
             val factor = servings / recipe.safeServings
@@ -262,6 +327,7 @@ object ShoppingList {
                 val key = name.trim().lowercase()
                 if (key.isEmpty()) continue
                 names.putIfAbsent(key, name)
+                behind.getOrPut(key) { mutableListOf() } += ingredient
 
                 val qty = ingredient.qty
                 val unit = ingredient.unit
@@ -279,10 +345,14 @@ object ShoppingList {
                 key = key,
                 displayName = names[key] ?: key,
                 amounts = amounts[key]?.toMap() ?: emptyMap(),
-                unparsed = unparsed[key]?.toList() ?: emptyList()
+                unparsed = unparsed[key]?.toList() ?: emptyList(),
+                // The kit's derived-line rule: Other unless an ingredient behind it had a parsed
+                // item, Canned & jarred when any had a can or jar unit, else the key's aisle.
+                aisle = ShoppingAisle.forKey(key, behind[key].orEmpty())
             )
         }
     }
+
 }
 
 /**
@@ -433,6 +503,8 @@ internal fun Recipe.toJson(): JSONObject = JSONObject().apply {
     prepMinutes?.let { put("prepMinutes", it) }
     cookMinutes?.let { put("cookMinutes", it) }
     put("importedAt", importedAt)
+    // Omitted when there are none, as every build writes it (BACKUP-FORMAT `tags`).
+    if (tags.isNotEmpty()) put("tags", JSONArray().also { a -> tags.forEach { a.put(it) } })
 }
 
 internal fun recipeFromJson(o: JSONObject): Recipe = Recipe(
@@ -448,7 +520,9 @@ internal fun recipeFromJson(o: JSONObject): Recipe = Recipe(
     sourceTranscript = o.optStringOrNull("sourceTranscript"),
     prepMinutes = o.finiteIntOrNull("prepMinutes"),
     cookMinutes = o.finiteIntOrNull("cookMinutes"),
-    importedAt = o.finiteLong("importedAt", System.currentTimeMillis())
+    importedAt = o.finiteLong("importedAt", System.currentTimeMillis()),
+    // Leniently: not an array is none, a non-string is dropped, then the tag rule.
+    tags = RecipeTags.lenient(o.opt("tags"))
 )
 
 /* `fromCoach` is LIFT web's own spelling and LIFT web's own shape -- the coach's name, or `true`

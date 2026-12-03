@@ -51,6 +51,30 @@ class SettingsStore private constructor(context: Context) {
         set(value) { prefs.edit().putString(KEY_RECIPE_WEIGHT_UNIT, value.key).apply() }
 
     /**
+     * The shopping list's "Group by aisle" switch: on until someone turns it off. This phone's
+     * choice only, never in a backup, the key every Android build uses.
+     */
+    var shoppingGroupByAisle: Boolean
+        get() = prefs.getBoolean(KEY_SHOPPING_GROUP_BY_AISLE, true)
+        set(value) { prefs.edit().putBoolean(KEY_SHOPPING_GROUP_BY_AISLE, value).apply() }
+
+    /**
+     * Fill my week's meals to fill, the last choice made, in meal order: Breakfast, Lunch and Dinner
+     * until someone chooses. On this phone only, never in a backup and not per anything -- the key
+     * every build uses. Stored as slot words; none chosen is stored too (and Suggest waits for one).
+     */
+    var fillWeekSlots: List<Meal>
+        get() {
+            val stored = prefs.getString(KEY_FILL_WEEK_SLOTS, null) ?: return FillWeekInput.DEFAULT_SLOTS
+            val words = stored.split(',').map { it.trim() }.toSet()
+            return Meal.entries.filter { FillWeekInput.slotWord(it) in words }
+        }
+        set(value) {
+            val words = Meal.entries.filter { it in value }.joinToString(",") { FillWeekInput.slotWord(it) }
+            prefs.edit().putString(KEY_FILL_WEEK_SLOTS, words).apply()
+        }
+
+    /**
      * Whether this exercise is logged left and right separately, keyed the way
      * the dictionary is (`name|equipment`).
      *
@@ -269,6 +293,8 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_STEP_GOAL = "step_goal"
         private const val KEY_SERVING_UNIT = "serving_unit"
         private const val KEY_RECIPE_WEIGHT_UNIT = "recipeWeightUnit"
+        private const val KEY_SHOPPING_GROUP_BY_AISLE = "shoppingGroupByAisle"
+        private const val KEY_FILL_WEEK_SLOTS = "fillWeekSlots"
         private const val KEY_BODY_WEIGHT_GOAL = "body_weight_goal_lb"
 
         @Volatile

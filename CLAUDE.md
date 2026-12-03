@@ -832,8 +832,9 @@ view in them, pinned by `ShoppingAdditionsTest`.
   which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
   adds "{name}, {brand}"; a miss says "Not in the offline food list. Type it instead." and adds
   nothing. Twenty-two products today; a branded-foods bundle in the kit would widen it.
-- **Share and Print** are the kit's `ShoppingListText`, `grouped: false` until ReciMe's aisles land,
-  in the screen's order, notes included. Nothing here reaches a link.
+- **Share and Print** are the kit's `ShoppingListText`, in the screen's order, notes included, and
+  grouped as the screen is (see "Aisles, Cook mode, tags and photo import"). Nothing here reaches a
+  link.
 - **Backup**: `data.shoppingItems` (`{id, text, note?, addedAt}`, epoch ms) and `data.shoppingNotes`
   (`{key, text}`), each omitted when empty. Restore merges items by id (case-insensitively, stored
   lowercase) and notes by key, this phone's copy winning; an older file never deletes anything; junk
@@ -870,6 +871,79 @@ Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of 49 g
   0 kcal is no goal. With none, the lines are totals only.
 - **No color, no bar, no warning.** The lines wrap at a narrow width rather than cutting a number
   off. Nothing is stored and no link changes.
+
+## Aisles, Cook mode, tags and photo import
+
+LIFT superproject spec `2026-11-11-recipe-features-from-recime-design.md` (refreshed 2026-11-30) and
+plan `2026-11-30-recime-features.md` (LIFT #5). The rules every build shares are the kit's (liftcore
+1.14.0: `ShoppingAisle`, `CookMode`, `RecipeTags`, `PhotoRecipeText`, and `:liftocr`), pinned by
+dugcanlift-kit's fixtures. Never a local copy of a table or a rule. The words are the approved ones,
+as constants beside the screens, and tests pin them.
+
+- **Aisles.** Each shopping row has an aisle, derived every time the list is built and never stored:
+  a derived line's is `ShoppingList.aisleOf` (a can or jar unit on any ingredient behind it is Canned
+  & jarred; otherwise the kit's matcher on the key, but only when some ingredient had a parsed item;
+  else Other), an added line's `ShoppingAisle.ofAddedText` on its own text. `ShoppingRow.aisle` is the
+  one place the screen, Share/Print and the watch read it. **Group by aisle** (`SettingsStore
+  .shoppingGroupByAisle`, preferences key `shoppingGroupByAisle`, on by default, never backed up):
+  headings in the kit's order, no empty aisle, each aisle keeping the list's own order. Share and
+  Print pass `grouped: true` with one section per non-empty aisle when on, `grouped: false` when off.
+  Grouping changes no number, tick or amount. `fixtures/aisles-cases.json` and `.sha256` are the kit's
+  bytes, run through this app's own builder by `AisleFixtureTest`; copy both together, never edit.
+- **Cook mode** (`CookModeScreen.kt`): **Cook** on every recipe card opens the recipe one step a
+  page, Back and Next (Next stops at the last step), Ingredients in a sheet with a servings stepper by
+  one from the recipe's own; numbers inside a step never scale. A recipe with no steps says so and
+  offers Edit. The screen is held by the full-screen dialog's **own window**, so closing Cook mode
+  never releases a live session's hold on the activity's window, and the flag lapses with the window
+  when LIFT leaves the foreground.
+- **Tags** are this app's own recipe record (`Recipe.tags`), the kit's `RecipeTags` rule: trimmed,
+  one per spelling ignoring case, the first typed kept. The editor's field stops at 40 characters.
+  The list's chip row (All, then most-used first) and the search narrow together; a chip whose last
+  recipe went falls back to All. In a backup, `tags` on each recipe, omitted when empty, read
+  leniently, **unioned** into a recipe already here (`restoreMissing`), never removed. Never in a
+  link, a total, an amount or the shopping list. `RecipeTagsBackupTest` pins it.
+- **Import from a photo**, beside Paste a recipe on a new recipe: the system photo picker (no
+  permission, no camera button), up to four pictures, read on the phone by `:liftocr`'s
+  `TesseractRecipeReader` (Tesseract4Android, `eng` fast data bundled), joined in picker order into
+  the paste box, then the person's Read it and Save as before. `PhotoImport` is the state, with no
+  view in it. The picture is never stored, backed up or sent. Every CPU type ships it -- the per-CPU
+  splits' four ABIs and the universal APK -- so x86 Chromebooks keep the app (Doug, 2026-12-03,
+  over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: AGP refuses it beside the
+  splits (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
+
+## Cook week tools: Fill my week, Move, Add all, Duplicate
+
+LIFT superproject spec `2026-12-02-cook-fill-week-drag-collections-duplicate-design.md` (items 19,
+20, 30, 31) and its plan. The shared rules are the kit's (liftcore 1.15.0: `FillWeek`, `CopyName`),
+pinned by dugcanlift-kit's `fill-week-cases.json` and `copy-name-cases.json` (copied with their
+`.sha256`; never edit or regenerate either). LIFT's rules, with no view in them, are
+`data/FillWeekInput.kt` and `data/CookWeekTools.kt`; the words are the spec's, as constants there.
+
+- **Fill my week** (Cook -> Plan) hands the kit the figures day totals read: a planned meal's own
+  scaled snapshot, a recipe's per-serving macros, `GoalStore`'s goal, today plus six. Disabled with
+  "Fill my week needs your goal. Set one first." or "None of your recipes has macros yet." The
+  review (`FillWeekReview`) is a value: Suggest, servings, Change (the plan's own picker, grams
+  included), Remove, Back and Cancel write nothing; "Add N meals to the plan" books what stands in
+  one write (`RecipeRepository.planAll`), built by `PlannedMeal.of`, the function `plan` books with,
+  so a suggestion's day lines are the booked day's. **It ranks recipes and grades nothing**: no
+  "best", "match", percentage or color, which `FillWeekTest` checks on every string. The meals to
+  fill are `SettingsStore.fillWeekSlots` (`fillWeekSlots`), this phone only, never backed up.
+- **Move** on every unlogged planned meal (a logged one is in the food log on its day: no Move, no
+  drag), a dialog over the shown days and four meals, and a long-press drag (`PlanDrag.kt`: the id
+  only, under `PlanMove.DRAG_LABEL`, flags 0 so it never leaves the app) onto any slot, outlined in
+  the accent. Only `date` and `meal` change; onto its own slot is nothing; onto an occupied slot it
+  goes beside. TalkBack hears "Moved Turkey chili to Tuesday, dinner." `MoveWithoutDraggingTest`
+  moves one through the dialog alone, a Compose test under Robolectric -- which is why unit tests
+  merge the app's resources (`isIncludeAndroidResources`) and run under a plain `Application`
+  (`robolectric.properties`): `LiftApplication`'s MapLibre guard needs native code.
+- **Add all to the list** under a tag chip (a tag is the collection; nothing new is stored): the
+  recipes shown (chip and search, `RecipeSearch.shown`), each at its own servings by 0.5, through
+  one `ShoppingList.forPortions` aggregate as added lines. Never merged with what is on the list.
+- **Duplicate** on every recipe card (saved at once, the editor opens; Cancel keeps it) and every
+  routine card (named first, since a LIFT routine cannot be renamed; a named folder's copy takes a
+  turn in its rotation and says so). A copy is every field under a new id, name and time, exercises
+  under new ids with their sides, groups and kinds -- plain fields here, nothing to re-key. Planned
+  meals, the shopping list, bookings and history are not copied. No backup or link change.
 
 ## Send to LIFT: recipes from the browser
 
@@ -1151,6 +1225,20 @@ before changing anything here.
   changes every launch.
 - **Streamed sets (`SET_LOGGED`) are shown, not stored.** `SESSION_FINISHED` is
   the source of truth.
+- **Version 6 carries the shopping list, and still speaks 1 to 5.** `SHOPPING_LIST_PUSHED` (`0x14`,
+  phone to watch) and `SHOPPING_TICK` (`0x24`, watch to phone); no earlier payload moved a byte. The
+  rules are `watchlink/ShoppingWatchSync.kt`, with no Bluetooth in them: the list is the rows Cook ->
+  Shopping shows (`ShoppingWatchSync.rows`, which the screen calls too), derived and added, **always
+  grouped by aisle** on the watch whatever the phone's switch says; a line's `key` is its tick key
+  (`added:<lowercase id>` for an added line), `amounts` the text the row shows under the name, and
+  its note travels. `ShoppingWatchFeed` sends it on every settle, on any change between settles
+  (recipes, plan, ticks, added lines, notes, and the day turning over at midnight), and after a tick
+  that was not applied, so the watch's own optimistic tick is put right. **A watch tick is the
+  person's own tick** (`RecipeRepository.setChecked`), applied only when newer than this phone's own
+  last change to that key, kept in `shopping_tick_times.json` (pruned to the list's keys, never
+  backed up); a tick for a key no longer listed is dropped, and a key the link cut to 80 bytes is
+  matched through `ShoppingSnapshot.cap`. Below version 6 nothing is sent (`pushShoppingList` returns
+  null). `ShoppingWatchSyncTest` pins it.
 - **Not in `BackupStore`.** A Bluetooth pairing belongs to this phone and that
   watch; restoring it elsewhere would remember a bond the new phone lacks.
 - `WatchLinkManifestTest` pins `neverForLocation` on the scan, no

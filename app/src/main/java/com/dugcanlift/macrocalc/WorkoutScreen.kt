@@ -129,6 +129,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import com.dugcanlift.macrocalc.data.Duplicate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -175,6 +177,10 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
 
     val sessions by workouts.sessions.collectAsState()
     val routines by routineRepo.routines.collectAsState()
+    // Duplicate: the routine whose name sheet is open, and the copy just made (it opens showing its
+    // exercises). By id, across recreation.
+    var duplicatingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var duplicatedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Starter routines off a bundled file, for someone who has not written any.
     var starters by remember { mutableStateOf<List<Routine>>(emptyList()) }
@@ -548,6 +554,17 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
     }
 
     val routinesBlock: @Composable (cardColumns: Int) -> Unit = { cardColumns ->
+        duplicatingId?.let { id -> routines.firstOrNull { it.id == id } }?.let { routine ->
+            DuplicateRoutineDialog(
+                routine = routine,
+                startName = Duplicate.routineName(routine, routines),
+                onDuplicate = { name ->
+                    duplicatingId = null
+                    scope.launch { routineRepo.duplicate(routine.id, name)?.let { duplicatedId = it.id } }
+                },
+                onDismiss = { duplicatingId = null }
+            )
+        }
         if (routines.isNotEmpty()) {
             Text(text = "Routines", style = MaterialTheme.typography.labelLarge)
             Spacer(modifier = Modifier.height(8.dp))
@@ -576,6 +593,9 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                         routine = routine,
                         isUpNext = routine.id in upNext,
                         modifier = cardModifier,
+                        // A copy just made opens with its exercises showing: its detail, where its
+                        // supersets and drop sets can be changed.
+                        startOpen = routine.id == duplicatedId,
                         onStart = {
                             scope.launch { workouts.save(routine.toSession(selectedDate)) }
                         },
@@ -583,7 +603,8 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                         onDelete = { scope.launch { routineRepo.delete(routine.id) } },
                         // A coach's routine has no Edit: those numbers are the coach's.
                         onEdit = if (RoutineEditing.isCoachBooked(routine, scheduledSessions)) null
-                            else { { editingRoutineId = routine.id } }
+                            else { { editingRoutineId = routine.id } },
+                        onDuplicate = { duplicatingId = routine.id }
                     )
                 }
                 if (cardColumns == 1) {
@@ -928,6 +949,7 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RoutineCard(
     routine: Routine,
@@ -939,11 +961,15 @@ private fun RoutineCard(
     onDelete: () -> Unit,
     /** Opens the routine editor; null for a routine a coach booked. */
     onEdit: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.fillMaxWidth()
+    /** Duplicate: asks for the copy's name first, since LIFT cannot rename a routine later. */
+    onDuplicate: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    /** Open with the exercises showing: a copy just made. */
+    startOpen: Boolean = false
 ) {
     var confirmingDelete by rememberSaveable(routine.id) { mutableStateOf(false) }
     // Where you are on the screen, not something you chose, so it is not stored with the routine.
-    var showingExercises by rememberSaveable(routine.id) { mutableStateOf(false) }
+    var showingExercises by rememberSaveable(routine.id) { mutableStateOf(startOpen) }
 
     Card(modifier = modifier, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -968,7 +994,8 @@ private fun RoutineCard(
             }
             if (showingExercises) RoutineExercises(routine = routine, onChange = onChange)
             Spacer(modifier = Modifier.height(12.dp))
-            // Wraps rather than squeezing: with Edit there are four, and a phone fits three.
+            // Wraps rather than squeezing a word in two: with Edit and Duplicate there are five
+            // actions, and a phone's row fits three.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.Center) {
                 Button(onClick = onStart) { Text("Start routine") }
                 if (routine.exercises.isNotEmpty()) {
@@ -979,6 +1006,11 @@ private fun RoutineCard(
                 onEdit?.let { edit ->
                     TextButton(onClick = edit, colors = dclTextButtonColors()) { Text(RoutineEditing.EDIT, maxLines = 1) }
                 }
+                TextButton(
+                    onClick = onDuplicate,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = Duplicate.accessibleName(routine.name) }
+                ) { Text(Duplicate.LABEL, maxLines = 1) }
                 TextButton(onClick = { confirmingDelete = true }, colors = dclTextButtonColors()) { Text("Delete", maxLines = 1) }
             }
         }

@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import android.content.Context
+import com.dugcanlift.kit.RecipeTags
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ class RecipeRepository private constructor(context: Context) {
     private val checkedFile = File(dir, CHECKED_FILE)
     private val itemsFile = File(dir, ITEMS_FILE)
     private val notesFile = File(dir, NOTES_FILE)
+    private val tickTimesFile = File(dir, TICK_TIMES_FILE)
 
     private val _recipes = MutableStateFlow<List<Recipe>>(emptyList())
     val recipes: StateFlow<List<Recipe>> = _recipes.asStateFlow()
@@ -69,6 +71,21 @@ class RecipeRepository private constructor(context: Context) {
     }
 
     /**
+     * Duplicate: a copy of recipe [id] under the kit's copy name, saved at once, or null when there
+     * is no such recipe. The editor opens on it; Cancel there keeps it and Delete removes it.
+     */
+    suspend fun duplicateRecipe(id: String, now: Long = System.currentTimeMillis()): Recipe? =
+        withContext(Dispatchers.IO) {
+            val current = readRecipes()
+            val original = current.firstOrNull { it.id == id } ?: return@withContext null
+            val copy = original.duplicated(Duplicate.recipeName(original, current), now)
+            val updated = current + copy
+            writeRecipes(updated)
+            _recipes.value = updated
+            copy
+        }
+
+    /**
      * Deletes a recipe and any *unlogged* plan entries pointing at it.
      *
      * Logged entries are left alone: the [FoodEntry] they produced carries its
@@ -102,26 +119,35 @@ class RecipeRepository private constructor(context: Context) {
         /** The coach who booked it, when the plan named one. */
         coachName: String? = null
     ) = withContext(Dispatchers.IO) {
-        val entry = PlannedMeal(
-            recipeId = recipe.id,
-            date = date,
-            meal = meal.name,
-            servings = servings,
-            amountGrams = amountGrams,
-            recipeName = recipe.name,
-            // Snapshot at plan time, per serving. PlannedMeal.toFoodEntry
-            // passes servings through, so this must NOT be pre-scaled.
-            snapshotNutrition = recipe.nutritionPerServing,
-            // Snapshot at plan time, per gram, only for the gram-based
-            // flow — a later edit to the recipe must not change an
-            // already-planned meal.
-            snapshotNutritionPerGram = if (amountGrams != null) recipe.nutritionPerGram else null,
-            fromCoach = fromCoach,
-            coachName = coachName
-        )
+        val entry = PlannedMeal.of(recipe, date, meal, servings, amountGrams, fromCoach, coachName)
         val updated = readPlan() + entry
         writePlan(updated)
         _plan.value = updated
+    }
+
+    /**
+     * Books [meals] in one write, in order: Fill my week's "Add N meals to the plan". They are
+     * ordinary meals, built by [PlannedMeal.of] as [plan] builds one.
+     */
+    suspend fun planAll(meals: List<PlannedMeal>) = withContext(Dispatchers.IO) {
+        if (meals.isEmpty()) return@withContext
+        val updated = readPlan() + meals
+        writePlan(updated)
+        _plan.value = updated
+    }
+
+    /**
+     * Moves a planned meal to [date] and [meal]: the same row, id, servings or grams, snapshot and
+     * coach marker, only its day and meal changed ([PlanMove]). A logged meal, a meal not here, or
+     * a move onto its own slot writes nothing and returns false.
+     */
+    suspend fun move(id: String, date: String, meal: Meal): Boolean = withContext(Dispatchers.IO) {
+        val current = readPlan()
+        val updated = PlanMove.move(current, id, date, meal)
+        if (updated === current) return@withContext false
+        writePlan(updated)
+        _plan.value = updated
+        true
     }
 
     suspend fun unplan(id: String) = withContext(Dispatchers.IO) {
@@ -156,13 +182,31 @@ class RecipeRepository private constructor(context: Context) {
 
     /* ---------- shopping list ---------- */
 
-    suspend fun setChecked(itemKey: String, isChecked: Boolean) = withContext(Dispatchers.IO) {
-        val key = itemKey.trim().lowercase()
-        val updated = readChecked().toMutableSet().apply {
-            if (isChecked) add(key) else remove(key)
+    /**
+     * Ticks or unticks a line, and notes when ([atEpochSec]): the watch's tick for the same line is
+     * applied only when it is newer than this ([com.dugcanlift.macrocalc.watchlink.ShoppingWatchSync]).
+     * A tick from the watch passes the watch's own time.
+     */
+    suspend fun setChecked(itemKey: String, isChecked: Boolean, atEpochSec: Long = nowEpochSec()) =
+        withContext(Dispatchers.IO) {
+            val key = itemKey.trim().lowercase()
+            val updated = readChecked().toMutableSet().apply {
+                if (isChecked) add(key) else remove(key)
+            }
+            writeChecked(updated)
+            recordTickTimes(listOf(key), atEpochSec)
+            _checked.value = updated
         }
-        writeChecked(updated)
-        _checked.value = updated
+
+    /** This phone's last change to each line's tick, epoch seconds, by tick key. Never backed up. */
+    fun tickTimes(): Map<String, Long> = readTickTimes()
+
+    /** Forgets the times of keys no longer on the list, so the side-car stays the list's size. */
+    @Synchronized
+    fun pruneTickTimes(keep: Set<String>) {
+        val times = readTickTimes()
+        val kept = times.filterKeys { it in keep }
+        if (kept.size != times.size) writeTickTimes(kept)
     }
 
     /**
@@ -179,6 +223,7 @@ class RecipeRepository private constructor(context: Context) {
             _addedItems.value = kept
         }
         writeChecked(emptySet())
+        recordTickTimes(ticked, nowEpochSec())
         _checked.value = emptySet()
     }
 
@@ -269,7 +314,8 @@ class RecipeRepository private constructor(context: Context) {
 
     /**
      * Adds the recipes and planned meals this device does not already have.
-     * Never overwrites. Returns how many records were added.
+     * Never overwrites, except to add a file's tags to a recipe already here. Returns how many
+     * records were added.
      *
      * Recipes first, so a meal whose recipe arrives in the same file keeps it.
      * A meal whose recipe exists in neither the file nor the device is skipped:
@@ -277,7 +323,16 @@ class RecipeRepository private constructor(context: Context) {
      */
     @Synchronized
     fun restoreMissing(incomingRecipes: List<Recipe>, incomingPlan: List<PlannedMeal>): Int {
-        val recipes = readRecipes()
+        // A recipe already here keeps everything it has and gains the file's tags it lacks, compared
+        // ignoring case, this phone's first (RecipeTags.union). A restore never removes a tag.
+        val incomingTags = incomingRecipes.groupBy { backupIdKey(it.id) }
+            .mapValues { (_, same) -> same.flatMap { it.tags } }
+        var tagsGrew = false
+        val recipes = readRecipes().map { local ->
+            val theirs = incomingTags[backupIdKey(local.id)] ?: return@map local
+            val union = RecipeTags.union(local.tags, theirs)
+            if (union == local.tags) local else local.copy(tags = union).also { tagsGrew = true }
+        }
         val knownRecipes = recipes.map { backupIdKey(it.id) }.toSet()
         val freshRecipes = incomingRecipes
             .filter { backupIdKey(it.id) !in knownRecipes }
@@ -291,7 +346,7 @@ class RecipeRepository private constructor(context: Context) {
             .filter { backupIdKey(it.id) !in knownMeals && backupIdKey(it.recipeId) in recipeKeys }
             .distinctBy { backupIdKey(it.id) }
 
-        if (freshRecipes.isNotEmpty()) {
+        if (freshRecipes.isNotEmpty() || tagsGrew) {
             writeRecipes(allRecipes)
             _recipes.value = allRecipes
         }
@@ -324,6 +379,32 @@ class RecipeRepository private constructor(context: Context) {
         } catch (e: Exception) {
             emptySet()
         }
+    }
+
+    @Synchronized
+    private fun readTickTimes(): Map<String, Long> {
+        if (!tickTimesFile.exists()) return emptyMap()
+        return try {
+            val o = org.json.JSONObject(tickTimesFile.readText())
+            o.keys().asSequence().mapNotNull { k -> (o.opt(k) as? Number)?.toLong()?.let { k to it } }.toMap()
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    @Synchronized
+    private fun recordTickTimes(keys: Collection<String>, atEpochSec: Long) {
+        if (keys.isEmpty()) return
+        writeTickTimes(readTickTimes() + keys.associateWith { atEpochSec })
+    }
+
+    @Synchronized
+    private fun writeTickTimes(times: Map<String, Long>) {
+        val o = org.json.JSONObject()
+        times.forEach { (k, v) -> o.put(k, v) }
+        val temp = File(tickTimesFile.parentFile, "${tickTimesFile.name}.tmp")
+        temp.writeText(o.toString())
+        temp.renameTo(tickTimesFile)
     }
 
     @Synchronized
@@ -380,6 +461,9 @@ class RecipeRepository private constructor(context: Context) {
         private const val CHECKED_FILE = "shopping_checked.json"
         private const val ITEMS_FILE = "shopping_items.json"
         private const val NOTES_FILE = "shopping_notes.json"
+        private const val TICK_TIMES_FILE = "shopping_tick_times.json"
+
+        private fun nowEpochSec(): Long = System.currentTimeMillis() / 1000
 
         @Volatile
         private var instance: RecipeRepository? = null

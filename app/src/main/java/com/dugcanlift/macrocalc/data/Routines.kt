@@ -381,6 +381,18 @@ class RoutineRepository private constructor(context: Context) {
         _routines.value = updated
     }
 
+    /** Duplicate: a copy of routine [id] named [name], saved, or null when there is no such routine. */
+    suspend fun duplicate(id: String, name: String, now: Long = System.currentTimeMillis()): Routine? =
+        withContext(Dispatchers.IO) {
+            val current = read()
+            val original = current.firstOrNull { it.id == id } ?: return@withContext null
+            val copy = original.duplicated(name.trim(), now)
+            val updated = current + copy
+            write(updated)
+            _routines.value = updated
+            copy
+        }
+
     @Synchronized
     /**
      * Adds only routines this device has never seen, matched on id, and
