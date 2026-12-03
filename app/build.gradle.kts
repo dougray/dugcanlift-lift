@@ -75,6 +75,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions {
+        // Compose UI tests under Robolectric need the app's merged resources and manifest
+        // (Material 3's strings; the test manifest's ComponentActivity): MoveWithoutDraggingTest.
+        unitTests.isIncludeAndroidResources = true
+    }
     buildFeatures {
         compose = true
         // Each build type sets its own app_name, so the launcher shows which is which.
@@ -165,6 +170,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Compose UI tests under Robolectric, so CI runs them: Move without a drag (MoveWithoutDraggingTest).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
