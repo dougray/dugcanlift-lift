@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import com.dugcanlift.kit.DeloadRule
 import com.dugcanlift.kit.PersonalBests
 import com.dugcanlift.macrocalc.data.Gyms
@@ -7,7 +10,6 @@ import com.dugcanlift.macrocalc.data.LighterWeek
 import com.dugcanlift.macrocalc.data.NewBests
 import com.dugcanlift.macrocalc.data.RoutineEditing
 import com.dugcanlift.macrocalc.data.StarterSplitChoice
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.material3.DropdownMenu
@@ -966,7 +968,8 @@ private fun RoutineCard(
             }
             if (showingExercises) RoutineExercises(routine = routine, onChange = onChange)
             Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Wraps rather than squeezing: with Edit there are four, and a phone fits three.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.Center) {
                 Button(onClick = onStart) { Text("Start routine") }
                 if (routine.exercises.isNotEmpty()) {
                     TextButton(onClick = { showingExercises = !showingExercises }, colors = dclTextButtonColors()) {
@@ -974,9 +977,9 @@ private fun RoutineCard(
                     }
                 }
                 onEdit?.let { edit ->
-                    TextButton(onClick = edit, colors = dclTextButtonColors()) { Text(RoutineEditing.EDIT) }
+                    TextButton(onClick = edit, colors = dclTextButtonColors()) { Text(RoutineEditing.EDIT, maxLines = 1) }
                 }
-                TextButton(onClick = { confirmingDelete = true }, colors = dclTextButtonColors()) { Text("Delete") }
+                TextButton(onClick = { confirmingDelete = true }, colors = dclTextButtonColors()) { Text("Delete", maxLines = 1) }
             }
         }
     }
@@ -1743,7 +1746,7 @@ private fun ExerciseBlock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .combinedClickable(onClick = {}, onLongClick = { setMenu = true }, onLongClickLabel = markLabel)
+                    .pointerInput(set.id) { detectTapGestures(onLongPress = { setMenu = true }) }
                     .semantics { customActions = listOf(CustomAccessibilityAction(markLabel) { toggleWarmup(); true }) }
                     .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
