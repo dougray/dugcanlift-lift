@@ -27,8 +27,8 @@ android {
         // share is negligible in 2026, so this isn't a meaningful trade-off.
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.18"
+        versionCode = 21
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -55,14 +55,9 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "LIFT (debug)")
-            // x86_64 for the emulator, beside the two ABIs a release ships.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         }
         release {
             resValue("string", "app_name", "LIFT")
-            // Photo import's Tesseract is native code: a release ships the two ABIs phones use and
-            // nothing else (LIFT superproject spec 2026-11-11, call 4). PhotoImportTest pins it.
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             optimization {
                 enable = false
             }
@@ -70,6 +65,27 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+    // One APK per CPU type next to the universal one: IzzyOnDroid takes an APK
+    // under 30 MB, and MapLibre's native library alone is ~10 MB per CPU type.
+    // The universal APK is still the one the website links to. Every CPU type ships, photo
+    // import's Tesseract included (Doug, 2026-12-03, over the ReciMe spec's ARM-only call 4), so
+    // x86 Chromebooks keep working. No ndk abiFilters anywhere: AGP refuses them beside these
+    // splits. PhotoImportTest pins it.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    // The dependency list AGP embeds in an APK is encrypted with a Google key, so
+    // F-Droid and IzzyOnDroid can't read it and reject it. Play still gets it in
+    // the App Bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -161,7 +177,7 @@ dependencies {
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
     implementation("com.github.dougray.dugcanlift-kit-android:liftocr:df7612b")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.11.1")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.14.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))
