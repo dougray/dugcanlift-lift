@@ -171,13 +171,13 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    // An exact release tag, never a branch or SNAPSHOT. While Cook week tools is built, a commit
-    // on the kit's week-tools-kit branch (1.15.0 when tagged): FillWeek and CopyName.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:df7612b")
+    // An exact release tag, never a branch or SNAPSHOT. 1.15.0 brings Cook week tools'
+    // FillWeek and CopyName.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.15.0")
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:df7612b")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.14.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.15.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.15.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))
