@@ -27,8 +27,8 @@ android {
         // share is negligible in 2026, so this isn't a meaningful trade-off.
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.18"
+        versionCode = 21
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -65,6 +65,24 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+    // One APK per CPU type next to the universal one: IzzyOnDroid takes an APK
+    // under 30 MB, and MapLibre's native library alone is ~10 MB per CPU type.
+    // The universal APK is still the one the website links to.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    // The dependency list AGP embeds in an APK is encrypted with a Google key, so
+    // F-Droid and IzzyOnDroid can't read it and reject it. Play still gets it in
+    // the App Bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -146,7 +164,7 @@ dependencies {
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
     implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.13.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.11.1")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.13.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))
