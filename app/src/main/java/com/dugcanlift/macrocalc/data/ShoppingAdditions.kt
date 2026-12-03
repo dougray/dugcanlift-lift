@@ -1,5 +1,6 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.kit.ShoppingAisle
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.ShoppingListText
 import org.json.JSONObject
@@ -40,12 +41,24 @@ sealed class ShoppingRow {
     abstract val tickKey: String
     abstract val note: String?
 
+    /**
+     * Where in a shop it is. The one place this build decides a row's aisle: the screen, Share and
+     * Print and the watch's list all read it. Derived each time, never stored, and a note never
+     * decides it.
+     */
+    abstract val aisle: ShoppingAisle
+
     data class Derived(val line: ShoppingListLine, override val note: String?) : ShoppingRow() {
         override val name: String get() = line.displayName
         override val tickKey: String get() = line.key
+        override val aisle: ShoppingAisle get() = line.aisle
     }
 
-    data class Added(val item: AddedShoppingItem) : ShoppingRow() {
+    /** An added line's aisle is the kit's matcher on the item its own text parses to; no item is Other. */
+    data class Added(
+        val item: AddedShoppingItem,
+        override val aisle: ShoppingAisle = ShoppingAisle.ofAddedText(item.text)
+    ) : ShoppingRow() {
         override val name: String get() = item.text
         override val tickKey: String get() = item.tickKey
         override val note: String? get() = item.note
@@ -77,14 +90,36 @@ object ShoppingRows {
     }
 
     /**
-     * The list as Share and Print give it: the kit's [ShoppingListText], ungrouped until ReciMe's
-     * aisles land, in the order the screen shows. Notes are in it; they never reach a link.
+     * The rows under their aisles, in the kit's aisle order, an empty aisle left out. Within an
+     * aisle the list keeps its own order ([merge]'s: lowercased name, the derived line first, then
+     * added lines by when they were added). Grouping changes no number, tick or amount.
      */
-    fun text(rows: List<ShoppingRow>, checked: Set<String>): String =
-        ShoppingListText.text(
-            listOf(ShoppingListText.Section(null, rows.map { line(it, checked) })),
-            grouped = false
-        )
+    fun grouped(rows: List<ShoppingRow>): List<Pair<ShoppingAisle, List<ShoppingRow>>> =
+        ShoppingAisle.grouped(rows) { it.aisle }
+
+    /**
+     * The list as Share and Print give it: the kit's [ShoppingListText], in the order the screen
+     * shows. With "Group by aisle" on, one section per non-empty aisle under the aisle's heading
+     * and `grouped: true`; off, one section and `grouped: false`. Notes are in it; they never reach
+     * a link.
+     */
+    fun text(rows: List<ShoppingRow>, checked: Set<String>, groupByAisle: Boolean = false): String =
+        if (groupByAisle) {
+            ShoppingListText.text(
+                grouped(rows).map { (aisle, inAisle) ->
+                    ShoppingListText.Section(aisle.title, inAisle.map { line(it, checked) })
+                },
+                grouped = true
+            )
+        } else {
+            ShoppingListText.text(
+                listOf(ShoppingListText.Section(null, rows.map { line(it, checked) })),
+                grouped = false
+            )
+        }
+
+    /** The "Group by aisle" switch's words. */
+    const val GROUP_BY_AISLE = "Group by aisle"
 
     private fun line(row: ShoppingRow, checked: Set<String>) = when (row) {
         is ShoppingRow.Derived -> ShoppingListText.Line(

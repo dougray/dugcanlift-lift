@@ -68,7 +68,10 @@ android {
     }
     // One APK per CPU type next to the universal one: IzzyOnDroid takes an APK
     // under 30 MB, and MapLibre's native library alone is ~10 MB per CPU type.
-    // The universal APK is still the one the website links to.
+    // The universal APK is still the one the website links to. Every CPU type ships, photo
+    // import's Tesseract included (Doug, 2026-12-03, over the ReciMe spec's ARM-only call 4), so
+    // x86 Chromebooks keep working. No ndk abiFilters anywhere: AGP refuses them beside these
+    // splits. PhotoImportTest pins it.
     splits {
         abi {
             isEnable = true
@@ -163,8 +166,12 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.13.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.13.0")
+    // An exact release tag, never a branch or SNAPSHOT.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.14.0")
+    // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
+    // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.14.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.14.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))

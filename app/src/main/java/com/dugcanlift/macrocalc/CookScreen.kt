@@ -1,6 +1,10 @@
 package com.dugcanlift.macrocalc
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.SuggestionChip
 import com.dugcanlift.macrocalc.ui.theme.dclAccentText
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
@@ -49,11 +53,19 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.kit.CaptionRecipe
+import com.dugcanlift.kit.PhotoRecipeText
+import com.dugcanlift.kit.RecipeTags
+import com.dugcanlift.liftocr.TesseractRecipeReader
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import com.dugcanlift.kit.RecipeText
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.RecipeIngredient
@@ -78,6 +90,7 @@ import com.dugcanlift.macrocalc.data.RoadFoodStore
 import com.dugcanlift.macrocalc.data.ShoppingRow
 import com.dugcanlift.macrocalc.data.ShoppingRows
 import com.dugcanlift.macrocalc.data.ShoppingScan
+import com.dugcanlift.macrocalc.watchlink.ShoppingWatchSync
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -139,6 +152,9 @@ fun CookScreen(
     // A search is for the list in front of you, not something to come back to: it clears
     // whenever the section changes.
     var recipeQuery by rememberSaveable { mutableStateOf("") }
+    // The tag chip, null for All. Not remembered past this screen, and a section change leaves it
+    // alone (only the search clears).
+    var recipeTag by rememberSaveable { mutableStateOf<String?>(null) }
 
     if (browsingCatalogue) {
         RecipeCatalogScreen(
@@ -175,6 +191,8 @@ fun CookScreen(
                     contentWidth = contentWidth,
                     query = recipeQuery,
                     onQueryChange = { recipeQuery = it },
+                    tag = recipeTag,
+                    onTagChange = { recipeTag = it },
                     editingId = editingId,
                     onEdit = { editingId = it },
                     onBrowseCatalogue = { browsingCatalogue = true }
@@ -200,6 +218,8 @@ private fun RecipesSection(
     contentWidth: Float,
     query: String,
     onQueryChange: (String) -> Unit,
+    tag: String?,
+    onTagChange: (String?) -> Unit,
     editingId: String?,
     onEdit: (String?) -> Unit,
     onBrowseCatalogue: () -> Unit
@@ -212,7 +232,14 @@ private fun RecipesSection(
     val feedback = LocalAppFeedback.current
     // The recipe whose "Add ingredients to the list" is open, by id.
     var addingToList by rememberSaveable { mutableStateOf<String?>(null) }
+    // The recipe open in Cook mode, by id.
+    var cookingId by rememberSaveable { mutableStateOf<String?>(null) }
     val columns = AdaptiveLayout.cardColumns(contentWidth)
+    // The tag chips: All, then the tags in use, most-used first (the kit's RecipeTags). A chip whose
+    // last recipe went falls back to All, so a filtered list can never be left with no way out.
+    val chips = RecipeTags.chips(recipes.map { it.tags })
+    val selectedTag = RecipeTags.selection(tag, chips)
+    LaunchedEffect(selectedTag) { if (selectedTag != tag) onTagChange(selectedTag) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Button(
@@ -244,8 +271,20 @@ private fun RecipesSection(
                 colors = dclTextFieldColors()
             )
             Spacer(modifier = Modifier.height(12.dp))
+            if (chips.isNotEmpty()) {
+                ChipRow(
+                    options = listOf<String?>(null) + chips,
+                    selected = selectedTag,
+                    label = { it ?: TAG_ALL },
+                    onSelect = onTagChange
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
-            val sorted = recipes.filter { RecipeSearch.matches(it, query) }.sortedBy { it.name.lowercase() }
+            // The search text AND the chip: both narrow the same list. Search does not read tags.
+            val sorted = recipes
+                .filter { RecipeSearch.matches(it, query) && RecipeTags.matches(it.tags, selectedTag) }
+                .sortedBy { it.name.lowercase() }
             val share: (Recipe) -> Unit = { shareText(context, recipeText(it)) }
             val print: (Recipe) -> Unit = { TextPrintDocument.print(context, it.name, recipeText(it)) }
             if (sorted.isEmpty()) {
@@ -258,7 +297,8 @@ private fun RecipesSection(
                         onClick = { onEdit(recipe.id) },
                         onShare = { share(recipe) },
                         onPrint = { print(recipe) },
-                        onAddToList = { addingToList = recipe.id }
+                        onAddToList = { addingToList = recipe.id },
+                        onCook = { cookingId = recipe.id }
                     )
                 }
             } else {
@@ -270,7 +310,8 @@ private fun RecipesSection(
                             onClick = { onEdit(recipe.id) },
                             onShare = { share(recipe) },
                             onPrint = { print(recipe) },
-                            onAddToList = { addingToList = recipe.id }
+                            onAddToList = { addingToList = recipe.id },
+                            onCook = { cookingId = recipe.id }
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -302,6 +343,17 @@ private fun RecipesSection(
     }
     editing?.let { recipe ->
         RecipeEditorDialog(repo = repo, existing = recipe) { onEdit(null) }
+    }
+    cookingId?.let { id -> recipes.firstOrNull { it.id == id } }?.let { recipe ->
+        CookModeScreen(
+            recipe = recipe,
+            // A recipe with no steps offers Edit: Cook mode closes and the editor opens on it.
+            onEdit = {
+                cookingId = null
+                onEdit(recipe.id)
+            },
+            onClose = { cookingId = null }
+        )
     }
     addingToList?.let { id -> recipes.firstOrNull { it.id == id } }?.let { recipe ->
         AddIngredientsDialog(
@@ -338,7 +390,8 @@ private fun RecipeCard(
     onClick: () -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
-    onAddToList: () -> Unit
+    onAddToList: () -> Unit,
+    onCook: () -> Unit
 ) {
     Card(modifier = modifier, onClick = onClick, border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -395,10 +448,24 @@ private fun RecipeCard(
                 )
             }
 
+            if (recipe.tags.isNotEmpty()) {
+                Text(
+                    text = recipe.tags.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             // The recipe as plain text: the share sheet, or paper. Neither is a send and neither
             // records anything. Named for the recipe, as LIFT web's buttons are, so a screen
-            // reader does not hear a row of identical "Share"s.
+            // reader does not hear a row of identical "Share"s. Cook comes first: it is the one
+            // that is used with flour on your hands.
             Row {
+                TextButton(
+                    onClick = onCook,
+                    colors = dclTextButtonColors(),
+                    modifier = Modifier.semantics { contentDescription = "Cook ${recipe.name}" }
+                ) { Text(COOK_BUTTON) }
                 TextButton(
                     onClick = onShare,
                     colors = dclTextButtonColors(),
@@ -465,12 +532,31 @@ internal fun RecipeEditorDialog(
         mutableStateOf(start?.ingredients.orEmpty().joinToString("\n") { it.rawText })
     }
     var stepText by rememberSaveable { mutableStateOf(start?.steps.orEmpty().joinToString("\n")) }
+    // Tags are this app's own (CLAUDE.md "Recipe tags"). A page's recipe arrives untagged.
+    var tags by rememberSaveable(stateSaver = TagListSaver) { mutableStateOf(existing?.tags.orEmpty()) }
+    var tagText by rememberSaveable { mutableStateOf("") }
+    val allRecipes by repo.recipes.collectAsState()
     // Paste-a-recipe, offered only on a new recipe: pasting over a recipe that
     // already exists would replace work rather than start from it.
     var pasting by rememberSaveable { mutableStateOf(false) }
     var pasteText by rememberSaveable { mutableStateOf("") }
     var splitAdvice by rememberSaveable { mutableStateOf<String?>(null) }
     var showingBookmarklet by rememberSaveable { mutableStateOf(false) }
+    // Import from a photo: up to four pictures read on this phone into the paste box (PhotoImport).
+    var photo by remember { mutableStateOf(PhotoImport()) }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = PhotoRecipeText.MAX_PICTURES)
+    ) { uris ->
+        photo = photo.picked(uris.size)
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        pasting = true
+        scope.launch {
+            // Read and released: the pictures are never stored, backed up or sent.
+            val text = runCatching { TesseractRecipeReader(context).use { it.text(uris) } }.getOrDefault("")
+            photo = photo.finished(text)
+            photo.boxText?.let { pasteText = it }
+        }
+    }
 
     var calories by rememberSaveable { mutableStateOf(start?.nutritionPerServing?.calories?.trimZeros() ?: "") }
     var protein by rememberSaveable { mutableStateOf(start?.nutritionPerServing?.proteinG?.trimZeros() ?: "") }
@@ -503,6 +589,15 @@ internal fun RecipeEditorDialog(
                 if (existing == null && draft == null) {
                     if (!pasting) {
                         TextButton(onClick = { pasting = true }, colors = dclTextButtonColors()) { Text("Paste a recipe") }
+                        // Pictures already on the phone: the system's photo picker, which needs no
+                        // permission. There is no camera button.
+                        TextButton(
+                            enabled = photo.canPick,
+                            onClick = {
+                                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            colors = dclTextButtonColors()
+                        ) { Text(PhotoImport.ROW) }
                         // The one way in that needs no typing: 600+ recipes ship
                         // in the app as an asset, so it needs no connection either.
                         onBrowseCatalogue?.let { browse ->
@@ -522,10 +617,19 @@ internal fun RecipeEditorDialog(
                             modifier = Modifier.fillMaxWidth(),
                             colors = dclTextFieldColors()
                         )
+                        photo.note?.let { note ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!photo.canPick) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(text = note, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         Text(text = PASTE_WEBSITE_NOTE, style = MaterialTheme.typography.bodySmall)
                         Row {
                             TextButton(
-                                enabled = pasteText.isNotBlank(),
+                                enabled = pasteText.isNotBlank() && photo.canPick,
                                 onClick = {
                                     val parsed = CaptionRecipe.parse(pasteText)
                                     if (parsed.isEmpty) {
@@ -553,11 +657,15 @@ internal fun RecipeEditorDialog(
                                         } else ""
                                         pasting = false
                                         pasteText = ""
+                                        photo = PhotoImport()
                                     }
                                 },
                                 colors = dclTextButtonColors()
                             ) { Text("Read it") }
-                            TextButton(onClick = { pasting = false; pasteText = "" }, colors = dclTextButtonColors()) { Text("Cancel") }
+                            TextButton(
+                                onClick = { pasting = false; pasteText = ""; photo = PhotoImport() },
+                                colors = dclTextButtonColors()
+                            ) { Text("Cancel") }
                         }
                     }
                     splitAdvice?.let {
@@ -620,6 +728,15 @@ internal fun RecipeEditorDialog(
                     label = { Text("Method, one step per line") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                TagsField(
+                    tags = tags,
+                    typed = tagText,
+                    chips = RecipeTags.chips(allRecipes.map { it.tags }),
+                    onTyped = { tagText = it },
+                    onTags = { tags = it }
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -686,7 +803,9 @@ internal fun RecipeEditorDialog(
                         ingredientText = ingredientText,
                         stepText = stepText,
                         calories = calories, protein = protein, carbs = carbs, fat = fat,
-                        fiber = fiber, saturatedFat = saturatedFat, sugar = sugar, sodium = sodium
+                        fiber = fiber, saturatedFat = saturatedFat, sugar = sugar, sodium = sodium,
+                        // A tag still in the field when Save is tapped is meant, not lost.
+                        tags = tags + tagText
                     )
                     scope.launch {
                         if (existing == null) repo.addRecipe(recipe) else repo.updateRecipe(recipe)
@@ -735,7 +854,9 @@ internal fun buildRecipe(
     fiber: String,
     saturatedFat: String,
     sugar: String,
-    sodium: String
+    sodium: String,
+    /** The editor's tags; null keeps the recipe's own. Normalized by the kit's rule either way. */
+    tags: List<String>? = null
 ): Recipe {
     val ingredients: List<RecipeIngredient> = ingredientsFromLines(ingredientText.lines())
 
@@ -760,9 +881,75 @@ internal fun buildRecipe(
         totalWeightGrams = totalWeightGrams,
         ingredients = ingredients,
         steps = steps,
-        nutritionPerServing = nutrition
+        nutritionPerServing = nutrition,
+        tags = RecipeTags.normalize(tags ?: base.tags)
     )
 }
+
+/**
+ * The editor's Tags: the recipe's tags as chips (tap one to remove it), a field that stops at
+ * [RecipeTags.EDITOR_MAX_LENGTH] characters with Add tag beside it, and the tags already in use
+ * that match what is typed. The rule itself never cuts a tag; only this field stops.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagsField(
+    tags: List<String>,
+    typed: String,
+    chips: List<String>,
+    onTyped: (String) -> Unit,
+    onTags: (List<String>) -> Unit
+) {
+    fun add(tag: String) {
+        onTags(RecipeTags.normalize(tags + tag))
+        onTyped("")
+    }
+    Text(TAGS_LABEL, style = MaterialTheme.typography.labelLarge)
+    if (tags.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            tags.forEach { tag ->
+                InputChip(
+                    selected = false,
+                    onClick = { onTags(tags.filterNot { it == tag }) },
+                    label = { Text("$tag  \u00D7") },
+                    modifier = Modifier.semantics { contentDescription = "Remove tag $tag" }
+                )
+            }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { onTyped(it.take(RecipeTags.EDITOR_MAX_LENGTH)) },
+            placeholder = { Text(ADD_TAG) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (typed.isNotBlank()) add(typed) }),
+            modifier = Modifier.weight(1f).semantics { contentDescription = ADD_TAG },
+            colors = dclTextFieldColors()
+        )
+        TextButton(onClick = { add(typed) }, enabled = typed.isNotBlank(), colors = dclTextButtonColors()) {
+            Text(ADD_TAG)
+        }
+    }
+    val suggestions = RecipeTags.suggestions(typed, tags, chips)
+    if (suggestions.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            suggestions.take(MAX_TAG_SUGGESTIONS).forEach { tag ->
+                SuggestionChip(onClick = { add(tag) }, label = { Text(tag) })
+            }
+        }
+    }
+}
+
+/* Tag words, approved 2026-11-30. */
+internal const val TAGS_LABEL = "Tags"
+internal const val ADD_TAG = "Add tag"
+internal const val TAG_ALL = "All"
+private const val MAX_TAG_SUGGESTIONS = 8
+
+/** The editor's tags across the activity being recreated. */
+private val TagListSaver: Saver<List<String>, Any> = listSaver(save = { it }, restore = { it })
 
 /* ---------- plan ---------- */
 
@@ -1096,14 +1283,13 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
     val checked by repo.checked.collectAsState()
     val added by repo.addedItems.collectAsState()
     val notes by repo.notes.collectAsState()
+    val settings = remember { SettingsStore.get(context) }
+    var groupByAisle by rememberSaveable { mutableStateOf(settings.shoppingGroupByAisle) }
 
-    val days = weekDays()
     // Only what is still ahead. A list that keeps yesterday's shopping on it
-    // stops being a list you trust.
-    val upcoming = plan.planBetween(days.first(), days.last())
-    val lines = ShoppingList.build(upcoming, recipes.associateBy { it.id })
-    // What the plan makes and what the person added, as one list (ShoppingRows.merge).
-    val rows = ShoppingRows.merge(lines, added, notes)
+    // stops being a list you trust. What the plan makes and what the person added, as one list:
+    // ShoppingWatchSync.rows, the same rule the watch's list is built by.
+    val rows = ShoppingWatchSync.rows(recipes, plan, added, notes, weekDays())
 
     var newItem by rememberSaveable { mutableStateOf("") }
     // The row whose note is open, by its tick key, and the note being typed.
@@ -1170,16 +1356,28 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
             return@Column
         }
 
-        // The list as plain text, in the order on screen: the share sheet, or paper. Neither is a
-        // send and neither records anything; notes are in it, and never in a link.
+        // Group by aisle: on until someone turns it off, on this phone only (never in a backup).
+        // It moves lines under headings and changes no number, tick or amount.
+        Column(modifier = Modifier.widthIn(max = AdaptiveLayout.READABLE_DP.dp * 1.3f)) {
+            SwitchRow(label = ShoppingRows.GROUP_BY_AISLE, checked = groupByAisle) {
+                groupByAisle = it
+                settings.shoppingGroupByAisle = it
+            }
+        }
+
+        // The list as plain text, in the order on screen and grouped as the screen is: the share
+        // sheet, or paper. Neither is a send and neither records anything; notes are in it, and
+        // never in a link.
         Row {
             TextButton(
-                onClick = { shareText(context, ShoppingRows.text(rows, checked)) },
+                onClick = { shareText(context, ShoppingRows.text(rows, checked, groupByAisle)) },
                 colors = dclTextButtonColors(),
                 modifier = Modifier.semantics { contentDescription = "Share the shopping list" }
             ) { Text("Share") }
             TextButton(
-                onClick = { TextPrintDocument.print(context, "Shopping list", ShoppingRows.text(rows, checked)) },
+                onClick = {
+                    TextPrintDocument.print(context, "Shopping list", ShoppingRows.text(rows, checked, groupByAisle))
+                },
                 colors = dclTextButtonColors(),
                 modifier = Modifier.semantics { contentDescription = "Print the shopping list" }
             ) { Text("Print") }
@@ -1203,22 +1401,41 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
         }
 
         val columns = AdaptiveLayout.shoppingColumns(contentWidth)
-        if (columns == 1) {
-            rows.forEach { row ->
-                // Keyed, so a swiped-away line's state never lands on the line that moves up.
-                key(row.tickKey) { card(row, Modifier.fillMaxWidth().padding(bottom = 8.dp)) }
-            }
-        } else {
-            // Read down each column, in the list's own order. Two columns of short lines drift
-            // apart across a whole tablet, so they stay within reading distance.
-            Column(modifier = Modifier.widthIn(max = AdaptiveLayout.READABLE_DP.dp * 1.3f)) {
-                columnMajor(rows, columns).forEach { row ->
-                    GridRow(cells = row, columns = columns, gap = 8f) { cell ->
-                        key(cell.tickKey) { card(cell, Modifier.fillMaxSize()) }
+        val lines: @Composable (List<ShoppingRow>) -> Unit = { group ->
+            if (columns == 1) {
+                group.forEach { row ->
+                    // Keyed, so a swiped-away line's state never lands on the line that moves up.
+                    key(row.tickKey) { card(row, Modifier.fillMaxWidth().padding(bottom = 8.dp)) }
+                }
+            } else {
+                // Read down each column, in the list's own order. Two columns of short lines drift
+                // apart across a whole tablet, so they stay within reading distance.
+                Column(modifier = Modifier.widthIn(max = AdaptiveLayout.READABLE_DP.dp * 1.3f)) {
+                    columnMajor(group, columns).forEach { row ->
+                        GridRow(cells = row, columns = columns, gap = 8f) { cell ->
+                            key(cell.tickKey) { card(cell, Modifier.fillMaxSize()) }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
+        }
+        if (groupByAisle) {
+            // A heading per aisle that has something in it, in the kit's order (ShoppingRows.grouped).
+            ShoppingRows.grouped(rows).forEach { (aisle, inAisle) ->
+                key(aisle.id) {
+                    Text(
+                        text = aisle.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .padding(top = 8.dp, bottom = 6.dp)
+                            .semantics { heading() }
+                    )
+                    lines(inAisle)
+                }
+            }
+        } else {
+            lines(rows)
         }
 
         if (checked.isNotEmpty()) {
@@ -1401,15 +1618,8 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
 
 /* ---------- days ---------- */
 
-/** Today plus six. A plan is a week you are shopping for, not a calendar. */
-private fun weekDays(): List<String> {
-    val calendar = Calendar.getInstance()
-    return (0 until 7).map { offset ->
-        val day = calendar.clone() as Calendar
-        day.add(Calendar.DAY_OF_YEAR, offset)
-        DAY_KEY_FORMAT.format(day.time)
-    }
-}
+/** Today plus six. A plan is a week you are shopping for, not a calendar. The watch's list's rule too. */
+private fun weekDays(): List<String> = ShoppingWatchSync.upcomingDays()
 
 private fun dayLabel(key: String): String {
     if (key == todayKey()) return "Today"

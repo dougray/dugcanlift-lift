@@ -46,6 +46,14 @@ class SettingsStore private constructor(context: Context) {
         set(value) { prefs.edit().putString(KEY_RECIPE_WEIGHT_UNIT, value.key).apply() }
 
     /**
+     * The shopping list's "Group by aisle" switch: on until someone turns it off. This phone's
+     * choice only, never in a backup, the key every Android build uses.
+     */
+    var shoppingGroupByAisle: Boolean
+        get() = prefs.getBoolean(KEY_SHOPPING_GROUP_BY_AISLE, true)
+        set(value) { prefs.edit().putBoolean(KEY_SHOPPING_GROUP_BY_AISLE, value).apply() }
+
+    /**
      * Whether this exercise is logged left and right separately, keyed the way
      * the dictionary is (`name|equipment`).
      *
@@ -211,6 +219,7 @@ class SettingsStore private constructor(context: Context) {
         private const val KEY_STEP_GOAL = "step_goal"
         private const val KEY_SERVING_UNIT = "serving_unit"
         private const val KEY_RECIPE_WEIGHT_UNIT = "recipeWeightUnit"
+        private const val KEY_SHOPPING_GROUP_BY_AISLE = "shoppingGroupByAisle"
         private const val KEY_BODY_WEIGHT_GOAL = "body_weight_goal_lb"
 
         @Volatile
