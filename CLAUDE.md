@@ -854,8 +854,10 @@ as constants beside the screens, and tests pin them.
   permission, no camera button), up to four pictures, read on the phone by `:liftocr`'s
   `TesseractRecipeReader` (Tesseract4Android, `eng` fast data bundled), joined in picker order into
   the paste box, then the person's Read it and Save as before. `PhotoImport` is the state, with no
-  view in it. The picture is never stored, backed up or sent. Release builds ship `arm64-v8a` and
-  `armeabi-v7a` only, debug adds `x86_64` (`PhotoImportTest.releaseShipsTwoAbis`).
+  view in it. The picture is never stored, backed up or sent. Every CPU type ships it -- the per-CPU
+  splits' four ABIs and the universal APK -- so x86 Chromebooks keep the app (Doug, 2026-12-03,
+  over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: AGP refuses it beside the
+  splits (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
 
 ## Send to LIFT: recipes from the browser
 
