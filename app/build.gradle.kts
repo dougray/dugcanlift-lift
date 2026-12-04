@@ -58,8 +58,12 @@ android {
         }
         release {
             resValue("string", "app_name", "LIFT")
+            // R8 shrinks and renames the release's code (Doug, 2026-12-03): it is what keeps the
+            // arm64 APK under IzzyOnDroid's 30 MB. Nothing here reads JSON by reflection (org.json
+            // by hand throughout), and Tesseract binds its native methods by name, which R8's
+            // default rules keep. Debug builds are not shrunk, so CI's tests never see R8.
             optimization {
-                enable = false
+                enable = true
             }
             if (hasSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
