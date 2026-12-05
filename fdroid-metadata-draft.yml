@@ -9,6 +9,10 @@
 #      before a human reviews it
 #
 # Reference: https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
+#
+# Photo import (dugcanlift-kit-android's :liftocr) links Tesseract4Android, which ships prebuilt
+# native libraries from Maven Central. F-Droid's scanner may refuse prebuilt .so files. If F-Droid
+# goes ahead, a build without photo import is the answer, not a different reader.
 
 Categories:
   - Sports & Health

@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import android.content.Context
+import com.dugcanlift.kit.StarterSplitPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -20,7 +21,9 @@ import org.json.JSONObject
  * second kind of routine to maintain, and nothing here stays special after
  * the tap.
  *
- * Copy the asset from `dugcanlift-site/lift/` rather than editing it here.
+ * The asset is `dugcanlift-kit/data/splits.json`, copied with `splits.sha256` byte for byte, as
+ * `road-food.json` is: never edit either here. Its `splits` list says which folders are strength
+ * splits and for how many days a week ([StarterSplitChoice]).
  */
 const val STARTER_SPLITS_ASSET = "splits.json"
 
@@ -86,7 +89,11 @@ fun List<Routine>.alreadyHas(starter: Routine): Boolean = any {
 object StarterSplitStore {
 
     @Volatile private var cached: List<Routine>? = null
+    @Volatile private var cachedSplits: List<StarterSplitPicker.Split>? = null
     @Volatile private var failed = false
+
+    /** The file's strength splits ([StarterSplitPicker]), after [load]. Empty until then, or when unreadable. */
+    val splits: List<StarterSplitPicker.Split> get() = cachedSplits ?: emptyList()
 
     suspend fun load(context: Context): List<Routine> = withContext(Dispatchers.IO) {
         cached?.let { return@withContext it }
@@ -97,6 +104,7 @@ object StarterSplitStore {
                 .open(STARTER_SPLITS_ASSET)
                 .bufferedReader()
                 .use { it.readText() }
+            cachedSplits = StarterSplitPicker.splits(json)
             parseStarterSplits(json).also { cached = it }
         } catch (e: Exception) {
             // A missing or broken asset costs the starter list and nothing
@@ -104,5 +112,46 @@ object StarterSplitStore {
             failed = true
             emptyList()
         }
+    }
+}
+
+/**
+ * Ready-made's question: `Days a week` (2 · 3 · 4 · 5 · 6, stored, 3 by default) and the current
+ * gym's equipment. LIFT superproject spec `2026-12-02-train-from-alpha-progression-design.md`,
+ * item 29; which split fits is the kit's [StarterSplitPicker], checked against
+ * `split-picks-cases.json`. A folder the file does not list as a split (Mobility & Recovery,
+ * Running) fits any week and is listed under its own heading.
+ */
+object StarterSplitChoice {
+    const val DAYS_KEY = "split_days"
+    const val DEFAULT_DAYS = 3
+    val DAY_CHOICES = listOf(2, 3, 4, 5, 6)
+
+    const val DAYS_LABEL = "Days a week"
+    const val OTHERS_HEADING = "Mobility and runs"
+    const val NOTHING_FITS = "Nothing ready-made fits that."
+    const val SHOW_ALL = "Show all splits"
+
+    /** "With your equipment at Home". */
+    fun gymLine(gym: Gym): String = "With your equipment at ${gym.name}"
+
+    /** "Add these 3 routines", "Add this routine": the ones not saved yet. */
+    fun addLabel(count: Int): String = if (count == 1) "Add this routine" else "Add these $count routines"
+
+    data class Offer(
+        /** The strength splits that fit, in file order, each with its routines. */
+        val fitting: List<Pair<String, List<Routine>>>,
+        /** Folders that are not strength splits, which fit any week. */
+        val others: List<Pair<String, List<Routine>>>
+    )
+
+    fun offer(starters: List<Routine>, splits: List<StarterSplitPicker.Split>, days: Int, notOwned: Set<String>, showAll: Boolean = false): Offer {
+        val byFolder = starters.groupBy { it.folder }
+        val strength = splits.map { it.folder }.toSet()
+        val picked = if (showAll) splits else StarterSplitPicker.fitting(splits, days, notOwned)
+        return Offer(
+            fitting = picked.mapNotNull { split -> byFolder[split.folder]?.let { split.folder to it } },
+            others = byFolder.filterKeys { it !in strength }.toList()
+        )
     }
 }

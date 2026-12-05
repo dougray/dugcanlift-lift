@@ -334,7 +334,7 @@ private fun AppTabs(
                         onRestored = { goal = goalStore.get() }
                     )
                     1 -> TodayScreen(goal = goal)
-                    2 -> CookScreen()
+                    2 -> CookScreen(goal = goal)
                     else -> WorkoutScreen()
                 }
             }

@@ -35,6 +35,8 @@ data class RoadFoodItem(
     val modification: String? = null,
     val category: String? = null,
     val barcode: String? = null,
+    /** A snack's brand, as the file lists it; Scan adds "{name}, {brand}". */
+    val brand: String? = null,
     val checkedOn: String? = null,
     val source: String? = null,
     val allergens: List<String>? = null
@@ -142,6 +144,7 @@ private fun roadItem(o: JSONObject): RoadFoodItem = RoadFoodItem(
     modification = o.text("modification"),
     category = o.text("category"),
     barcode = o.text("barcode"),
+    brand = o.text("brand"),
     checkedOn = o.text("checkedOn"),
     source = o.text("source"),
     allergens = o.allergenList("allergens")

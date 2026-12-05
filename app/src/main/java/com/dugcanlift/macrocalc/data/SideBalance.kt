@@ -112,7 +112,7 @@ object SideBalance {
 
     /** The best estimated 1RM among this exercise's sets for one side, or null if that side has none. */
     fun bestE1rm(exercise: LoggedExercise, side: SetSide?): Double? =
-        exercise.sets(side).mapNotNull { it.estimatedOneRepMax }.maxOrNull()
+        exercise.sets(side).filterNot { it.isWarmup }.mapNotNull { it.estimatedOneRepMax }.maxOrNull()
 
     /**
      * The imbalance across a window of sessions, or null when there is not

@@ -23,8 +23,7 @@ import kotlin.math.roundToLong
  * A day's level is from its sets: 0 none, 1 a few (1-9), 2 a session (10-19), 3 a big one (20 or
  * more). Fixed steps rather than quartiles of the year, so the same day reads the same next month.
  *
- * The iPhone counts working sets, leaving warm-ups out. This build records no warm-up flag, so
- * every logged set is a working set here.
+ * Working sets, warm-ups left out, as the iPhone counts them.
  */
 object TrainingYear {
     data class Day(
@@ -76,7 +75,7 @@ object TrainingYear {
 
     /** Sets per day key, every session on a day added together. */
     fun setsByDay(sessions: List<WorkoutSession>): Map<String, Int> =
-        sessions.groupBy { it.date }.mapValues { (_, day) -> day.sumOf { it.setCount } }
+        sessions.groupBy { it.date }.mapValues { (_, day) -> day.sumOf { s -> s.exercises.sumOf { it.workingSets.size } } }
 
     /** The card's line: "1 training day in the last 12 months", "N training days ...". */
     fun totalLine(days: Int): String =
@@ -167,7 +166,7 @@ object MuscleWeek {
         val from = weekStart.toString()
         val to = today.toString()
         return sessions.filter { it.date in from..to }.flatMap { it.exercises }.map {
-            Logged(name = it.name, equipment = it.equipment, primaryMuscle = null, workingSets = it.sets.size)
+            Logged(name = it.name, equipment = it.equipment, primaryMuscle = null, workingSets = it.workingSets.size)
         }
     }
 

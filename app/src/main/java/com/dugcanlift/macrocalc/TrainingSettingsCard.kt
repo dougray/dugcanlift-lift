@@ -30,6 +30,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.dugcanlift.macrocalc.data.BarKind
+import com.dugcanlift.macrocalc.data.EffortDisplay
+import com.dugcanlift.macrocalc.data.Gym
+import com.dugcanlift.macrocalc.data.Gyms
+import com.dugcanlift.macrocalc.data.LighterWeek
+import com.dugcanlift.macrocalc.data.WarmupSuggestion
+import androidx.compose.material3.AlertDialog
 import com.dugcanlift.macrocalc.data.MyEquipment
 import com.dugcanlift.macrocalc.data.PlateMath
 import com.dugcanlift.macrocalc.data.PlateSetup
@@ -55,13 +61,12 @@ fun TrainingSettingsCard() {
     val context = LocalContext.current
     val settings = remember { SettingsStore.get(context) }
     var suggests by remember { mutableStateOf(settings.suggestsNextWeight) }
-    var notOwned by remember { mutableStateOf(settings.equipmentNotOwned) }
-    var showingEquipment by rememberSaveable { mutableStateOf(false) }
+    var suggestsLighter by remember { mutableStateOf(settings.suggestsLighterWeek) }
+    var suggestsWarmups by remember { mutableStateOf(settings.suggestsWarmups) }
+    var rir by remember { mutableStateOf(settings.showsEffortAsRir) }
     val live = remember { LiveSessionStore.get(context) }
     var restSeconds by remember { mutableStateOf(settings.restBetweenSetsStored ?: RestBetweenSets.DEFAULT_SECONDS) }
     var keepsScreenOn by remember { mutableStateOf(settings.keepsScreenOn) }
-    var plates by remember { mutableStateOf(settings.plateSetup) }
-    var showingPlates by rememberSaveable { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -71,8 +76,32 @@ fun TrainingSettingsCard() {
                 suggests = it
                 settings.suggestsNextWeight = it
             }
+            SwitchRow(label = LighterWeek.SETTINGS_LABEL, checked = suggestsLighter) {
+                suggestsLighter = it
+                settings.suggestsLighterWeek = it
+            }
             Text(
                 text = ProgressionRule.SETTINGS_TEXT,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SwitchRow(label = "Suggest warmups", checked = suggestsWarmups) {
+                suggestsWarmups = it
+                settings.suggestsWarmups = it
+            }
+            Text(
+                text = WarmupSuggestion.SETTINGS_FOOTER,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SwitchRow(label = "Show effort as RIR", checked = rir) {
+                rir = it
+                settings.showsEffortAsRir = it
+            }
+            Text(
+                text = EffortDisplay.SETTINGS_FOOTER,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -105,18 +134,6 @@ fun TrainingSettingsCard() {
                 keepsScreenOn = it
                 live.setKeepsScreenOn(it)
             }
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Plates and bars", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = { showingPlates = !showingPlates }, colors = dclTextButtonColors()) {
-                    Text(if (showingPlates) "Done" else "Choose", maxLines = 1)
-                }
-            }
-            if (showingPlates) {
-                PlateSettings(plates) { updated ->
-                    plates = updated
-                    settings.plateSetup = updated
-                }
-            }
             Text(
                 text = LIVE_SESSION_SETTINGS_TEXT,
                 style = MaterialTheme.typography.bodySmall,
@@ -124,49 +141,165 @@ fun TrainingSettingsCard() {
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "My equipment", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = if (notOwned.isEmpty()) "All of it"
-                        else "${MyEquipment.kinds.count { it.id !in notOwned }} of ${MyEquipment.kinds.size}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                TextButton(onClick = { showingEquipment = !showingEquipment }, colors = dclTextButtonColors()) {
-                    Text(if (showingEquipment) "Done" else "Choose", maxLines = 1)
-                }
-            }
-            Text(
-                text = "My equipment narrows exercise search to what you have.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            GymsSettings(settings)
+        }
+    }
+}
 
-            if (showingEquipment) {
-                Spacer(modifier = Modifier.height(8.dp))
-                MyEquipment.kinds.forEach { kind ->
-                    SwitchRow(label = kind.displayName, checked = kind.id !in notOwned) { owned ->
-                        notOwned = if (owned) notOwned - kind.id else notOwned + kind.id
-                        settings.equipmentNotOwned = notOwned
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+/**
+ * Gyms (spec item 23): "Plates and bars" and "My equipment" became this. Each gym opens Equipment,
+ * Plates and bars and Dumbbells; "Add a gym"; "Delete gym", not the last, after a confirmation.
+ */
+@Composable
+internal fun GymsSettings(settings: SettingsStore, startOpen: String? = null) {
+    var gyms by remember { mutableStateOf(settings.gyms) }
+    var open by rememberSaveable { mutableStateOf(startOpen) }
+    var deleting by remember { mutableStateOf<Gym?>(null) }
+    fun save(updated: Gyms) {
+        gyms = updated
+        settings.gyms = updated
+    }
+
+    Text(text = "Gyms", style = MaterialTheme.typography.bodyLarge)
+    Text(
+        text = "Each gym's equipment narrows exercise search to what you have there.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    gyms.gyms.forEach { gym ->
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = gym.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = MyEquipment.SETTINGS_FOOTER,
+                    text = if (gym.id == gyms.current) "Current" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (notOwned.isNotEmpty()) {
-                    TextButton(onClick = {
-                        notOwned = emptySet()
-                        settings.equipmentNotOwned = notOwned
-                    }, colors = dclTextButtonColors()) { Text("I have all of it") }
-                }
+            }
+            TextButton(onClick = { open = if (open == gym.id) null else gym.id }, colors = dclTextButtonColors()) {
+                Text(if (open == gym.id) "Done" else "Open", maxLines = 1)
+            }
+        }
+        if (open == gym.id) {
+            GymEditor(gym, onChange = { changed -> save(gyms.update(gym.id) { changed }) })
+            if (gyms.canDelete(gym.id)) {
+                TextButton(onClick = { deleting = gym }, colors = dclTextButtonColors()) { Text("Delete gym") }
             }
         }
     }
+    TextButton(onClick = {
+        val updated = gyms.adding("")
+        save(updated)
+        open = updated.current
+    }, colors = dclTextButtonColors()) { Text("Add a gym") }
+
+    deleting?.let { gym ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(Gyms.deleteQuestion(gym.name)) },
+            text = { Text(Gyms.DELETE_TEXT) },
+            confirmButton = {
+                TextButton(onClick = {
+                    save(gyms.deleting(gym.id))
+                    if (open == gym.id) open = null
+                    deleting = null
+                }, colors = dclTextButtonColors()) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = null }, colors = dclTextButtonColors()) { Text("Cancel") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun GymEditor(gym: Gym, onChange: (Gym) -> Unit) {
+    var name by remember(gym.id) { mutableStateOf(gym.name) }
+    var showing by rememberSaveable(gym.id) { mutableStateOf<String?>(null) }
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 8.dp)) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = { input ->
+                name = input
+                input.trim().takeIf { it.isNotEmpty() }?.let { onChange(gym.copy(name = it)) }
+            },
+            label = { Text("Name") },
+            singleLine = true,
+            colors = dclTextFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        listOf("Equipment", "Plates and bars", "Dumbbells").forEach { section ->
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = section, style = MaterialTheme.typography.bodyLarge)
+                    val detail = when (section) {
+                        "Equipment" -> if (gym.notOwned.isEmpty()) "All of it"
+                            else "${MyEquipment.kinds.count { it.id !in gym.notOwned }} of ${MyEquipment.kinds.size}"
+                        "Dumbbells" -> if (gym.dumbbells.isEmpty()) "None"
+                            else "${PlateMath.text(gym.dumbbells.first())} to ${PlateMath.text(gym.dumbbells.last())} lb, ${gym.dumbbells.size} pairs"
+                        else -> ""
+                    }
+                    if (detail.isNotEmpty()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                TextButton(onClick = { showing = if (showing == section) null else section }, colors = dclTextButtonColors()) {
+                    Text(if (showing == section) "Done" else "Choose", maxLines = 1)
+                }
+            }
+            if (showing == section) when (section) {
+                "Equipment" -> {
+                    MyEquipment.kinds.forEach { kind ->
+                        SwitchRow(label = kind.displayName, checked = kind.id !in gym.notOwned) { owned ->
+                            onChange(gym.copy(notOwned = if (owned) gym.notOwned - kind.id else gym.notOwned + kind.id))
+                        }
+                    }
+                    Text(
+                        text = MyEquipment.SETTINGS_FOOTER,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (gym.notOwned.isNotEmpty()) {
+                        TextButton(onClick = { onChange(gym.copy(notOwned = emptySet())) }, colors = dclTextButtonColors()) {
+                            Text("I have all of it")
+                        }
+                    }
+                }
+                "Plates and bars" -> PlateSettings(gym.plates) { onChange(gym.copy(plates = it)) }
+                else -> DumbbellSettings(gym) { onChange(gym.copy(dumbbells = it)) }
+            }
+        }
+    }
+}
+
+/** The dumbbells owned, as weights typed in a list: "5, 10, 15". Kept sorted, once each. */
+@Composable
+private fun DumbbellSettings(gym: Gym, onChange: (List<Double>) -> Unit) {
+    var text by remember(gym.id) { mutableStateOf(gym.dumbbells.joinToString(", ") { PlateMath.text(it) }) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { input ->
+            text = input
+            onChange(Gyms.sortedWeights(input.split(',', ' ').mapNotNull { it.trim().toDoubleOrNull() }))
+        },
+        label = { Text("Dumbbells (lb)") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        colors = dclTextFieldColors(),
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text(
+        text = "The weights you have, separated by commas. A dumbbell lift's next weight goes up to the next one you have.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    TextButton(onClick = {
+        text = Gyms.DEFAULT_DUMBBELLS_LB.joinToString(", ") { PlateMath.text(it) }
+        onChange(Gyms.DEFAULT_DUMBBELLS_LB)
+    }, colors = dclTextButtonColors()) { Text("5 to 100 lb by 5") }
 }
 
 /**
@@ -250,7 +383,7 @@ private fun PlateSettings(setup: PlateSetup, onChange: (PlateSetup) -> Unit) {
 
 /** A label and its switch, the whole row the touch target. */
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
