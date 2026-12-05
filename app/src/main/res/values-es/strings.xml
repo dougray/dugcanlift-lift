@@ -20,14 +20,14 @@
     <string name="common_open">Abrir</string>
     <string name="common_share">Compartir</string>
     <string name="common_print">Imprimir</string>
-    <string name="common_ok">Aceptar</string>
+    <string name="common_ok">OK</string>
     <string name="common_back">Atrás</string>
     <string name="common_next">Siguiente</string>
     <string name="common_previous">Anterior</string>
     <string name="common_search">Buscar</string>
     <string name="common_remove_named">Quitar %1$s</string>
     <string name="common_delete_named_q">¿Eliminar %1$s?</string>
-    <string name="chart_not_enough">Aún no hay suficientes registros para una gráfica.</string>
+    <string name="chart_not_enough">Todavía no hay suficientes registros para graficar.</string>
     <string name="chart_span">%1$s a %2$s</string>
     <string name="chart_head">%1$s, %2$s</string>
     <string name="chart_nothing_logged">%1$s: nada registrado.</string>
@@ -39,14 +39,14 @@
     <string name="hc_full_policy">La política de privacidad completa está en:</string>
     <string name="photo_import_row">Importar desde una foto</string>
     <string name="photo_import_reading">Leyendo la foto…</string>
-    <string name="photo_import_nothing">No se pudo leer ningún texto en esa foto. Prueba con una más nítida o más cercana.</string>
+    <string name="photo_import_nothing">No se pudo leer texto en esa foto. Prueba con una más clara o más cercana.</string>
     <string name="photo_import_check">Revisa los números. Una foto puede leerlos mal.</string>
     <string name="a11y_label_value">%1$s, %2$s</string>
     <string name="cook_fewer_servings_of">Menos porciones de %1$s</string>
     <string name="cook_more_servings_of">Más porciones de %1$s</string>
     <string name="tape_today">Hoy</string>
     <string name="tape_field">%1$s (pulg)</string>
-    <string name="tape_latest">Lo más reciente</string>
+    <string name="tape_latest">Más reciente</string>
     <string name="tape_over_last_days">%1$s en los últimos %2$d días</string>
     <plurals name="tape_one_reading">
         <item quantity="one">Una medida en el último día.</item>
@@ -54,7 +54,7 @@
         <item quantity="other">Una medida en los últimos %1$d días.</item>
     </plurals>
     <string name="bookmarklet_send_from_browser">Enviar recetas desde tu navegador</string>
-    <string name="bookmarklet_intro">Guarda esto como marcador una vez. En cualquier página de recetas, toca el marcador y la receta se abre aquí para que la revises. LIFT nunca visita la página.</string>
+    <string name="bookmarklet_intro">Guarda esto como marcador una vez. En cualquier página de receta, toca el marcador y la receta se abre aquí para que la revises. LIFT nunca visita la página.</string>
     <string name="bookmarklet_copy">Copiar</string>
     <string name="bookmarklet_copied">Copiado</string>
     <string name="bookmarklet_step1">1. Toca Copiar.</string>
@@ -83,8 +83,8 @@
     <string name="macro_title">Calculadora de macros</string>
     <string name="macro_age">Edad</string>
     <string name="field_weight_lb">Peso (lb)</string>
-    <string name="macro_height_ft">Estatura (pies)</string>
-    <string name="macro_height_in">Estatura (pulg)</string>
+    <string name="macro_height_ft">Estatura (ft)</string>
+    <string name="macro_height_in">Estatura (in)</string>
     <string name="macro_activity">Actividad</string>
     <string name="macro_goal">Objetivo</string>
     <string name="macro_save_goal">Guardar como mi objetivo</string>
@@ -101,9 +101,9 @@
     <string name="rest_over">Descanso terminado</string>
     <string name="rest_channel_over_desc">Avisa cuando termina tu descanso entre series.</string>
     <string name="rest_resting">Descansando</string>
-    <string name="rest_next">Siguiente: %1$s</string>
+    <string name="rest_next">Sigue: %1$s</string>
     <string name="rest_back_to">De vuelta a %1$s.</string>
-    <string name="rest_time_for_next">Es hora de tu siguiente serie.</string>
+    <string name="rest_time_for_next">Hora de tu siguiente serie.</string>
     <string name="macro_kcal_per_day">%1$d kcal / día</string>
     <string name="nutrient_protein">Proteína</string>
     <string name="nutrient_fat">Grasa</string>
@@ -156,7 +156,7 @@
     <string name="picker_add_as_typed">Agregar como está escrito</string>
     <string name="picker_logged_before">Registrado antes</string>
     <string name="rest_rest">Descanso</string>
-    <string name="rest_back_to_banner">De vuelta a %1$s</string>
+    <string name="rest_back_to_banner">Volver a %1$s</string>
     <string name="rest_next_set">Siguiente serie</string>
     <string name="rest_less_15">Quince segundos menos</string>
     <string name="rest_more_15">Quince segundos más</string>
@@ -203,7 +203,7 @@
     <string name="dough_piece_weight">Peso por pieza (%1$s)</string>
     <string name="dough_unit">Unidad</string>
     <string name="dough_diameter">Diámetro</string>
-    <string name="dough_inches">%1$s pulg</string>
+    <string name="dough_inches">%1$s in</string>
     <string name="dough_yeast">Levadura</string>
     <string name="dough_fermentation">Fermentación</string>
     <string name="dough_edit_percentages">Editar porcentajes</string>
@@ -211,12 +211,12 @@
     <string name="dough_use_style_percentages">Usar los porcentajes del estilo</string>
     <string name="dough_col_ingredient">Ingrediente</string>
     <string name="dough_col_amount">Cantidad</string>
-    <string name="dough_col_bakers" formatted="false">% del panadero</string>
+    <string name="dough_col_bakers" formatted="false">% de panadero</string>
     <string name="dough_save_recipe">Guardar como receta</string>
     <string name="photos_title">Fotos de progreso</string>
     <string name="photos_add">Agregar foto</string>
     <string name="photos_compare_dates">Comparar %1$s con %2$s</string>
-    <string name="photos_note">Las fotos se quedan en este teléfono, en el almacenamiento propio de LIFT. No van en los archivos de copia de seguridad y nunca se envían a un entrenador. Al eliminar LIFT se eliminan.</string>
+    <string name="photos_note">Las fotos se quedan en este teléfono, en el almacenamiento propio de LIFT. No están en los archivos de copia de seguridad y nunca van a un entrenador. Eliminar LIFT las elimina.</string>
     <string name="photos_add_failed">No se pudo agregar esa foto.</string>
     <string name="photos_delete_q">¿Eliminar esta foto?</string>
     <string name="photos_delete_body">Solo está en este teléfono, así que esto no se puede deshacer.</string>
@@ -291,11 +291,11 @@
     <string name="rec_back_to_train">Volver a Entrenar</string>
     <string name="rec_waiting_gps">Esperando el GPS…</string>
     <string name="progress_your_year">Tu año</string>
-    <string name="progress_year_a11y">Días de entrenamiento del último año</string>
+    <string name="progress_year_a11y">Días de entrenamiento en el último año</string>
     <string name="progress_fewer_sets">Menos series</string>
     <string name="progress_more">Más</string>
     <string name="progress_muscles_week">Músculos esta semana</string>
-    <string name="progress_no_working_sets">Aún no hay series efectivas esta semana.</string>
+    <string name="progress_no_working_sets">Todavía no hay series efectivas esta semana.</string>
     <string name="progress_no_sets_yet">Aún sin series: %1$s</string>
     <string name="progress_body_weight">Peso corporal</string>
     <string name="progress_no_weighins">No hay pesajes en los últimos 90 días.</string>
@@ -303,7 +303,7 @@
     <string name="progress_photos">Fotos</string>
     <string name="progress_weight_a11y">Peso corporal en los últimos 90 días</string>
     <string name="progress_goal">Objetivo</string>
-    <string name="progress_one_weighin">Un pesaje al día: registrar otra vez hoy reemplaza el de hoy.</string>
+    <string name="progress_one_weighin">Un pesaje por día: registrar otra vez hoy reemplaza el de hoy.</string>
     <string name="progress_goal_field">Objetivo (lb), opcional</string>
     <string name="progress_goal_note">Se dibuja como una línea en la gráfica. Déjalo en blanco para no tener ninguno.</string>
     <plurals name="progress_days">
@@ -340,7 +340,7 @@
     <string name="watch_signal_here">aquí mismo</string>
     <string name="watch_signal_nearby">cerca</string>
     <string name="watch_signal_far">más lejos</string>
-    <string name="coach_size_note">Aproximadamente %1$s KB de correo.</string>
+    <string name="coach_size_note">Unos %1$s KB de correo.</string>
     <string name="coach_size_risky">" Es tan largo que algunas apps de correo lo romperán: envía un periodo más corto."</string>
     <string name="coach_title">Entrenador</string>
     <string name="coach_intro">¿Trabajas con un entrenador? Pon su correo una vez y podrás enviarle tu entrenamiento y tu alimentación con un toque.</string>
@@ -359,8 +359,8 @@
     <string name="coach_daily_totals">Totales diarios</string>
     <string name="coach_every_food">Cada comida registrada</string>
     <string name="coach_last_route">Tu última ruta</string>
-    <string name="coach_send_trimmed">Enviar, recortada</string>
-    <string name="coach_route_note">Las carreras, caminatas y senderismos siempre se envían como tiempos, distancias y marcas. El mapa de la más reciente se envía solo si lo activas, sin los primeros y últimos 200 m para que nunca muestre desde dónde empiezas.</string>
+    <string name="coach_send_trimmed">Enviar, recortado</string>
+    <string name="coach_route_note">Las carreras, caminatas y senderismo siempre van como tiempos, distancias y marcas. El mapa de la más reciente va solo si lo activas, sin los primeros y últimos 200 m para que nunca muestre de dónde sales.</string>
     <string name="coach_no_email_app">No hay ninguna app de correo configurada en este teléfono.</string>
     <string name="coach_send_to_coach">Enviar al entrenador</string>
     <string name="coach_change_details">Cambiar estos datos</string>
@@ -397,7 +397,7 @@
     <string name="plates_weight_lb">%1$s lb</string>
     <string name="plates_fewer_a11y">Un par menos de %1$s lb</string>
     <string name="plates_more_a11y">Un par más de %1$s lb</string>
-    <string name="plates_pairs_note">Pares, porque va un disco en cada extremo. Cuando tus discos no pueden formar exactamente el peso de una serie, LIFT muestra la carga más cercana por debajo.</string>
+    <string name="plates_pairs_note">Pares, porque va un disco en cada extremo. Cuando tus discos no alcanzan el peso exacto de una serie, LIFT muestra la carga más cercana por debajo.</string>
     <string name="plates_reset">Restablecer a un gimnasio estándar</string>
     <plurals name="count_pairs">
         <item quantity="one">%1$d par</item>
@@ -415,8 +415,8 @@
     <string name="catalog_kcal_per_serving">%1$s kcal por porción</string>
     <string name="catalog_macros_whole_dish">Macros del plato completo</string>
     <string name="catalog_no_macros">Sin macros</string>
-    <string name="catalog_no_yield_macros">Este libro no indica el rendimiento, así que los macros de abajo son del plato completo. Indica cuántas porciones rinde y se dividen.</string>
-    <string name="catalog_no_yield">Este libro no indica el rendimiento. Indica cuántas porciones rinde.</string>
+    <string name="catalog_no_yield_macros">Este libro no indica rendimiento, así que los macros de abajo son del platillo completo. Establece cuántas porciones rinde y se dividen.</string>
+    <string name="catalog_no_yield">Este libro no indica rendimiento. Establece cuántas porciones rinde.</string>
     <string name="catalog_prep_cook">%1$s min de preparación · %2$s min de cocción</string>
     <string name="catalog_ingredients_n">Ingredientes (%1$d)</string>
     <string name="catalog_as_written">tal como está escrito</string>
@@ -424,7 +424,7 @@
     <string name="catalog_macros">Macros</string>
     <string name="catalog_macro_line">%1$s kcal · P %2$s · C %3$s · G %4$s</string>
     <string name="catalog_per_serving_at">Por porción con %1$s.</string>
-    <string name="catalog_per_serving_published">Por porción, tal como se publicó.</string>
+    <string name="catalog_per_serving_published">Por porción, según lo publicado.</string>
     <string name="catalog_none">Ninguno.</string>
     <string name="catalog_source">Fuente</string>
     <string name="catalog_one_fewer">Una porción menos</string>
@@ -445,7 +445,7 @@
     <string name="rf_clear">Borrar</string>
     <string name="rf_log_meal">Registrar comida</string>
     <string name="rf_intro">Elige dónde vas a parar. La lista se ordena según lo que te queda de hoy y está en la app, así que funciona sin señal.</string>
-    <string name="rf_picks_summary">%1$s en %2$s, al principio de esas listas. El orden debajo no cambia.</string>
+    <string name="rf_picks_summary">%1$s en %2$s, al principio de esas listas. El orden debajo de ellos no cambia.</string>
     <string name="rf_clear_picks">Quitar estos elegidos</string>
     <string name="rf_gas_station">Gasolinera</string>
     <string name="rf_snacks">Refrigerios</string>
@@ -465,14 +465,14 @@
     <string name="rf_avoid">Evitar</string>
     <string name="rf_no_goal">Sin objetivo</string>
     <string name="rf_no_goal_note">Así que se ordena solo por proteína por cada 100 kcal, sin dejar nada fuera. Fija un objetivo en Inicio y se ordenará según lo que te queda del día.</string>
-    <string name="rf_ranking_note" formatted="false">Primero lo que tiene más proteína por cada 100 kcal; el menor sodio desempata. No se muestra nada que pase más del 10% de lo que te queda.</string>
-    <string name="rf_calories_used">Las calorías de hoy ya se usaron, así que nada aquí cabe en lo que queda.</string>
-    <string name="rf_nothing_fits">Nada aquí cabe en lo que te queda hoy.</string>
-    <string name="rf_picks_first">%1$s van primero, marcados. Nada más se mueve y no se oculta nada que quepa.</string>
+    <string name="rf_ranking_note" formatted="false">Primero lo que tiene más proteína por 100 kcal; a igualdad, gana el de menos sodio. No se muestra nada que pase en más de un 10% lo que te queda.</string>
+    <string name="rf_calories_used">Las calorías de hoy ya se usaron, así que nada de aquí encaja en lo que queda.</string>
+    <string name="rf_nothing_fits">Nada de aquí encaja en lo que te queda hoy.</string>
+    <string name="rf_picks_first">%1$s van primero, marcados. Nada más se mueve y no se oculta nada que encaje.</string>
     <string name="rf_log_to">Registrar en</string>
     <string name="rf_little_over">Un poco de más</string>
     <string name="rf_within_10" formatted="false">Dentro del 10% de lo que queda.</string>
-    <string name="rf_ordering">Orden</string>
+    <string name="rf_ordering">Para pedir</string>
     <string name="rf_barcode">Código de barras %1$s</string>
     <string name="rf_one_less">Un %1$s menos en la comida</string>
     <string name="rf_add_to_meal">Agregar %1$s a la comida</string>
@@ -517,8 +517,8 @@
     <string name="today_fat_per">Grasa (g, %1$s)</string>
     <string name="today_carbs_per">Carbohidratos (g, %1$s)</string>
     <string name="today_fiber_per">Fibra (g, %1$s)</string>
-    <string name="dash_no_goal">Aún no hay objetivo.</string>
-    <string name="dash_no_goal_body">Calcula tus calorías y macros diarios para empezar a medirte contra ellos.</string>
+    <string name="dash_no_goal">Todavía no hay un objetivo.</string>
+    <string name="dash_no_goal_body">Calcula tus calorías y macros diarios para empezar a medirte con ellos.</string>
     <string name="dash_set_goal">Fijar mi objetivo</string>
     <string name="dash_steps">Pasos</string>
     <string name="dash_steps_unit">pasos</string>
@@ -528,7 +528,7 @@
     <string name="dash_workout">Entrenamiento</string>
     <string name="dash_session_line">%1$s - %2$s</string>
     <string name="dash_volume_suffix">" - %1$d lb"</string>
-    <string name="dash_fuel_today">Combustible de hoy hasta ahora</string>
+    <string name="dash_fuel_today">Combustible hasta ahora hoy</string>
     <string name="nutrient_calories">Calorías</string>
     <string name="grams_text">%1$s g</string>
     <string name="dash_last7_workouts">Entrenamientos de los últimos 7 días</string>
@@ -544,7 +544,7 @@
     <string name="dash_most_recent">Más reciente</string>
     <string name="dash_best_weight">Mejor peso</string>
     <string name="dash_volume_lb">Volumen (lb)</string>
-    <string name="dash_longest">Más largo</string>
+    <string name="dash_longest">Más larga</string>
     <string name="dash_total_reps">Reps totales</string>
     <string name="dash_working_time">Tiempo de trabajo (min)</string>
     <string name="dash_furthest">Más lejos</string>
@@ -593,7 +593,7 @@
     <string name="cook_shopping">Compras</string>
     <string name="cook_dough">Masa</string>
     <string name="cook_new_recipe">Nueva receta</string>
-    <string name="cook_no_recipes">Aún no hay recetas. Agrega una que ya cocines: el plan y la lista de compras se arman a partir de aquí.</string>
+    <string name="cook_no_recipes">Todavía no hay recetas. Agrega una que ya cocines: el plan y la lista de compras se arman a partir de aquí.</string>
     <string name="cook_search_recipes">Buscar en tus recetas</string>
     <string name="cook_load_samples">Cargar recetas de ejemplo</string>
     <string name="cook_macros_not_set">Macros sin definir</string>
@@ -613,13 +613,13 @@
     <string name="cook_split_inferred">El texto marcaba una sección y el resto se dedujo, así que revisa la división.</string>
     <string name="cook_split_unsorted">El texto no tenía encabezados, así que todo quedó en Ingredientes: corta los pasos de preparación y pégalos en Preparación.</string>
     <string name="cook_split_no_servings">" No decía cuántas porciones rinde; indícalo abajo."</string>
-    <string name="cook_read_it">Leerlo</string>
+    <string name="cook_read_it">Leerla</string>
     <string name="cook_total_weight">Peso total (%1$s)</string>
     <string name="cook_total_weight_note">Peso del plato terminado completo. Déjalo en blanco si no lo sabes: registrar por gramos necesita esto más los macros por porción.</string>
     <string name="cook_ingredients_field">Ingredientes, uno por línea</string>
     <string name="cook_method_field">Preparación, un paso por línea</string>
     <string name="cook_macros_per_serving">Macros por porción</string>
-    <string name="cook_macros_blank_note">Déjalos en blanco si no los sabes. En blanco sigue siendo desconocido: no se registrará como cero.</string>
+    <string name="cook_macros_blank_note">Déjalos en blanco si no los sabes. En blanco queda como desconocido: no se registra como cero.</string>
     <string name="field_calories_kcal">Calorías (kcal)</string>
     <string name="field_protein_g">Proteína (g)</string>
     <string name="field_carbs_g">Carbohidratos (g)</string>
@@ -630,10 +630,10 @@
     <string name="field_sodium_mg">Sodio (mg)</string>
     <string name="cook_extra_nutrients_note">La grasa saturada, el azúcar y el sodio se guardan con los macros de arriba: agrega al menos un macro para conservarlos.</string>
     <string name="cook_delete_recipe">Eliminar receta</string>
-    <string name="cook_draft_note">De %1$s. Revísala y luego Guardar.</string>
+    <string name="cook_draft_note">De %1$s. Revísala y luego toca Guardar.</string>
     <string name="cook_draft_no_yield">%1$s La página no decía cuántas porciones rinde; indícalo antes de guardar.</string>
     <string name="cook_paste_website_note">La dirección de un sitio de recetas no funciona aquí. Para un sitio web, usa Enviar recetas desde tu navegador.</string>
-    <string name="cook_remove_tag">Quitar la etiqueta %1$s</string>
+    <string name="cook_remove_tag">Quitar etiqueta %1$s</string>
     <string name="cook_tags">Etiquetas</string>
     <string name="cook_add_tag">Agregar etiqueta</string>
     <string name="cook_tag_all">Todas</string>
@@ -644,7 +644,7 @@
     <string name="cook_how_much_planning">¿Cuánto vas a planear?</string>
     <string name="cook_confirm">Confirmar</string>
     <string name="cook_add_item">Agregar un artículo</string>
-    <string name="cook_nothing_planned">No hay nada planeado para la próxima semana, así que aún no hay nada que comprar.</string>
+    <string name="cook_nothing_planned">No hay nada planeado para la próxima semana, así que todavía no hay nada que comprar.</string>
     <string name="cook_share_list">Compartir la lista de compras</string>
     <string name="cook_shopping_list">Lista de compras</string>
     <string name="cook_print_list">Imprimir la lista de compras</string>
@@ -661,11 +661,11 @@
         <item quantity="other">%1$d ingredientes</item>
     </plurals>
     <string name="train_focus">Enfoque</string>
-    <string name="train_coach_scheduled">Programado por tu entrenador: %1$s</string>
+    <string name="train_coach_scheduled">Programado por el entrenador: %1$s</string>
     <string name="train_outdoor">Al aire libre</string>
     <string name="train_show_less">Mostrar menos</string>
     <string name="train_see_all">Ver todo (%1$d)</string>
-    <string name="train_ready_made">Listas para usar</string>
+    <string name="train_ready_made">Ya preparado</string>
     <string name="train_splits_start">Divisiones para empezar, hasta que escribas las tuyas.</string>
     <string name="train_splits_not_added">Divisiones que aún no has agregado.</string>
     <string name="train_start_empty">Empezar un entrenamiento vacío</string>
@@ -730,8 +730,8 @@
     <string name="rec_channel_desc">Notificación continua que se muestra mientras se graba una carrera o un senderismo.</string>
     <string name="planlog_spoken_day">%1$s %2$s de %3$s</string>
     <string name="planlog_day_month_spoken">%1$s de %2$s</string>
-    <string name="planlog_spoken_range_month">%1$s al %2$s de %3$s</string>
-    <string name="planlog_spoken_range">%1$s de %2$s al %3$s de %4$s</string>
+    <string name="planlog_spoken_range_month">del %1$s al %2$s de %3$s</string>
+    <string name="planlog_spoken_range">del %1$s de %2$s al %3$s de %4$s</string>
     <string name="side_left_word">izquierda</string>
     <string name="side_right_word">derecha</string>
     <string name="planlog_recipe">Receta</string>
@@ -754,9 +754,9 @@
     <string name="planlog_head_logged">" · registrados %1$d"</string>
     <string name="planlog_head_to_do">" · %1$d por hacer"</string>
     <plurals name="planlog_head_booked">
-        <item quantity="one">%1$d día reservado, %2$s</item>
-        <item quantity="many">%1$d días reservados, %2$s</item>
-        <item quantity="other">%1$d días reservados, %2$s</item>
+        <item quantity="one">Reservado %1$d día, %2$s</item>
+        <item quantity="many">Reservados %1$d días, %2$s</item>
+        <item quantity="other">Reservados %1$d días, %2$s</item>
     </plurals>
     <plurals name="planlog_meals_booked">
         <item quantity="one">%1$d comida reservada</item>
@@ -814,7 +814,7 @@
     <string name="routine_weight_at">\@ %1$d lb</string>
     <string name="routine_set_kind">serie %1$d %2$s</string>
     <string name="equip_barbell">Barra</string>
-    <string name="equip_ez_bar">Barra Z</string>
+    <string name="equip_ez_bar">Barra EZ</string>
     <string name="equip_dumbbells">Mancuernas</string>
     <string name="equip_kettlebells">Pesas rusas</string>
     <string name="equip_cable">Polea</string>
@@ -835,10 +835,10 @@
         <item quantity="other">%1$d ejercicios necesitan equipo que no tienes.</item>
     </plurals>
     <string name="bar_barbell">Barra</string>
-    <string name="bar_ez">Barra Z</string>
+    <string name="bar_ez">Barra EZ</string>
     <string name="bar_trap">Barra hexagonal</string>
     <string name="bar_smith">Máquina Smith</string>
-    <string name="plates_lighter_than_bar">Más ligero que la barra</string>
+    <string name="plates_lighter_than_bar">Menos que la barra</string>
     <string name="plates_just_bar">Solo la barra</string>
     <string name="plates_per_side">Por lado: %1$s</string>
     <string name="plates_short">Tus discos dan %1$s lb, faltan %2$s. %3$s</string>
@@ -846,17 +846,17 @@
     <string name="allergen_egg">Huevo</string>
     <string name="allergen_fish">Pescado</string>
     <string name="allergen_shellfish">Mariscos</string>
-    <string name="allergen_tree_nuts">Nueces de árbol</string>
+    <string name="allergen_tree_nuts">Frutos de cáscara</string>
     <string name="allergen_peanuts">Cacahuates</string>
     <string name="allergen_wheat">Trigo</string>
     <string name="allergen_soy">Soya</string>
     <string name="allergen_sesame">Ajonjolí</string>
     <string name="allergen_contains_none">No contiene ninguno de los alérgenos que indica su tabla</string>
     <string name="allergen_contains">Contiene %1$s</string>
-    <string name="allergen_not_stated">%1$s: sin indicar</string>
+    <string name="allergen_not_stated">%1$s sin indicar</string>
     <string name="allergen_none_hidden">"Nada aquí aparece como que contiene lo que evitas. "</string>
-    <string name="allergen_no_chart">Este lugar no publica una tabla de alérgenos que LIFT pueda leer, así que nada está marcado en ningún sentido.</string>
-    <string name="allergen_chart_no_coverage">De la tabla de alérgenos que publica %1$s. Dice qué contienen los productos, no qué alérgenos cubre, así que nada está marcado como libre de nada. Tampoco cubre el contacto cruzado. Consulta con el restaurante.</string>
+    <string name="allergen_no_chart">Este lugar no publica una tabla de alérgenos que LIFT pueda leer, así que no se marca nada en ningún sentido.</string>
+    <string name="allergen_chart_no_coverage">De la tabla de alérgenos que publica %1$s. Dice lo que contienen los artículos, no qué alérgenos cubre, así que nada se marca como libre de nada. Tampoco cubre el contacto cruzado. Consulta con el restaurante.</string>
     <string name="allergen_chart">De la tabla de alérgenos que publica %1$s, que no cubre el contacto cruzado. Consulta con el restaurante.</string>
     <string name="list_two">%1$s y %2$s</string>
     <string name="list_last">" y %1$s"</string>
@@ -874,17 +874,17 @@
     <string name="food_off_timeout">Open Food Facts tardó demasiado en responder.</string>
     <string name="food_off_unreachable">No se pudo conectar con Open Food Facts (%1$s).</string>
     <string name="fill_title">Llenar mi semana</string>
-    <string name="fill_intro">Elige entre tus recetas para acercarte a tu meta cada día.</string>
-    <string name="fill_nothing_planned">No se planifica nada hasta que lo agregues.</string>
+    <string name="fill_intro">Elige de tus recetas para acercarte a tu objetivo cada día.</string>
+    <string name="fill_nothing_planned">No hay nada planeado hasta que lo agregues.</string>
     <string name="fill_meals_to_fill">Comidas por llenar</string>
     <string name="fill_rules">Solo se llenan las comidas vacías. Una receta se usa como máximo una vez al día y dos veces por semana.</string>
-    <string name="fill_meal_tag_rule">Una receta etiquetada como desayuno, almuerzo, cena o refrigerio se usa solo para esa comida.</string>
+    <string name="fill_meal_tag_rule">Una receta con la etiqueta desayuno, almuerzo, cena o refrigerio se usa solo para esa comida.</string>
     <string name="fill_suggest">Sugerir</string>
-    <string name="fill_needs_goal">Llenar mi semana necesita tu meta. Define una primero.</string>
+    <string name="fill_needs_goal">Llenar mi semana necesita tu objetivo. Establece uno primero.</string>
     <string name="fill_no_macros">Ninguna de tus recetas tiene macros todavía.</string>
     <string name="fill_already_planned">Ya planificado: %1$s</string>
     <string name="fill_servings_of">Porciones de %1$s</string>
-    <string name="fill_change">Cambiar %1$s, %2$s</string>
+    <string name="fill_change">Cambiar %1$s %2$s</string>
     <string name="fill_remove">Quitar %1$s de las sugerencias</string>
     <plurals name="fill_add">
         <item quantity="one">Agregar %1$d comida al plan</item>
@@ -894,7 +894,7 @@
     <string name="dup_label">Duplicar</string>
     <string name="dup_named">Duplicar %1$s</string>
     <string name="dup_routine_title">Duplicar rutina</string>
-    <string name="dup_rotation_line">La copia se une a la carpeta %1$s, así que entra en su rotación.</string>
+    <string name="dup_rotation_line">La copia se une a la carpeta %1$s, así que toma un turno en su rotación.</string>
     <string name="move_day">Día</string>
     <string name="move_meal">Comida</string>
     <string name="move_title">Mover %1$s</string>
@@ -906,28 +906,28 @@
         <item quantity="many">%1$s · %2$d recetas</item>
         <item quantity="other">%1$s · %2$d recetas</item>
     </plurals>
-    <string name="hr_unnamed">Dispositivo de frecuencia cardiaca</string>
-    <string name="hr_bt_denied">El Bluetooth está desactivado para LIFT. Actívalo en la app Ajustes.</string>
-    <string name="hr_bt_off">El Bluetooth está apagado. Actívalo para buscar dispositivos de frecuencia cardiaca.</string>
-    <string name="hr_bt_unsupported">Este dispositivo no puede buscar dispositivos Bluetooth de frecuencia cardiaca.</string>
-    <string name="hr_location_off">Android 11 y versiones anteriores necesitan la ubicación activada para buscar dispositivos de frecuencia cardiaca.</string>
-    <string name="hr_scan_failed">No se pudieron buscar dispositivos de frecuencia cardiaca ahora. Vuelve a intentarlo en un minuto.</string>
-    <string name="hr_looking">Buscando dispositivos de frecuencia cardiaca…</string>
-    <string name="hr_section_title">Frecuencia cardiaca</string>
-    <string name="hr_automatic">Automática</string>
-    <string name="hr_off">Desactivada</string>
-    <string name="hr_add_button">Agregar un dispositivo Bluetooth de frecuencia cardiaca</string>
-    <string name="hr_footer">Automática usa un dispositivo que agregaste cuando está cerca y, si no, LIFT en tu reloj. Las pulseras que guardan la frecuencia cardiaca en Health Connect completan el resumen después de la carrera.</string>
-    <string name="hr_hc_button">Leer frecuencia cardiaca y VO2 máx. de Health Connect</string>
+    <string name="hr_unnamed">Dispositivo de frecuencia cardíaca</string>
+    <string name="hr_bt_denied">Bluetooth está desactivado para LIFT. Actívalo en la app Ajustes.</string>
+    <string name="hr_bt_off">Bluetooth está desactivado. Actívalo para buscar dispositivos de frecuencia cardíaca.</string>
+    <string name="hr_bt_unsupported">Este dispositivo no puede buscar dispositivos Bluetooth de frecuencia cardíaca.</string>
+    <string name="hr_location_off">Android 11 y versiones anteriores necesitan la ubicación activada para buscar dispositivos de frecuencia cardíaca.</string>
+    <string name="hr_scan_failed">No se pudieron buscar dispositivos de frecuencia cardíaca ahora. Vuelve a intentarlo en un minuto.</string>
+    <string name="hr_looking">Buscando dispositivos de frecuencia cardíaca…</string>
+    <string name="hr_section_title">Frecuencia cardíaca</string>
+    <string name="hr_automatic">Automático</string>
+    <string name="hr_off">Desactivado</string>
+    <string name="hr_add_button">Agregar un dispositivo Bluetooth de frecuencia cardíaca</string>
+    <string name="hr_footer">Automática usa un dispositivo que agregaste cuando está cerca y, si no, LIFT en tu reloj. Las pulseras que guardan la frecuencia cardíaca en Health Connect completan el resumen después de la carrera.</string>
+    <string name="hr_hc_button">Leer frecuencia cardíaca y VO2 máx. de Health Connect</string>
     <string name="hr_sheet_title">Agregar un dispositivo</string>
-    <string name="hr_sheet_hint">Enciende tu banda o la transmisión de frecuencia cardiaca en tu reloj.</string>
-    <string name="prog_up">Siguiente: %1$s %2$s. Todas las series llegaron a %3$s con %4$s la última vez (%5$s).</string>
-    <string name="prog_same">Siguiente: %1$s %2$s otra vez. %3$s con %4$s la última vez (%5$s), con meta de %6$s.</string>
-    <string name="prog_back_off">Siguiente: %1$s %2$s. Te faltó llegar a %3$s con %4$s dos sesiones seguidas, así que baja y vuelve a subir.</string>
+    <string name="hr_sheet_hint">Enciende tu banda, o la transmisión de frecuencia cardíaca en tu reloj.</string>
+    <string name="prog_up">Sigue: %1$s %2$s. Todas las series llegaron a %3$s con %4$s la última vez (%5$s).</string>
+    <string name="prog_same">Sigue: %1$s %2$s otra vez. %3$s con %4$s la última vez (%5$s), buscando %6$s.</string>
+    <string name="prog_back_off">Sigue: %1$s %2$s. Faltó llegar a %3$s con %4$s dos sesiones seguidas, así que baja y vuelve a subir.</string>
     <string name="prog_use">Usar %1$s lb</string>
     <string name="prog_settings">Para un ejercicio de una de tus rutinas, LIFT sugiere el siguiente peso a partir de tu última sesión: un paso más cuando todas las series llegaron a sus reps, lo mismo otra vez cuando una no llegó, y un poco más ligero después de dos sesiones cortas seguidas.</string>
     <string name="shop_group_by_aisle">Agrupar por pasillo</string>
-    <string name="shop_scan_miss">No está en la lista de alimentos sin conexión. Escríbelo.</string>
+    <string name="shop_scan_miss">No está en la lista de comidas sin conexión. Escríbela.</string>
     <string name="shop_clear_ticks_footnote">Se quitan los artículos marcados que agregaste.</string>
     <plurals name="shop_added">
         <item quantity="one">Se agregó %1$d artículo a la lista</item>
@@ -958,9 +958,9 @@
         <item quantity="other">%1$d días</item>
     </plurals>
     <plurals name="import_road_picks">
-        <item quantity="one">%1$d elección de Road Food</item>
-        <item quantity="many">%1$d elecciones de Road Food</item>
-        <item quantity="other">%1$d elecciones de Road Food</item>
+        <item quantity="one">%1$d elegido de Road Food</item>
+        <item quantity="many">%1$d elegidos de Road Food</item>
+        <item quantity="other">%1$d elegidos de Road Food</item>
     </plurals>
     <string name="split_days_label">Días por semana</string>
     <string name="split_others">Movilidad y carreras</string>
@@ -974,7 +974,7 @@
     </plurals>
     <string name="rf_protein_left">" · %1$d g de proteína"</string>
     <string name="rf_protein_met">" · meta de proteína cumplida"</string>
-    <string name="rf_fits">Cabe en tus %1$d kcal restantes%2$s</string>
+    <string name="rf_fits">Encaja en tus %1$d kcal restantes%2$s</string>
     <string name="rf_density">%1$s g de proteína por cada 100 kcal</string>
     <string name="rf_kcal">%1$s kcal</string>
     <string name="rf_kcal_missing">kcal sin indicar</string>
@@ -984,10 +984,10 @@
     <string name="rf_f">G %1$s g</string>
     <string name="rf_fib">Fib %1$s g</string>
     <string name="bw_no_change">sin cambio desde %1$s</string>
-    <string name="bw_up">%1$s más desde %2$s</string>
-    <string name="bw_down">%1$s menos desde %2$s</string>
-    <string name="bw_at_goal">en tu meta</string>
-    <string name="bw_from_goal">a %1$s de tu meta de %2$s</string>
+    <string name="bw_up">subió %1$s desde %2$s</string>
+    <string name="bw_down">bajó %1$s desde %2$s</string>
+    <string name="bw_at_goal">en tu objetivo</string>
+    <string name="bw_from_goal">%1$s de tu objetivo de %2$s</string>
     <plurals name="progress_training_days_year">
         <item quantity="one">%1$d día de entrenamiento en los últimos 12 meses</item>
         <item quantity="many">%1$d días de entrenamiento en los últimos 12 meses</item>
@@ -1006,11 +1006,11 @@
     <string name="rfm_protein">%1$d g de proteína</string>
     <string name="rfm_exact">usa exactamente lo que queda</string>
     <string name="rfm_fits">cabe, sobran %1$d kcal</string>
-    <string name="rfm_over">%1$d kcal por encima de lo que queda</string>
+    <string name="rfm_over">%1$d kcal más de lo que queda</string>
     <plurals name="rfm_items">
-        <item quantity="one">%1$d producto</item>
-        <item quantity="many">%1$d productos</item>
-        <item quantity="other">%1$d productos</item>
+        <item quantity="one">%1$d artículo</item>
+        <item quantity="many">%1$d artículos</item>
+        <item quantity="other">%1$d artículos</item>
     </plurals>
     <string name="lighter_until">Semana más ligera hasta el %1$s</string>
     <string name="lighter_start">Empezar una semana más ligera</string>
@@ -1023,17 +1023,17 @@
     <string name="routines_move_to">Mover a %1$s</string>
     <string name="tape_title">Medidas con cinta</string>
     <string name="tape_button">Cinta</string>
-    <string name="tape_footer">Mide igual cada vez: relajado, con la cinta nivelada y sin apretarla.</string>
+    <string name="tape_footer">Mide siempre igual: relajado, con la cinta nivelada, sin apretar.</string>
     <string name="tape_inches">%1$s in</string>
     <string name="dough_water_pct" formatted="false">Agua %</string>
     <string name="dough_salt_pct" formatted="false">Sal %</string>
     <string name="dough_yeast_pct" formatted="false">Levadura %</string>
     <string name="dough_oil_pct" formatted="false">Aceite de oliva %</string>
     <string name="dough_sugar_pct" formatted="false">Azúcar %</string>
-    <string name="hr_set_max">máx. %1$d lpm</string>
+    <string name="hr_set_max">máx %1$d bpm</string>
     <string name="hr_average">promedio %1$d</string>
-    <string name="hr_max">máx. %1$d</string>
-    <string name="hr_session">Frecuencia cardiaca: %1$s lpm</string>
+    <string name="hr_max">máx %1$d</string>
+    <string name="hr_session">Frecuencia cardíaca: %1$s bpm</string>
     <string name="focus_top">%1$s - máximo %2$s x %3$s</string>
     <string name="focus_working">%1$s - %2$s de trabajo</string>
     <string name="focus_volume">%1$s - %2$d lb de volumen</string>
@@ -1048,11 +1048,11 @@
     <string name="pick_word">elección</string>
     <string name="outdoor_run">Carrera</string>
     <string name="outdoor_walk">Caminata</string>
-    <string name="outdoor_hike">Excursión</string>
-    <string name="effort_footer">RIR son las reps en reserva: cuántas más podrías haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando el RPE, así que tu registro y tu entrenador leen lo mismo.</string>
+    <string name="outdoor_hike">Senderismo</string>
+    <string name="effort_footer">RIR son las repeticiones en reserva: cuántas más pudiste haber hecho. LIFT lo muestra como 10 − RPE y sigue guardando el RPE, así que tu registro y tu entrenador leen lo mismo.</string>
     <string name="rotation_footer">Una carpeta es una rotación: A continuación es la rutina que sigue a la última que empezaste desde ella.</string>
     <string name="rotation_up_next">A continuación: %1$s · %2$s</string>
-    <string name="vo2_line">VO2 máx. %1$s · %2$s</string>
+    <string name="vo2_line">VO2 máx %1$s · %2$s</string>
     <string name="recipes_no_match">Ninguna receta coincide con “%1$s”.</string>
     <string name="nutrient_sat_fat_short">Grasa sat. %1$s g</string>
     <string name="nutrient_sugar_g">Azúcar %1$s g</string>
@@ -1063,10 +1063,10 @@
     <string name="sort_recent">Recientes</string>
     <string name="sort_most_done">Más hechos</string>
     <string name="sort_a_to_z">A a Z</string>
-    <string name="run_hr_bpm">%1$d lpm</string>
+    <string name="run_hr_bpm">%1$d bpm</string>
     <string name="run_hr_from_hc">de Health Connect, después de la carrera</string>
     <string name="run_hr_from">de %1$s</string>
-    <string name="run_hr_summary">Prom. %1$d · Máx. %2$d lpm</string>
+    <string name="run_hr_summary">Prom. %1$d · Máx. %2$d bpm</string>
     <string name="outdoor_ft_gain">%1$s ft de desnivel</string>
     <string name="newbests_title">Nuevas marcas</string>
     <string name="csv_summary_added">%1$s (%2$s).</string>
