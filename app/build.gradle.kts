@@ -106,6 +106,17 @@ android {
         // Each build type sets its own app_name, so the launcher shows which is which.
         resValues = true
     }
+    androidResources {
+        // Writes the locale list Android 13+ reads for the per-app language
+        // setting (Settings > Apps > LIFT > Language) from res/values-*.
+        // res/resources.properties names what the unqualified values/ folder is.
+        generateLocaleConfig = true
+    }
+    lint {
+        // Every on-screen string has a Spanish entry, or the build fails. This
+        // is the check that every key in values/ has one in values-es/.
+        error += "MissingTranslation"
+    }
 }
 
 // LocationPermissionsManifestTest reads the source manifest directly, so a
