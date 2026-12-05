@@ -1,0 +1,5 @@
+Recipes: Cook mode a step at a time, tags, and import from a photo, read on your phone. The shopping list groups by aisle and shows on your Wear OS watch.
+
+Meal plan: Fill my week from your own recipes, move or drag meals, add a tag's recipes to the list, and duplicate recipes and routines.
+
+Train: warm-up sets, a lighter week, more than one gym, new bests, tape measurements, effort as RIR, a routine editor and ready-made splits.
