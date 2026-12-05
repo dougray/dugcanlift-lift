@@ -247,6 +247,7 @@ fun BodyWeightCard(modifier: Modifier = Modifier) {
     var version by remember { mutableIntStateOf(0) }
     var logging by rememberSaveable { mutableStateOf(false) }
     var showingPhotos by rememberSaveable { mutableStateOf(false) }
+    var showingTape by rememberSaveable { mutableStateOf(false) }
 
     val today = LocalDate.now()
     // Read on every composition (a handful of entries), so a restore or the calculator's own
@@ -276,6 +277,9 @@ fun BodyWeightCard(modifier: Modifier = Modifier) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { logging = true }, colors = dclTextButtonColors()) { Text("Log weight") }
                 TextButton(onClick = { showingPhotos = true }, colors = dclTextButtonColors()) { Text("Photos") }
+                TextButton(onClick = { showingTape = true }, colors = dclTextButtonColors()) {
+                    Text(com.dugcanlift.macrocalc.data.Tape.BUTTON)
+                }
             }
         }
     }
@@ -294,6 +298,9 @@ fun BodyWeightCard(modifier: Modifier = Modifier) {
     }
     if (showingPhotos) {
         ProgressPhotosDialog(onDismiss = { showingPhotos = false })
+    }
+    if (showingTape) {
+        TapeDialog(onDismiss = { showingTape = false })
     }
 }
 

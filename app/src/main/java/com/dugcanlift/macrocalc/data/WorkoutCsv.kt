@@ -347,14 +347,14 @@ object WorkoutCsv {
         return lines.joinToString("\n") + "\n"
     }
 
-    /** Every logged set, oldest day first. This build records no warm-up flag, so Warmup is always blank. */
+    /** Every logged set, oldest day first, a warm-up marked "yes" in the Warmup column as the iPhone writes it. */
     fun exportRows(sessions: List<WorkoutSession>): List<ExportRow> =
         sessions.sortedWith(compareBy<WorkoutSession> { it.date }.thenBy { it.startedAt }).flatMap { session ->
             session.exercises.flatMap { exercise ->
                 exercise.sets.mapIndexed { index, set ->
                     ExportRow(
                         dayKey = session.date, workout = session.name, exercise = exercise.name,
-                        equipment = exercise.equipment.ifBlank { null }, set = index + 1, isWarmup = false,
+                        equipment = exercise.equipment.ifBlank { null }, set = index + 1, isWarmup = set.isWarmup,
                         side = set.side?.wire, weightKg = set.weightLb?.let { it * KG_PER_LB }, reps = set.reps,
                         rpe = set.rpe, seconds = set.durationSec, distanceMeters = set.distanceMeters
                     )
@@ -368,9 +368,7 @@ object WorkoutCsv {
         val daysAdded: Int = 0,
         val setsAdded: Int = 0,
         /** Days LIFT already had training on, left exactly as they were. */
-        val daysSkipped: Int = 0,
-        /** Warm-up sets the file marked, which this build has no flag for and so leaves out. */
-        val warmupsLeftOut: Int = 0
+        val daysSkipped: Int = 0
     )
 
     data class Plan(val sessions: List<WorkoutSession>, val outcome: Outcome)
@@ -384,8 +382,8 @@ object WorkoutCsv {
      * Two workouts on one day in the file (Hevy allows it) stay two sessions here, because a day on
      * this build can hold several, where the iPhone has one day and folds them into it.
      *
-     * Warm-ups are left out and counted: this build has no warm-up flag, and a warm-up stored as a
-     * working set would count in volume, the year and the muscles.
+     * A warm-up stays a warm-up ([WorkoutSet.isWarmup]), as on the iPhone, so it is in the log and
+     * left out of the next weight, the year and the muscles like one logged here.
      */
     fun plan(workouts: List<ImportedWorkout>, existing: List<WorkoutSession>, zone: ZoneId = ZoneId.systemDefault()): Plan {
         val trained = existing.filter { it.exercises.isNotEmpty() }.map { it.date }.toSet()
@@ -399,11 +397,10 @@ object WorkoutCsv {
             var added = false
             for (workout in day) {
                 val exercises = workout.exercises.mapNotNull { imported ->
-                    val sets = imported.sets.filterNot { it.isWarmup }.map {
+                    val sets = imported.sets.map {
                         WorkoutSet(weightLb = it.weightLb, reps = it.reps, rpe = it.rpe,
-                            durationSec = it.durationSec, distanceMeters = it.distanceMeters)
+                            durationSec = it.durationSec, distanceMeters = it.distanceMeters, isWarmup = it.isWarmup)
                     }.filterNot { it.isEmpty }
-                    outcome = outcome.copy(warmupsLeftOut = outcome.warmupsLeftOut + imported.sets.count { it.isWarmup })
                     if (sets.isEmpty()) null
                     else LoggedExercise(name = imported.name, equipment = imported.equipment ?: "", sets = sets)
                 }
@@ -430,27 +427,20 @@ object WorkoutCsv {
             parts += if (outcome.daysSkipped == 1) "1 day you already had training on was left as it was."
             else "${outcome.daysSkipped} days you already had training on were left as they were."
         }
-        warmupLine(outcome.warmupsLeftOut)?.let { parts += it }
         return parts.joinToString(" ")
-    }
-
-    /** Said before Import ([done] false) and after it, so leaving warm-ups out is never a surprise. */
-    fun warmupLine(count: Int, done: Boolean = true): String? = when {
-        count <= 0 -> null
-        count == 1 -> "1 warm-up set ${if (done) "was" else "will be"} left out: LIFT for Android doesn't mark warm-ups."
-        else -> "$count warm-up sets ${if (done) "were" else "will be"} left out: LIFT for Android doesn't mark warm-ups."
     }
 
     /** "2 workouts, 11 sets, Mar 2, 2026 to Mar 4, 2026." [day] says a date the reader's way. */
     fun describe(workouts: List<ImportedWorkout>, day: (LocalDate) -> String): String {
         val first = workouts.firstOrNull()?.date ?: return "No sets found in this file."
         val last = workouts.last().date
-        val sets = workouts.sumOf { w -> w.exercises.sumOf { e -> e.sets.count { !it.isWarmup } } }
+        val sets = workouts.sumOf { w -> w.exercises.sumOf { e -> e.sets.size } }
         val span = day(first.toLocalDate()) + " to " + day(last.toLocalDate())
         return "${if (workouts.size == 1) "1 workout" else "${workouts.size} workouts"}, " +
             "${if (sets == 1) "1 set" else "$sets sets"}, $span."
     }
 
+    /** How many of the file's sets are warm-ups: kept, and marked as warm-ups in the log. */
     fun warmups(workouts: List<ImportedWorkout>): Int =
         workouts.sumOf { w -> w.exercises.sumOf { e -> e.sets.count { it.isWarmup } } }
 }

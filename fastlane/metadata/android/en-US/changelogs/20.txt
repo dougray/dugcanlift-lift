@@ -1,0 +1,7 @@
+Runs: heart rate from a Bluetooth strap, your LIFT for Wear OS watch or Health Connect, with zones and a VO2 max estimate.
+
+Train: a run keeps going when you leave the screen, and its card shows it live.
+
+Street maps behind every run route, downloaded once and drawn offline.
+
+Road Food: Jimmy John's and Casey's.

@@ -79,7 +79,7 @@ data class RoutineExercise(
             parts += "$targetSets sets"
             targetReps?.let { parts += "x $it" }
             targetWeightLb?.let { parts += "@ ${it.toInt()} lb" }
-            targetRpe?.let { parts += "RPE ${it}" }
+            targetRpe?.let { parts += EffortDisplay.labeled(it) }
             targetDurationSec?.let { parts += "${it}s" }
             targetDistanceMeters?.let { parts += "${it.toInt()}m" }
             // "4 sets x 8 @ 185 lb · set 3 drop, set 4 rest-pause": the kinded sets, by number.
@@ -121,6 +121,24 @@ data class Routine(
     val preview: String
         get() = exercises.joinToString(", ") { it.displayName }
 }
+
+/**
+ * Duplicate: a new routine named [name] with a new id, [now] as its time, and new ids for every
+ * exercise; everything else is this one's -- the folder (so the copy takes a turn in its
+ * rotation), notes, targets, a coach's sets, each side, named sides, supersets, drop sets and
+ * rest-pause, all of which are plain fields here. Bookings, history and the watch's pin are not the
+ * routine's, so none of them come with it.
+ */
+fun Routine.duplicated(
+    name: String,
+    now: Long = System.currentTimeMillis(),
+    newId: () -> String = { UUID.randomUUID().toString() }
+): Routine = copy(
+    id = newId(),
+    name = name,
+    createdAt = now,
+    exercises = exercises.map { it.copy(id = newId()) }
+)
 
 /** Whether exercise [index] is done round by round with the next -- the "Superset with next" chip. */
 fun Routine.groupedWithNext(index: Int): Boolean = SetTypes.groupedWithNext(exercises.map { it.group }, index)
@@ -362,6 +380,18 @@ class RoutineRepository private constructor(context: Context) {
         write(updated)
         _routines.value = updated
     }
+
+    /** Duplicate: a copy of routine [id] named [name], saved, or null when there is no such routine. */
+    suspend fun duplicate(id: String, name: String, now: Long = System.currentTimeMillis()): Routine? =
+        withContext(Dispatchers.IO) {
+            val current = read()
+            val original = current.firstOrNull { it.id == id } ?: return@withContext null
+            val copy = original.duplicated(name.trim(), now)
+            val updated = current + copy
+            write(updated)
+            _routines.value = updated
+            copy
+        }
 
     @Synchronized
     /**

@@ -265,6 +265,58 @@ nothing in the backup.
   booking names, a lift logged a side at a time, a bodyweight lift, a first session, a session whose
   name matches two routines, or with "Suggest the next weight" off (`SettingsStore.suggestsNextWeight`).
 
+## Train tools: warm-ups, lighter weeks, gyms, records, tape, sort, RIR, the routine editor, starter splits
+
+LIFT superproject spec `docs/superpowers/specs/2026-12-02-train-from-alpha-progression-design.md`,
+items 21-29, and plan `docs/superpowers/plans/2026-12-02-train-from-alpha-progression.md` (Phase A).
+The rules and their words are the kit's (`WarmupRamp`, `DeloadRule`, `PersonalBests`, `Effort`,
+`StarterSplitPicker`, `TapeSite`, `CopyName`); each app-side test reads the kit's fixture from
+`src/test/resources/fixtures/` (`*-cases.json` + `.sha256`), copied byte for byte and never
+regenerated here. **Fixtures win over spec examples.**
+
+- **The warm-up flag** is `WorkoutSet.isWarmup`, written to JSON only when true. A warm-up row reads
+  in the secondary color with "warmup"; a long press on a row (or the TalkBack action) marks it
+  Warmup or Working, and the set form has a Working / Warmup choice. Left out of the next weight,
+  the lighter week, records, e1RM and side balance, "Your year", "Muscles this week" and the week
+  card's logged half (`LoggedExercise.workingSets`). Sent as `flags` bit 0; an iPhone backup's
+  warm-ups are read from `ext.ios.sets[id].isWarmup` (`BackupStore.withIosWarmups`).
+- **Warm-ups** (`data/WarmupSuggestion.kt`): "Warmups for 225 lb: 45 x 10 · 90 x 5 · 135 x 3 · 180 x
+  2" and Add, under the next weight, while "Suggest warmups" is on and the exercise has a working
+  weight and no warm-up. The load is the current gym's (`Gyms.roundDown`: plate math on a bar, the
+  dumbbells owned, else 5 lb steps).
+- **Lighter weeks** (`data/LighterWeek.kt`): "A lighter week?" at the top of Train. Never reads a
+  session started from a routine any booking names, nor days inside a lighter week. State on this
+  phone only (`lighter_weeks`: the last 8 `{from, to}` and `snoozedUntil`). During one, the next
+  weight is `DeloadRule.line`.
+- **Gyms** (`data/Gyms.kt`, `gyms` in settings, never in the backup): the first read builds "My gym"
+  from `equipment_not_owned` and `plate_setup_pounds`, which are then no longer read or written.
+  `SettingsStore.equipmentNotOwned` / `plateSetup` read and write the current gym. Training settings
+  lists gyms (Equipment, Plates and bars, Dumbbells). "Gym: Home" shows on Train only with two or
+  more. A dumbbell lift steps to the next dumbbell owned and backs off to the heaviest at or under
+  90%.
+- **New bests** (`data/NewBests.kt`): under the day's last session, worked out when shown, never
+  stored. A lift is name, equipment and side; a day's sessions are pooled.
+- **Tape** (`data/TapeStore.kt`, Home → Body weight → Tape): inches, one reading per day and site.
+  It travels in the backup as `data.tape` and in Send to Coach as `tm`.
+  `TapeTest` checks the `tm` this build writes against LIFT web's own output
+  (`tape-share-expected.json`), as text, so site order counts.
+- **Sort** (`data/ExerciseSort.kt`, `exercise_sort`): Recent, Most done, A to Z in the picker, on the
+  chips of your own lifts and on search before the 40-row cap. Identity is name|equipment.
+- **RIR** (`data/EffortDisplay.kt`, `shows_effort_as_rir`): display only, one process-wide scale.
+  Every line that prints effort goes through it. Storage, backup, CSV and both formats stay RPE; a
+  typed RIR stores `10 − RIR`, and outside 0-10 is refused on either scale (`effort-cases.json`).
+  Tests that set RIR put RPE back in `@After`.
+- **Routine editor** (`RoutineEditorScreen.kt`, rules in `data/RoutineEditing.kt`): Edit on a routine
+  card, never for one a booking names. Arrange on each folder header moves an exercise up, down or
+  to another routine by menu; a moved exercise leaves its superset and both routines are
+  regrouped. "Copy a routine in" uses `Routine.duplicated` (the same function as the Cook branch) and
+  `CopyName.next` only when the name is taken in the folder. Done saves. **No drag** yet: the
+  menu is the whole of it.
+- **Starter splits**: `assets/splits.json` + `splits.sha256` are the kit's (26 routines, 12 folders);
+  `StarterSplitsTest` checks the hash. Ready-made asks "Days a week" (`split_days`, default 3) and
+  reads the current gym, lists the strength splits that fit with every exercise shown, "Add these N
+  routines", then "Mobility and runs".
+
 ## Live session
 
 A port of LIFT iPhone's live session tools (lift-ios #58, its CLAUDE.md "Live sessions" and the
@@ -350,15 +402,15 @@ Where this build differs from the iPhone, and why:
 - **Weights become pounds**, rounded to the hundredth, because every weight here is pounds.
 - **A zero is a blank.** Set fields are optional here; "0.0" on a pull-up is a bodyweight lift, not
   a 0 lb load, and an all-blank set is dropped.
-- **Warm-ups are left out and counted**, in the dialog before Import and in the result after it.
-  This build has no warm-up flag, and a warm-up stored as a working set would count in volume, the
-  next weight and the muscles.
+- **Warm-ups are kept as warm-ups** (`WorkoutSet.isWarmup`, since the Train tools) and counted in the
+  dialog before Import. Before the flag existed they were left out, because a warm-up stored as a
+  working set would count in volume, the next weight and the muscles; now those leave it out.
 - **FitNotes' category is read but not kept**: a logged exercise has no muscle field here.
 - **Two workouts on one day stay two sessions**, because a day here can hold several; the iPhone
   has one day and folds them into it.
 - **The export is the iPhone's file**: one row per set, `Weight (kg)` converted from pounds, blanks
-  blank (a set with no weight or reps leaves the cell empty, where the iPhone writes `0`), Warmup
-  always empty. Decimals drop a bare trailing point (`1.00` is `1`, the iPhone would write `1.`).
+  blank (a set with no weight or reps leaves the cell empty, where the iPhone writes `0`), and the
+  Warmup column written from the flag. Decimals drop a bare trailing point (`1.00` is `1`, the iPhone would write `1.`).
 - Imported sessions are ordinary sessions: they are in the backup file and Send to Coach like any
   other, as imported days are on the iPhone.
 
@@ -374,7 +426,7 @@ them.
 - **Your year** (Train, under Outdoor's highlights) is every day of the last 53 weeks as a square,
   the reader's first weekday at the top. Levels are fixed steps of a day's sets -- 1-9, 10-19, 20 or
   more -- not quartiles, so a day reads the same next month. Days after today draw as nothing.
-  **Every set counts**: the iPhone leaves warm-ups out, and this build records no warm-up flag.
+  **Every working set counts**: warm-ups are left out, as the iPhone leaves them out.
 - **Muscles this week** (Train) counts sets per primary muscle, the reader's first weekday to today.
   This build's logged exercise has no muscle field, so the muscle comes from `exercises.json` by
   name and equipment, then by name alone (`MuscleWeek.lookup`, keyed as `matchKey` is). An exercise
@@ -483,9 +535,9 @@ not. **The sentence itself is never shortened** — three builds share it — so
 name with no end to it is the view's problem, answered in the view
 (`maxLines = 2` and an ellipsis).
 
-**No warmup flag exists here**, so `loggedIn` has nothing to exclude -- web
-filters warmups out of both halves. If one is ever recorded on this platform,
-that function is where it is dropped, on both halves, masked and never compared.
+**Warm-ups are dropped in `loggedIn`** (`LoggedExercise.workingSets`), as web
+filters them out of both halves; the asked half never holds one, because
+PLAN-FORMAT never sends a warm-up.
 
 **Sides are `PerSideLogging`'s, not a second reading.** `targetsLabel` is the
 same `L 3/3 · R 2/3` the session header has shown since per-side prescriptions
@@ -751,6 +803,149 @@ dugcanlift-kit's `data/*-cases.json`. Never a local copy of the maths or the wor
 - **`cookDisplay` is the kit's `ShoppingAmountFormat.amount`**, which was ported from it and prints
   the same for every value; the shopping list calls `ShoppingAmountFormat.label` directly.
 
+## The shopping list you can write on
+
+Same spec, section 1, and plan Phase B (Task 12). The derived lines still come and go with the plan;
+what the person adds stays until they remove it. The rules are `data/ShoppingAdditions.kt`, with no
+view in them, pinned by `ShoppingAdditionsTest`.
+
+- **Storage is `RecipeRepository`'s JSON files**, the existing pattern: `shopping_items.json`
+  (`AddedShoppingItem {id, text, note?, addedAt}`) and `shopping_notes.json` (`ShoppingNote {key,
+  text}`, a note on a derived line, keyed by `ShoppingListLine.key` as derived). A missing file is
+  empty, so an older install opens with both empty and nothing else touched.
+- **One list** (`ShoppingRows.merge`): derived and added lines sorted by lowercased name; on a tie the
+  derived line first, then added lines by `addedAt`. An added line's tick is `added:<lowercase id>`
+  in the same `shopping_checked.json`, so it never ticks a derived line of the same name. A derived
+  line's note follows the line while the plan makes it and is hidden, never deleted, when it does
+  not. An empty note deletes the note.
+- **Clear ticks** (`clearTicks`) unticks everything and deletes the ticked added lines, with the
+  footnote "Ticked items you added are removed." An added line also goes by swipe or its Remove
+  button, taking its tick and note with it.
+- **Add ingredients to the list** on every recipe card: a stepper from the recipe's servings, by 0.5,
+  never under 0.5. `ShoppingList.forRecipe` and `build` share one private `aggregate`, so a recipe
+  added at 2 servings reads exactly what the plan's list reads for a meal of it at 2. Each line's
+  text is `ShoppingRows.addedItemText`, the kit's `ShoppingList.addedItemText` rule: with amounts,
+  "name, amounts" plus any unparsed text after " + "; with no amounts, the name alone, so "salt to
+  taste" is never written twice. Adding twice adds twice.
+- **Scan** beside Add: the food log's ZXing scanner, read against the **bundled Road Food snacks**
+  (`ShoppingScan`), the only offline data this build has with barcodes -- never Open Food Facts,
+  which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
+  adds "{name}, {brand}"; a miss says "Not in the offline food list. Type it instead." and adds
+  nothing. Twenty-two products today; a branded-foods bundle in the kit would widen it.
+- **Share and Print** are the kit's `ShoppingListText`, in the screen's order, notes included, and
+  grouped as the screen is (see "Aisles, Cook mode, tags and photo import"). Nothing here reaches a
+  link.
+- **Backup**: `data.shoppingItems` (`{id, text, note?, addedAt}`, epoch ms) and `data.shoppingNotes`
+  (`{key, text}`), each omitted when empty. Restore merges items by id (case-insensitively, stored
+  lowercase) and notes by key, this phone's copy winning; an older file never deletes anything; junk
+  entries are skipped; a missing `addedAt` is the time of the restore. Ticks are still never backed
+  up. `fixtures/shopping-text-cases.json` and `.sha256` are the kit's bytes: copy both, never edit.
+- **An unparsed line reads once** (liftcore 1.12.1). Unparsed text equal to the line's own name,
+  trimmed and in any case, is left out: the kit's `ShoppingListText` does it on Share and Print, and
+  `ShoppingRows.addedItemText` does it here, so "1 tbsp olive oil" plus a bare "olive oil" adds
+  "olive oil, 1 tbsp", as the list reads it. The fixture case `unparsed-line-reads-once` pins the first.
+
+## Day totals in the meal plan
+
+LIFT superproject spec `2026-11-30-plan-day-totals-design.md`. Under each day's heading in
+Cook -> Plan, two secondary lines, or none:
+
+```
+1640 of 1748 kcal · from 3 of 4 meals
+Protein 120 of 160 g · Carbs 150 of 167 g · Fat 55 of 49 g
+```
+
+- **The words and the maths are the kit's `PlanDayTotals`** (liftcore 1.13.0), checked against
+  dugcanlift-kit's `plan-day-totals-cases.json` (copied with its `.sha256`; never edit either).
+  Never a local copy. `data/PlanTotals.kt` only says which figures LIFT hands it, with no view in
+  it; `PlanTotalsTest` pins the spec's six behaviors.
+- **A meal's figures are its own snapshot, scaled** -- `PlannedMeal.scaledNutrition`, per gram times
+  `amountGrams` for a meal planned by weight, otherwise per serving times `servings`, unrounded:
+  LIFT iPhone's rule, and what logging it writes. The plan row's calories read the same property,
+  so the row and the total cannot disagree.
+- **A meal without macros is never zero.** No snapshot, or the all-zero "macros not set" shape
+  (fiber does not count), is left out of the sums and counted in "from N of M meals". A day with no
+  meal that has macros shows nothing.
+- **The goal is `GoalStore`'s**, the one Home and the food log read, handed down from `AppTabs`.
+  It is null until the calculator saves one (`goal_set`), so no placeholder ever shows; a goal of
+  0 kcal is no goal. With none, the lines are totals only.
+- **No color, no bar, no warning.** The lines wrap at a narrow width rather than cutting a number
+  off. Nothing is stored and no link changes.
+
+## Aisles, Cook mode, tags and photo import
+
+LIFT superproject spec `2026-11-11-recipe-features-from-recime-design.md` (refreshed 2026-11-30) and
+plan `2026-11-30-recime-features.md` (LIFT #5). The rules every build shares are the kit's (liftcore
+1.14.0: `ShoppingAisle`, `CookMode`, `RecipeTags`, `PhotoRecipeText`, and `:liftocr`), pinned by
+dugcanlift-kit's fixtures. Never a local copy of a table or a rule. The words are the approved ones,
+as constants beside the screens, and tests pin them.
+
+- **Aisles.** Each shopping row has an aisle, derived every time the list is built and never stored:
+  a derived line's is `ShoppingList.aisleOf` (a can or jar unit on any ingredient behind it is Canned
+  & jarred; otherwise the kit's matcher on the key, but only when some ingredient had a parsed item;
+  else Other), an added line's `ShoppingAisle.ofAddedText` on its own text. `ShoppingRow.aisle` is the
+  one place the screen, Share/Print and the watch read it. **Group by aisle** (`SettingsStore
+  .shoppingGroupByAisle`, preferences key `shoppingGroupByAisle`, on by default, never backed up):
+  headings in the kit's order, no empty aisle, each aisle keeping the list's own order. Share and
+  Print pass `grouped: true` with one section per non-empty aisle when on, `grouped: false` when off.
+  Grouping changes no number, tick or amount. `fixtures/aisles-cases.json` and `.sha256` are the kit's
+  bytes, run through this app's own builder by `AisleFixtureTest`; copy both together, never edit.
+- **Cook mode** (`CookModeScreen.kt`): **Cook** on every recipe card opens the recipe one step a
+  page, Back and Next (Next stops at the last step), Ingredients in a sheet with a servings stepper by
+  one from the recipe's own; numbers inside a step never scale. A recipe with no steps says so and
+  offers Edit. The screen is held by the full-screen dialog's **own window**, so closing Cook mode
+  never releases a live session's hold on the activity's window, and the flag lapses with the window
+  when LIFT leaves the foreground.
+- **Tags** are this app's own recipe record (`Recipe.tags`), the kit's `RecipeTags` rule: trimmed,
+  one per spelling ignoring case, the first typed kept. The editor's field stops at 40 characters.
+  The list's chip row (All, then most-used first) and the search narrow together; a chip whose last
+  recipe went falls back to All. In a backup, `tags` on each recipe, omitted when empty, read
+  leniently, **unioned** into a recipe already here (`restoreMissing`), never removed. Never in a
+  link, a total, an amount or the shopping list. `RecipeTagsBackupTest` pins it.
+- **Import from a photo**, beside Paste a recipe on a new recipe: the system photo picker (no
+  permission, no camera button), up to four pictures, read on the phone by `:liftocr`'s
+  `TesseractRecipeReader` (Tesseract4Android, `eng` fast data bundled), joined in picker order into
+  the paste box, then the person's Read it and Save as before. `PhotoImport` is the state, with no
+  view in it. The picture is never stored, backed up or sent. Every CPU type ships it -- the per-CPU
+  splits' four ABIs and the universal APK -- so x86 Chromebooks keep the app (Doug, 2026-12-03,
+  over the spec's ARM-only call 4). No `ndk { abiFilters }` anywhere: beside the splits AGP still
+  builds the x86 APKs but strips x86 from the universal APK, the one the website links to
+  (`PhotoImportTest.everyCpuTypeShipsPhotoImport`).
+
+## Cook week tools: Fill my week, Move, Add all, Duplicate
+
+LIFT superproject spec `2026-12-02-cook-fill-week-drag-collections-duplicate-design.md` (items 19,
+20, 30, 31) and its plan. The shared rules are the kit's (liftcore 1.15.0: `FillWeek`, `CopyName`),
+pinned by dugcanlift-kit's `fill-week-cases.json` and `copy-name-cases.json` (copied with their
+`.sha256`; never edit or regenerate either). LIFT's rules, with no view in them, are
+`data/FillWeekInput.kt` and `data/CookWeekTools.kt`; the words are the spec's, as constants there.
+
+- **Fill my week** (Cook -> Plan) hands the kit the figures day totals read: a planned meal's own
+  scaled snapshot, a recipe's per-serving macros, `GoalStore`'s goal, today plus six. Disabled with
+  "Fill my week needs your goal. Set one first." or "None of your recipes has macros yet." The
+  review (`FillWeekReview`) is a value: Suggest, servings, Change (the plan's own picker, grams
+  included), Remove, Back and Cancel write nothing; "Add N meals to the plan" books what stands in
+  one write (`RecipeRepository.planAll`), built by `PlannedMeal.of`, the function `plan` books with,
+  so a suggestion's day lines are the booked day's. **It ranks recipes and grades nothing**: no
+  "best", "match", percentage or color, which `FillWeekTest` checks on every string. The meals to
+  fill are `SettingsStore.fillWeekSlots` (`fillWeekSlots`), this phone only, never backed up.
+- **Move** on every unlogged planned meal (a logged one is in the food log on its day: no Move, no
+  drag), a dialog over the shown days and four meals, and a long-press drag (`PlanDrag.kt`: the id
+  only, under `PlanMove.DRAG_LABEL`, flags 0 so it never leaves the app) onto any slot, outlined in
+  the accent. Only `date` and `meal` change; onto its own slot is nothing; onto an occupied slot it
+  goes beside. TalkBack hears "Moved Turkey chili to Tuesday, dinner." `MoveWithoutDraggingTest`
+  moves one through the dialog alone, a Compose test under Robolectric -- which is why unit tests
+  merge the app's resources (`isIncludeAndroidResources`) and run under a plain `Application`
+  (`robolectric.properties`): `LiftApplication`'s MapLibre guard needs native code.
+- **Add all to the list** under a tag chip (a tag is the collection; nothing new is stored): the
+  recipes shown (chip and search, `RecipeSearch.shown`), each at its own servings by 0.5, through
+  one `ShoppingList.forPortions` aggregate as added lines. Never merged with what is on the list.
+- **Duplicate** on every recipe card (saved at once, the editor opens; Cancel keeps it) and every
+  routine card (named first, since a LIFT routine cannot be renamed; a named folder's copy takes a
+  turn in its rotation and says so). A copy is every field under a new id, name and time, exercises
+  under new ids with their sides, groups and kinds -- plain fields here, nothing to re-key. Planned
+  meals, the shopping list, bookings and history are not copied. No backup or link change.
+
 ## Send to LIFT: recipes from the browser
 
 The kit's bookmarklet (`dugcanlift-kit/bookmarklet/README.md` -- read it; its "Rules every build
@@ -837,6 +1032,17 @@ signing config, and publishes both to the tag's GitHub Release:
 Both must carry `RELEASE_CERT_SHA256` or nothing is published, and `SHA256SUMS`
 lists both files. Locally, with no `keystore.properties`,
 `./gradlew :app:bundleRelease` builds an unsigned bundle.
+
+**The release is shrunk** (`optimization { enable = true }`, R8; Doug, 2026-12-03). It took the
+arm64 APK from 34.5 MB to 24.3 MB, where native code (MapLibre,
+Tesseract) is most of what is left. The app reads and writes JSON with `org.json` by hand, so R8 has no
+reflection to break; Tesseract4Android ships no keep rules, but its native methods bind by name and
+R8's default rules keep `native` methods, and its one callback, `onProgressValues`, survives too.
+Debug builds are not shrunk, so CI's tests never run R8 code: a library that reads a class by name,
+or JSON by reflection, needs its keep rule checked on a release build. Checked on an emulator on
+2026-12-03: 3,000 monkey events without a crash, and Import from a photo reading a page in full.
+A release's stack traces are renamed; `app/build/outputs/mapping/release/mapping.txt` from the same
+build reads them.
 
 ## Uploading to Google Play
 
@@ -1031,6 +1237,20 @@ before changing anything here.
   changes every launch.
 - **Streamed sets (`SET_LOGGED`) are shown, not stored.** `SESSION_FINISHED` is
   the source of truth.
+- **Version 6 carries the shopping list, and still speaks 1 to 5.** `SHOPPING_LIST_PUSHED` (`0x14`,
+  phone to watch) and `SHOPPING_TICK` (`0x24`, watch to phone); no earlier payload moved a byte. The
+  rules are `watchlink/ShoppingWatchSync.kt`, with no Bluetooth in them: the list is the rows Cook ->
+  Shopping shows (`ShoppingWatchSync.rows`, which the screen calls too), derived and added, **always
+  grouped by aisle** on the watch whatever the phone's switch says; a line's `key` is its tick key
+  (`added:<lowercase id>` for an added line), `amounts` the text the row shows under the name, and
+  its note travels. `ShoppingWatchFeed` sends it on every settle, on any change between settles
+  (recipes, plan, ticks, added lines, notes, and the day turning over at midnight), and after a tick
+  that was not applied, so the watch's own optimistic tick is put right. **A watch tick is the
+  person's own tick** (`RecipeRepository.setChecked`), applied only when newer than this phone's own
+  last change to that key, kept in `shopping_tick_times.json` (pruned to the list's keys, never
+  backed up); a tick for a key no longer listed is dropped, and a key the link cut to 80 bytes is
+  matched through `ShoppingSnapshot.cap`. Below version 6 nothing is sent (`pushShoppingList` returns
+  null). `ShoppingWatchSyncTest` pins it.
 - **Not in `BackupStore`.** A Bluetooth pairing belongs to this phone and that
   watch; restoring it elsewhere would remember a bond the new phone lacks.
 - `WatchLinkManifestTest` pins `neverForLocation` on the scan, no

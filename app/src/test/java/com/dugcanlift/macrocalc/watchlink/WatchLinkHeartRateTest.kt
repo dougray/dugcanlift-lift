@@ -5,6 +5,7 @@ import com.dugcanlift.liftkit.link.LinkError
 import com.dugcanlift.liftkit.link.LinkEvent
 import com.dugcanlift.liftkit.link.LinkMessage
 import com.dugcanlift.liftkit.link.LinkPayloads
+import com.dugcanlift.liftkit.link.LinkProtocol
 import com.dugcanlift.liftkit.link.LinkRole
 import com.dugcanlift.liftkit.link.LinkSession
 import com.dugcanlift.liftkit.link.LinkState
@@ -27,14 +28,14 @@ class WatchLinkHeartRateTest {
     private val phoneNonce = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)
     private val watchNonce = byteArrayOf(9, 10, 11, 12, 13, 14, 15, 16)
 
-    /** A phone and a v5 watch that already know each other. */
+    /** A phone and a watch of this build (version 5 or later) that already know each other. */
     private fun phoneLinkedAt5(): LinkSession {
         val phone = LinkSession(LinkRole.CENTRAL, "Pixel 8", phoneNonce, alreadyPaired = true)
         val watch = LinkSession(LinkRole.PERIPHERAL, "Pixel Watch 2", watchNonce, alreadyPaired = true)
         watch.start()
         phone.receive(watch.receive(phone.start().send.single()).send.single())
         assertEquals(LinkState.READY, phone.state)
-        assertEquals(5, phone.negotiatedVersion)
+        assertEquals(LinkProtocol.VERSION, phone.negotiatedVersion)
         return phone
     }
 

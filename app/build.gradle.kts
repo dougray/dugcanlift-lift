@@ -27,8 +27,8 @@ android {
         // share is negligible in 2026, so this isn't a meaningful trade-off.
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.18"
+        versionCode = 21
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -58,17 +58,48 @@ android {
         }
         release {
             resValue("string", "app_name", "LIFT")
+            // R8 shrinks and renames the release's code (Doug, 2026-12-03): it takes about 10 MB
+            // off each APK. Nothing here reads JSON by reflection (org.json
+            // by hand throughout), and Tesseract binds its native methods by name, which R8's
+            // default rules keep. Debug builds are not shrunk, so CI's tests never see R8.
             optimization {
-                enable = false
+                enable = true
             }
             if (hasSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
     }
+    // One APK per CPU type next to the universal one, a smaller download: MapLibre's
+    // native library alone is ~10 MB per CPU type.
+    // The universal APK is still the one the website links to. Every CPU type ships, photo
+    // import's Tesseract included (Doug, 2026-12-03, over the ReciMe spec's ARM-only call 4), so
+    // x86 Chromebooks keep working. No ndk abiFilters anywhere: beside these splits AGP still
+    // builds the x86 APKs, but strips x86 from the universal one, which is the APK the website
+    // links to (checked on AGP 9.5, 2026-12-03). PhotoImportTest pins it.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    // The dependency list AGP embeds in an APK is encrypted with a Google key, so
+    // F-Droid can't read it and rejects it. Play still gets it in
+    // the App Bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    testOptions {
+        // Compose UI tests under Robolectric need the app's merged resources and manifest
+        // (Material 3's strings; the test manifest's ComponentActivity): MoveWithoutDraggingTest.
+        unitTests.isIncludeAndroidResources = true
     }
     buildFeatures {
         compose = true
@@ -92,7 +123,7 @@ android {
 tasks.withType<Test>().configureEach {
     inputs.file("src/main/AndroidManifest.xml")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*") }, fileTree("src/debug/assets"))
+    inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*", "splits*", "exercises*") }, fileTree("src/debug/assets"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -145,8 +176,13 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.12.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.11.1")
+    // An exact release tag, never a branch or SNAPSHOT. 1.15.0 is the release that carries Cook
+    // week tools (FillWeek, CopyName) and Train tools.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.15.0")
+    // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
+    // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.15.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.15.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))
@@ -155,6 +191,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Compose UI tests under Robolectric, so CI runs them: Move without a drag (MoveWithoutDraggingTest).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

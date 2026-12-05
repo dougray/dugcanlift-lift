@@ -376,11 +376,8 @@ object PlanLog {
     /**
      * The exercises of some sessions, pooled.
      *
-     * Web filters warmups out of both halves here. **This build has no warmup flag at all** —
-     * [WorkoutSet] has no such field, the backup never wrote one and `CoachShare` sends flags 0, 2
-     * or 4 — so every logged set is a working set and there is nothing to exclude. Should a warmup
-     * ever be recorded on this platform, this is the function that has to drop it, on both halves,
-     * masked and never compared.
+     * Warm-ups are left out, as web filters them out of both halves here: a booked day's asked half
+     * holds none (PLAN-FORMAT never sends one), and the logged half drops [WorkoutSet.isWarmup].
      */
     fun loggedIn(sessions: List<WorkoutSession>): List<LoggedLift> {
         val order = LinkedHashMap<String, LoggedLift>()
@@ -391,7 +388,7 @@ object PlanLog {
                 key = key,
                 name = held?.name ?: ex.name,
                 equipment = held?.equipment ?: ex.equipment,
-                sets = held?.sets.orEmpty() + ex.sets
+                sets = held?.sets.orEmpty() + ex.workingSets
             )
         }
         return order.values.toList()
@@ -435,7 +432,7 @@ object PlanLog {
             weightLb?.let { parts += "${it.trimZeros()} lb" }
             reps?.let { parts += "$it reps" }
         }
-        rpe?.let { parts += "@${it.trimZeros()}" }
+        rpe?.let { parts += EffortDisplay.inline(it) }
         durationSec?.let { parts += formatDuration(it) }
         distanceMeters?.let { parts += "${it.trimZeros()} m" }
         return parts.joinToString(" ").ifEmpty { null }
@@ -468,7 +465,7 @@ object PlanLog {
             weightLb?.let { parts += "${it.trimZeros()} lb" }
             reps?.let { parts += "$it reps" }
         }
-        rpe?.let { parts += "@${it.trimZeros()}" }
+        rpe?.let { parts += EffortDisplay.inline(it) }
         durationSec?.let { parts += formatDuration(it) }
         distanceMeters?.let { parts += "${it.trimZeros()} m" }
         return parts.joinToString(" ").ifEmpty { null }

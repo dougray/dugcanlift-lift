@@ -48,6 +48,14 @@ object BackupStore {
         }
         data.put("recipes", JSONArray().apply { cook.recipesForBackup().forEach { put(it.toJson()) } })
         data.put("plan", JSONArray().apply { cook.planForBackup().forEach { put(it.toJson()) } })
+        // The lines and notes the person added to the shopping list, each left out when there are
+        // none (BACKUP-FORMAT `shoppingItems` / `shoppingNotes`). Ticks still are not backed up.
+        cook.addedItemsForBackup().takeIf { it.isNotEmpty() }?.let { items ->
+            data.put("shoppingItems", JSONArray().apply { items.forEach { put(it.toJson()) } })
+        }
+        cook.notesForBackup().takeIf { it.isNotEmpty() }?.let { notes ->
+            data.put("shoppingNotes", JSONArray().apply { notes.forEach { put(it.toJson()) } })
+        }
 
         data.put("food", JSONArray().apply { food.forEach { put(it.toJson()) } })
         data.put("workouts", JSONArray().apply { workouts.forEach { put(it.toJson()) } })
@@ -89,6 +97,8 @@ object BackupStore {
         val weights = JSONObject()
         coach.bodyweights().forEach { (date, lb) -> weights.put(date, lb) }
         data.put("weights", weights)
+        // BACKUP-FORMAT `tape`: day → site → inches, beside `weights`, omitted when empty.
+        TapeStore.get(context).all().takeIf { it.isNotEmpty() }?.let { data.put("tape", Tape.toBackup(it)) }
 
         // Steps are not here. They are read from Health Connect at the moment
         // they are needed rather than stored, so this app has nothing of its
@@ -141,7 +151,7 @@ object BackupStore {
 
         data.optJSONArray("workouts")?.let { array ->
             val incoming = (0 until array.length()).mapNotNull {
-                runCatching { workoutSessionFromJson(array.getJSONObject(it)) }.getOrNull()
+                runCatching { withIosWarmups(workoutSessionFromJson(array.getJSONObject(it)), ios?.optJSONObject("sets")) }.getOrNull()
             }
             added += WorkoutRepository.get(context).restoreMissing(incoming)
         }
@@ -177,6 +187,21 @@ object BackupStore {
         }.orEmpty()
         if (incomingRecipes.isNotEmpty() || incomingPlan.isNotEmpty()) {
             added += RecipeRepository.get(context).restoreMissing(incomingRecipes, incomingPlan)
+        }
+
+        // Added shopping lines by id and notes by key, this device's copy winning; junk entries
+        // are skipped, and a file written before these keys restores exactly as it did.
+        val now = System.currentTimeMillis()
+        val incomingItems = data.optJSONArray("shoppingItems")?.let { array ->
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { addedShoppingItemFromJson(it, now) }
+            }
+        }.orEmpty()
+        val incomingNotes = data.optJSONArray("shoppingNotes")?.let { array ->
+            (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.let(::shoppingNoteFromJson) }
+        }.orEmpty()
+        if (incomingItems.isNotEmpty() || incomingNotes.isNotEmpty()) {
+            added += RecipeRepository.get(context).restoreShopping(incomingItems, incomingNotes)
         }
 
         val goals = GoalStore.get(context)
@@ -217,6 +242,11 @@ object BackupStore {
                     coach.recordBodyweight(lb, date)
                 }
             }
+        }
+
+        // Tape: additive by (day, site), this phone's reading winning; junk skipped, never fatal.
+        data.optJSONObject("tape")?.let { incoming ->
+            added += TapeStore.get(context).restore(Tape.fromBackup(incoming))
         }
 
         // Keep the parts of the file this app cannot read, so saving again
@@ -273,6 +303,21 @@ object BackupStore {
      * wrote them only there; the common field wins whenever both exist.
      * iOS never recorded saturated fat, so there is nothing to fall back to.
      */
+    /**
+     * BACKUP-FORMAT's `isWarmup`, read from `ext.ios.sets` (keyed by set id) where the common field
+     * is missing: an iPhone file written before the flag joined the common shape kept it only there.
+     * Only `true` marks a warm-up; the common field's own `true` always stands.
+     */
+    internal fun withIosWarmups(session: WorkoutSession, iosSets: JSONObject?): WorkoutSession {
+        if (iosSets == null || iosSets.length() == 0) return session
+        fun warm(id: String) = iosSets.optJSONObject(id)?.opt("isWarmup") == true ||
+            iosSets.optJSONObject(id.uppercase())?.opt("isWarmup") == true
+        if (session.exercises.none { e -> e.sets.any { !it.isWarmup && warm(it.id) } }) return session
+        return session.copy(exercises = session.exercises.map { e ->
+            e.copy(sets = e.sets.map { if (!it.isWarmup && warm(it.id)) it.copy(isWarmup = true) else it })
+        })
+    }
+
     internal fun withIosDetails(entry: FoodEntry, extras: JSONObject?): FoodEntry =
         if (extras == null) entry else entry.copy(
             sugarG = entry.sugarG ?: optNutrient(extras, "sugarG"),
@@ -435,8 +480,8 @@ object BackupStore {
      *  reads steps from Health Connect, so a browser's `steps` is preserved,
      *  not stored. */
     internal val STORED = setOf(
-        "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights",
-        "recipes", "plan", "outdoor"
+        "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights", "tape",
+        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes"
     )
 
     /** Never written and never preserved, by the format: ticks mark one week's

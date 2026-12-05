@@ -46,6 +46,9 @@ import com.dugcanlift.liftkit.link.MessageType
 import com.dugcanlift.liftkit.link.Plan
 import com.dugcanlift.liftkit.link.PlanSource
 import com.dugcanlift.liftkit.link.Reaction
+import com.dugcanlift.liftkit.link.ShoppingSnapshot
+import com.dugcanlift.liftkit.link.ShoppingTick
+import com.dugcanlift.macrocalc.data.RecipeRepository
 import com.dugcanlift.macrocalc.data.RoutineRepository
 import com.dugcanlift.macrocalc.data.SettingsStore
 import com.dugcanlift.macrocalc.data.ScheduledSessionRepository
@@ -56,6 +59,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -164,6 +170,55 @@ class WatchLinkTransport private constructor(context: Context) {
     /** One write in flight at a time; ATT allows exactly one, and its response is our flow control. */
     private val outbound = ArrayDeque<ByteArray>()
     private var writing = false
+
+    // ---- the shopping list (version 6) ----------------------------------------------------
+
+    /**
+     * The shopping list the watch is shown: rebuilt whenever a recipe, the plan, a tick, an added line
+     * or a note changes, and when the day turns over (yesterday's meals leave the week). The rules are
+     * [ShoppingWatchSync] and [ShoppingWatchFeed]; this only collects and queues, on the main thread.
+     */
+    private val shoppingFeed = ShoppingWatchFeed()
+    private var shoppingList: ShoppingSnapshot? = null
+    private val cook = RecipeRepository.get(appContext)
+
+    init {
+        scope.launch {
+            withContext(Dispatchers.IO) { cook.load() }
+            combine(
+                listOf(cook.recipes, cook.plan, cook.checked, cook.addedItems, cook.notes, ShoppingWatchSync.dayKeys())
+            ) { _ -> currentShoppingList() }.flowOn(Dispatchers.IO).collect { list ->
+                shoppingList = list
+                shoppingFeed.onListChanged(readySession(), list)?.let(::queue)
+            }
+        }
+    }
+
+    private fun currentShoppingList(): ShoppingSnapshot {
+        val rows = ShoppingWatchSync.rows(
+            cook.recipes.value, cook.plan.value, cook.addedItems.value, cook.notes.value,
+            ShoppingWatchSync.upcomingDays()
+        )
+        cook.pruneTickTimes(rows.map { it.tickKey }.toSet())
+        return ShoppingWatchSync.snapshot(rows, cook.checked.value, System.currentTimeMillis() / 1000)
+    }
+
+    private fun readySession(): LinkSession? = session?.takeIf { it.state == LinkState.READY }
+
+    /** A tick from the watch: applied as the person's own when it is newer than this phone's, then the list again. */
+    private fun onShoppingTick(tick: ShoppingTick) {
+        scope.launch {
+            val rows = ShoppingWatchSync.rows(
+                cook.recipes.value, cook.plan.value, cook.addedItems.value, cook.notes.value,
+                ShoppingWatchSync.upcomingDays()
+            )
+            val key = withContext(Dispatchers.IO) { ShoppingWatchSync.keyToApply(tick, rows, cook.tickTimes()) }
+            if (key != null) cook.setChecked(key, tick.ticked, atEpochSec = tick.atEpochSec)
+            val list = withContext(Dispatchers.IO) { currentShoppingList() }
+            shoppingList = list
+            shoppingFeed.afterTick(readySession(), list, applied = key != null)?.let(::queue)
+        }
+    }
 
     // ---- scanning, for pairing only -------------------------------------------------------
 
@@ -525,6 +580,10 @@ class WatchLinkTransport private constructor(context: Context) {
                     // Back (or first) READY: a run that wants heart rate asks the watch again, because
                     // the watch ends a run on any disconnect.
                     relay.onLinkReady()
+                    // And the watch gets the shopping list as it stands, whatever it had before.
+                    val ready = readySession()
+                    val list = shoppingList
+                    if (ready != null && list != null) shoppingFeed.onLinkReady(ready, list)?.let(::queue)
                 }
                 LinkEvent.PairingRejected -> {
                     fail("Pairing was refused.")
@@ -546,6 +605,8 @@ class WatchLinkTransport private constructor(context: Context) {
                 // the session never raises these here (it refuses them as UNEXPECTED_MESSAGE).
                 LinkEvent.RunHeartRateStartRequested, LinkEvent.RunHeartRateStopRequested -> Unit
                 is LinkEvent.RunHeartRateReceived -> relay.onReading(event.reading)
+                is LinkEvent.ShoppingTickReceived -> onShoppingTick(event.tick)
+                is LinkEvent.ShoppingListReceived -> Unit   // only a watch receives the list; the session refuses it here
             }
         }
     }

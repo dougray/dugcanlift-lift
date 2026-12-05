@@ -1,5 +1,6 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.kit.DeloadRule
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -30,7 +31,8 @@ import kotlin.math.floor
  *   CLAUDE.md), so the step is the iPhone's pound step, 5 lb, and every line says "lb".
  * - **No plate data.** The iPhone makes a bar lift's step two of the smallest plate the lifter
  *   owns; nothing here records plates, so every lift steps 5 lb.
- * - **No warmup flag.** Every logged straight set is a working set, as [PlanLog] already says.
+ * - **Warm-ups are not working sets**: a set flagged warm-up is neither counted ([sessions]) nor
+ *   filled by "Use" ([open]), as on the iPhone.
  * - **Drop sets and rest-pause are not working sets.** A drop set is lighter on purpose and a
  *   rest-pause set short on purpose, so neither is asked for ([target]), counted ([sessions]) or
  *   filled by "Use" ([open]) -- otherwise a four-set routine with two drops could never go up. The
@@ -68,31 +70,54 @@ object ProgressionRule {
         data class BackOff(val to: Double, val from: Double, val target: Int) : Next {
             override val weight: Double get() = to
         }
+
+        /** During a lighter week ([LighterWeek]): about 10% under [from], [sets] sets of [reps]. */
+        data class Lighter(val to: Double, val from: Double, val sets: Int, val reps: Int) : Next {
+            override val weight: Double get() = to
+        }
     }
 
     /**
      * [target] is the routine's reps, [setCount] how many sets it asks for, [step] the smallest
      * change of load.
      */
-    fun next(target: Int, setCount: Int, sessions: List<Session>, step: Double): Next? {
+    fun next(target: Int, setCount: Int, sessions: List<Session>, step: Double, dumbbells: List<Double>? = null): Next? {
         if (target <= 0 || step <= 0) return null
         val last = sessions.firstOrNull() ?: return null
         val top = topWeight(last) ?: return null
         if (top <= 0) return null
         val atTop = last.sets.filter { it.weight == top }
+        val racked = dumbbells?.takeIf { it.isNotEmpty() }
 
         if (atTop.size >= maxOf(setCount, 1) && atTop.all { it.reps >= target }) {
-            return Next.Up(to = rounded(top + step, step), from = top, reps = target, date = last.date)
-        }
-        if (sessions.size > 1 && topWeight(sessions[1]) == top &&
+            // A dumbbell lift goes up to the next dumbbell owned; with none heavier, the same again.
+            if (racked == null) return Next.Up(to = rounded(top + step, step), from = top, reps = target, date = last.date)
+            Gyms.nextDumbbell(top, racked)?.let { return Next.Up(to = it, from = top, reps = target, date = last.date) }
+        } else if (sessions.size > 1 && topWeight(sessions[1]) == top &&
             !sessions[1].sets.filter { it.weight == top }.all { it.reps >= target }
         ) {
-            val lighter = floor(top * 0.9 / step) * step
+            // A dumbbell lift backs off to the heaviest dumbbell owned at or under 90%.
+            val lighter = if (racked != null) Gyms.dumbbellAtOrUnder(top * 9 / 10, racked) ?: 0.0
+                else floor(top * 0.9 / step) * step
             if (lighter > 0 && lighter < top) {
-                return Next.BackOff(to = rounded(lighter, step), from = top, target = target)
+                return Next.BackOff(to = if (racked != null) lighter else rounded(lighter, step), from = top, target = target)
             }
         }
         return Next.Same(top, reps = atTop.map { it.reps }, target = target, date = last.date)
+    }
+
+    /**
+     * The next weight during a lighter week: about 10% under the last session's top weight
+     * ([DeloadRule.weight], or the heaviest dumbbell owned at or under it), half the straight sets.
+     * Null when there is no last session or no lighter weight to give.
+     */
+    fun lighter(target: Target, sessions: List<Session>, step: Double, dumbbells: List<Double>? = null): Next.Lighter? {
+        val top = sessions.firstOrNull()?.let(::topWeight)?.takeIf { it > 0 } ?: return null
+        val racked = dumbbells?.takeIf { it.isNotEmpty() }
+        val weight = if (racked != null) Gyms.dumbbellAtOrUnder(top * 9 / 10, racked)?.takeIf { it < top }
+            else DeloadRule.weight(top, step)
+        weight ?: return null
+        return Next.Lighter(to = weight, from = top, sets = DeloadRule.sets(target.sets), reps = target.reps)
     }
 
     private fun topWeight(session: Session): Double? = session.sets.maxOfOrNull { it.weight }
@@ -132,6 +157,7 @@ object ProgressionRule {
             is Next.BackOff ->
                 "Next: ${weightText(next.to)} $u. Short of ${next.target} at ${weightText(next.from)} " +
                     "two sessions running, so back off and build up again."
+            is Next.Lighter -> DeloadRule.line(next.to, next.from, next.sets, next.reps, u)
         }
     }
 
@@ -191,8 +217,14 @@ object ProgressionRule {
      * side at a time is left out: its sides are two lifts, and one number for both would be wrong for
      * each. A day is every session logged on that date, as the iPhone's `WorkoutDay` is.
      */
-    fun sessions(exercise: LoggedExercise, before: String, all: List<WorkoutSession>): List<Session> =
-        all.filter { it.date < before }
+    fun sessions(
+        exercise: LoggedExercise,
+        before: String,
+        all: List<WorkoutSession>,
+        /** Days not read: a lighter week's ([LighterWeek.State.isInside]). */
+        skip: (String) -> Boolean = { false }
+    ): List<Session> =
+        all.filter { it.date < before && !skip(it.date) }
             .groupBy { it.date }
             .entries
             .sortedByDescending { it.key }
@@ -204,7 +236,7 @@ object ProgressionRule {
                 if (sets.any { it.side != null }) return@mapNotNull null
                 val working = sets.mapNotNull { set ->
                     // A drop or rest-pause set is not a working set: see [target].
-                    if (set.kind != null) return@mapNotNull null
+                    if (set.kind != null || set.isWarmup) return@mapNotNull null
                     val weight = set.weightLb ?: return@mapNotNull null
                     val reps = set.reps ?: return@mapNotNull null
                     if (weight > 0 && reps > 0) LoggedSet(weight, reps) else null
@@ -226,14 +258,23 @@ object ProgressionRule {
         all: List<WorkoutSession>,
         routines: List<Routine>,
         bookings: List<ScheduledSession>,
-        step: Double = step()
+        step: Double = step(),
+        /** The current gym's dumbbells, read for a dumbbell lift ([Gyms.isDumbbellLift]). */
+        dumbbells: List<Double>? = null,
+        /** Lighter weeks: their sessions are not read, and during one the line is the lighter week's. */
+        lighterWeeks: LighterWeek.State = LighterWeek.State()
     ): Suggestion? {
         if (!enabled || perSide || exercise.hasPerSideSets || session.date != today) return null
         val routine = routineOf(session, routines, bookings) ?: return null
         if (bookings.any { it.routineId == routine.id }) return null
         val prescribed = routineExercise(exercise, routine) ?: return null
         val target = target(prescribed) ?: return null
-        val next = next(target.reps, target.sets, sessions(exercise, session.date, all), step) ?: return null
+        val racked = dumbbells.takeIf { Gyms.isDumbbellLift(exercise.equipment) }
+        val history = sessions(exercise, session.date, all) { lighterWeeks.isInside(it) }
+        if (lighterWeeks.active(today) != null) {
+            lighter(target, history, step, racked)?.let { return Suggestion(it, prescribed.askedSets) }
+        }
+        val next = next(target.reps, target.sets, history, step, racked) ?: return null
         return Suggestion(next, prescribed.askedSets)
     }
 
@@ -249,7 +290,7 @@ object ProgressionRule {
     fun open(sets: List<WorkoutSet>, laidOut: List<PrescribedSet>, weight: Double, done: Set<String> = emptySet()): List<WorkoutSet> =
         sets.filter { set ->
             // A drop set keeps its own, lighter weight, and a rest-pause set's is the lifter's call.
-            set.id !in done && set.side == null && set.kind == null &&
+            set.id !in done && set.side == null && set.kind == null && !set.isWarmup &&
                 laidOut.any { it.laysOut(set) } &&
                 (set.weightLb?.let { abs(it - weight) > 0.001 } ?: true)
         }
