@@ -973,7 +973,7 @@
         <item quantity="other">Agregar estas %1$d rutinas</item>
     </plurals>
     <string name="rf_protein_left">" · %1$d g de proteína"</string>
-    <string name="rf_protein_met">" · meta de proteína cumplida"</string>
+    <string name="rf_protein_met">" · objetivo de proteína cumplido"</string>
     <string name="rf_fits">Encaja en tus %1$d kcal restantes%2$s</string>
     <string name="rf_density">%1$s g de proteína por cada 100 kcal</string>
     <string name="rf_kcal">%1$s kcal</string>
@@ -1089,7 +1089,7 @@
     <string name="coachinc_height">estatura</string>
     <string name="coachinc_bodyweight">peso corporal</string>
     <string name="coachinc_tape">medidas con cinta</string>
-    <string name="coachinc_goal">tu meta de calorías y macros</string>
+    <string name="coachinc_goal">tu objetivo de calorías y macros</string>
     <string name="coachinc_sets">cada serie de entrenamiento</string>
     <string name="coachinc_foods">cada alimento que registraste</string>
     <string name="coachinc_food_totals">los totales diarios de comida</string>
