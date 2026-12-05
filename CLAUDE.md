@@ -1034,7 +1034,7 @@ lists both files. Locally, with no `keystore.properties`,
 `./gradlew :app:bundleRelease` builds an unsigned bundle.
 
 **The release is shrunk** (`optimization { enable = true }`, R8; Doug, 2026-12-03). It took the
-arm64 APK from 34.5 MB to 24.3 MB, under IzzyOnDroid's 30 MB limit, where native code (MapLibre,
+arm64 APK from 34.5 MB to 24.3 MB, where native code (MapLibre,
 Tesseract) is most of what is left. The app reads and writes JSON with `org.json` by hand, so R8 has no
 reflection to break; Tesseract4Android ships no keep rules, but its native methods bind by name and
 R8's default rules keep `native` methods, and its one callback, `onProgressValues`, survives too.

@@ -58,8 +58,8 @@ android {
         }
         release {
             resValue("string", "app_name", "LIFT")
-            // R8 shrinks and renames the release's code (Doug, 2026-12-03): it is what keeps the
-            // arm64 APK under IzzyOnDroid's 30 MB. Nothing here reads JSON by reflection (org.json
+            // R8 shrinks and renames the release's code (Doug, 2026-12-03): it takes about 10 MB
+            // off each APK. Nothing here reads JSON by reflection (org.json
             // by hand throughout), and Tesseract binds its native methods by name, which R8's
             // default rules keep. Debug builds are not shrunk, so CI's tests never see R8.
             optimization {
@@ -70,8 +70,8 @@ android {
             }
         }
     }
-    // One APK per CPU type next to the universal one: IzzyOnDroid takes an APK
-    // under 30 MB, and MapLibre's native library alone is ~10 MB per CPU type.
+    // One APK per CPU type next to the universal one, a smaller download: MapLibre's
+    // native library alone is ~10 MB per CPU type.
     // The universal APK is still the one the website links to. Every CPU type ships, photo
     // import's Tesseract included (Doug, 2026-12-03, over the ReciMe spec's ARM-only call 4), so
     // x86 Chromebooks keep working. No ndk abiFilters anywhere: beside these splits AGP still
@@ -86,7 +86,7 @@ android {
         }
     }
     // The dependency list AGP embeds in an APK is encrypted with a Google key, so
-    // F-Droid and IzzyOnDroid can't read it and reject it. Play still gets it in
+    // F-Droid can't read it and rejects it. Play still gets it in
     // the App Bundle.
     dependenciesInfo {
         includeInApk = false

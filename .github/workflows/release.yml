@@ -27,8 +27,8 @@ env:
   # The APK is what the website links to; keep its name. The bundle is what
   # Google Play takes (it accepts only .aab) and goes on the same release.
   ASSET: lift-android.apk
-  # Per-CPU APKs for IzzyOnDroid (it takes one APK under 30 MB; the universal
-  # one carries MapLibre four times). Same signature, same version.
+  # Per-CPU APKs, a smaller download than the universal one, which carries
+  # MapLibre four times. Same signature, same version.
   ABI_ASSETS: arm64-v8a armeabi-v7a
   BUNDLE_ASSET: lift-android.aab
   KEYSTORE_PROPERTIES: /keystores/lift.keystore.properties
