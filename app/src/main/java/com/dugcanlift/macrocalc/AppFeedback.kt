@@ -40,7 +40,7 @@ class AppFeedback(val hostState: SnackbarHostState, val scope: CoroutineScope) {
             hostState.currentSnackbarData?.dismiss()
             val result = hostState.showSnackbar(
                 message = message,
-                actionLabel = "Undo",
+                actionLabel = L10n.s(R.string.common_undo),
                 duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) onUndo()

@@ -7,6 +7,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToLong
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Training history in and out as CSV: in from Strong, Hevy and FitNotes, out as LIFT's own
@@ -420,24 +422,30 @@ object WorkoutCsv {
     /** "Added 3 days (40 sets). 1 day you already had training on was left as it was." */
     fun summary(outcome: Outcome): String {
         val parts = mutableListOf(
-            (if (outcome.daysAdded == 1) "Added 1 day" else "Added ${outcome.daysAdded} days") +
-                (if (outcome.setsAdded == 1) " (1 set)." else " (${outcome.setsAdded} sets).")
+            L10n.s(
+                R.string.csv_summary_added,
+                L10n.p(R.plurals.csv_added_days, outcome.daysAdded, outcome.daysAdded),
+                L10n.p(R.plurals.count_sets, outcome.setsAdded, outcome.setsAdded)
+            )
         )
         if (outcome.daysSkipped > 0) {
-            parts += if (outcome.daysSkipped == 1) "1 day you already had training on was left as it was."
-            else "${outcome.daysSkipped} days you already had training on were left as they were."
+            parts += L10n.p(R.plurals.csv_skipped_days, outcome.daysSkipped, outcome.daysSkipped)
         }
         return parts.joinToString(" ")
     }
 
     /** "2 workouts, 11 sets, Mar 2, 2026 to Mar 4, 2026." [day] says a date the reader's way. */
     fun describe(workouts: List<ImportedWorkout>, day: (LocalDate) -> String): String {
-        val first = workouts.firstOrNull()?.date ?: return "No sets found in this file."
+        val first = workouts.firstOrNull()?.date ?: return L10n.s(R.string.csv_no_sets)
         val last = workouts.last().date
         val sets = workouts.sumOf { w -> w.exercises.sumOf { e -> e.sets.size } }
-        val span = day(first.toLocalDate()) + " to " + day(last.toLocalDate())
-        return "${if (workouts.size == 1) "1 workout" else "${workouts.size} workouts"}, " +
-            "${if (sets == 1) "1 set" else "$sets sets"}, $span."
+        val span = L10n.s(R.string.csv_span, day(first.toLocalDate()), day(last.toLocalDate()))
+        return L10n.s(
+            R.string.csv_describe,
+            L10n.p(R.plurals.import_workouts, workouts.size, workouts.size),
+            L10n.p(R.plurals.count_sets, sets, sets),
+            span
+        )
     }
 
     /** How many of the file's sets are warm-ups: kept, and marked as warm-ups in the log. */

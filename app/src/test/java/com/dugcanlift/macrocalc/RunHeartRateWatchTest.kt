@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.HeartRateSetting
 import com.dugcanlift.macrocalc.watchlink.WatchHeartRateLink
@@ -56,6 +58,7 @@ class FakeWatch(
  * run or block Finish.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class RunHeartRateWatchTest {
     private val polar = AddedHeartRateDevice("AA:BB:CC:DD:EE:01", "Polar H10")
     private val t0 = 1_762_800_000_000L // epoch ms; the watch's seconds are t0 / 1000

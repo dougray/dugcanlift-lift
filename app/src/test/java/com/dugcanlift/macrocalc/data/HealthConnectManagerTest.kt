@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
@@ -20,6 +22,7 @@ import org.junit.Test
  * ordinary JVM test with no Robolectric/Android dependency, same as
  * [OutdoorActivityMathTest].
  */
+@RunWith(RobolectricTestRunner::class)
 class HealthConnectManagerTest {
 
     private fun point(

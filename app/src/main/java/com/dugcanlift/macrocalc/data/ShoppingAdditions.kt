@@ -6,6 +6,8 @@ import com.dugcanlift.kit.ShoppingListText
 import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The shopping list you can write on (LIFT superproject spec `2026-11-13-dough-and-shopping-list-
@@ -119,7 +121,7 @@ object ShoppingRows {
         }
 
     /** The "Group by aisle" switch's words. */
-    const val GROUP_BY_AISLE = "Group by aisle"
+    val GROUP_BY_AISLE: String get() = L10n.s(R.string.shop_group_by_aisle)
 
     private fun line(row: ShoppingRow, checked: Set<String>) = when (row) {
         is ShoppingRow.Derived -> ShoppingListText.Line(
@@ -157,13 +159,13 @@ object ShoppingRows {
 
     /** "Added 1 item to the list" / "Added {n} items to the list". */
     fun addedMessage(count: Int): String =
-        if (count == 1) "Added 1 item to the list" else "Added $count items to the list"
+        L10n.p(R.plurals.shop_added, count, count)
 
     /** What a Scan that finds nothing says. Nothing is added. */
-    const val SCAN_MISS = "Not in the offline food list. Type it instead."
+    val SCAN_MISS: String get() = L10n.s(R.string.shop_scan_miss)
 
     /** The footnote under Clear ticks. */
-    const val CLEAR_TICKS_FOOTNOTE = "Ticked items you added are removed."
+    val CLEAR_TICKS_FOOTNOTE: String get() = L10n.s(R.string.shop_clear_ticks_footnote)
 }
 
 /* ---------- on disk and in a backup: the same field names ---------- */

@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc
 
 import kotlin.math.roundToInt
+import androidx.annotation.StringRes
 
 /**
  * Ported to match the calculator at dugcanlift.com exactly, including its
@@ -8,24 +9,31 @@ import kotlin.math.roundToInt
  * will hand the same person different numbers.
  */
 
-enum class Sex(val label: String) {
-    MALE("Male"),
-    FEMALE("Female")
+enum class Sex(@StringRes private val labelRes: Int) {
+    MALE(R.string.sex_male),
+    FEMALE(R.string.sex_female);
+
+    val label: String get() = L10n.s(labelRes)
 }
 
-enum class Activity(val label: String, val description: String, val factor: Double) {
-    SEDENTARY("Sedentary", "little to no exercise", 1.200),
-    LIGHT("Light", "exercise 1-3 days/week", 1.375),
-    MODERATE("Moderate", "exercise 3-5 days/week", 1.550),
-    ACTIVE("Active", "exercise 6-7 days/week", 1.725),
-    VERY_ACTIVE("Very Active", "hard training + physical job", 1.900)
+enum class Activity(@StringRes private val labelRes: Int, @StringRes private val descriptionRes: Int, val factor: Double) {
+    SEDENTARY(R.string.activity_sedentary, R.string.activity_sedentary_desc, 1.200),
+    LIGHT(R.string.activity_light, R.string.activity_light_desc, 1.375),
+    MODERATE(R.string.activity_moderate, R.string.activity_moderate_desc, 1.550),
+    ACTIVE(R.string.activity_active, R.string.activity_active_desc, 1.725),
+    VERY_ACTIVE(R.string.activity_very_active, R.string.activity_very_active_desc, 1.900);
+
+    val label: String get() = L10n.s(labelRes)
+    val description: String get() = L10n.s(descriptionRes)
 }
 
 /** Calorie adjustment applied to TDEE, in kcal. Additive, matching the site. */
-enum class Goal(val label: String, val adjustKcal: Int) {
-    LOSE("Lose Weight", -500),
-    MAINTAIN("Maintain", 0),
-    GAIN("Gain Weight", 300)
+enum class Goal(@StringRes private val labelRes: Int, val adjustKcal: Int) {
+    LOSE(R.string.goal_lose, -500),
+    MAINTAIN(R.string.goal_maintain, 0),
+    GAIN(R.string.goal_gain, 300);
+
+    val label: String get() = L10n.s(labelRes)
 }
 
 enum class ProteinTarget(val label: String, val gramsPerLb: Double) {

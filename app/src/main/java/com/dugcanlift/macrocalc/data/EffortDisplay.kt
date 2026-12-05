@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.Effort
 import com.dugcanlift.kit.EffortScale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * How effort reads on this phone: RPE as logged, or RIR ("Show effort as RIR", Home → Training
@@ -45,7 +47,5 @@ object EffortDisplay {
         return Effort.rpe(value, scale)
     }
 
-    const val SETTINGS_FOOTER =
-        "RIR is reps in reserve: how many more you could have done. LIFT shows it as 10 − RPE and " +
-            "still saves RPE, so your log and your coach read the same."
+    val SETTINGS_FOOTER: String get() = L10n.s(R.string.effort_footer)
 }

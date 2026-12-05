@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,6 +14,7 @@ import org.junit.Test
  * and they pin it against the browser, which implements the same rules in
  * `lift/app.js`.
  */
+@RunWith(RobolectricTestRunner::class)
 class FocusMetricsTest {
 
     private fun set(

@@ -121,14 +121,14 @@ class RestNotifications(context: Context) : RestOutlets {
         private fun channels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             manager.createNotificationChannel(
-                NotificationChannel(COUNTDOWN_CHANNEL, "Rest timer", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Counts down your rest between sets during a live session."
+                NotificationChannel(COUNTDOWN_CHANNEL, context.getString(R.string.rest_channel_timer), NotificationManager.IMPORTANCE_LOW).apply {
+                    description = context.getString(R.string.rest_channel_timer_desc)
                     setShowBadge(false)
                 }
             )
             manager.createNotificationChannel(
-                NotificationChannel(OVER_CHANNEL, "Rest over", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Says when your rest between sets is over."
+                NotificationChannel(OVER_CHANNEL, context.getString(R.string.rest_over), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.rest_channel_over_desc)
                 }
             )
         }
@@ -143,8 +143,8 @@ class RestNotifications(context: Context) : RestOutlets {
             channels(context)
             val notification = NotificationCompat.Builder(context, COUNTDOWN_CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("Resting")
-                .apply { rest.exerciseName?.let { setContentText("Next: $it") } }
+                .setContentTitle(context.getString(R.string.rest_resting))
+                .apply { rest.exerciseName?.let { setContentText(context.getString(R.string.rest_next, it)) } }
                 .setWhen(rest.endsAtMs)
                 .setShowWhen(true)
                 .setUsesChronometer(true)
@@ -182,8 +182,8 @@ class RestNotifications(context: Context) : RestOutlets {
             channels(app)
             val notification = NotificationCompat.Builder(app, OVER_CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle("Rest over")
-                .setContentText(current.exerciseName?.let { "Back to $it." } ?: "Time for your next set.")
+                .setContentTitle(app.getString(R.string.rest_over))
+                .setContentText(current.exerciseName?.let { app.getString(R.string.rest_back_to, it) } ?: app.getString(R.string.rest_time_for_next))
                 .setAutoCancel(true)
                 .setTimeoutAfter(RestTimer.KEEPS_OVER_FOR_MS)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

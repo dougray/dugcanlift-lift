@@ -5,6 +5,8 @@ import com.dugcanlift.kit.StarterSplitPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Ready-made routines — push/pull/legs, upper/lower, full body — for the
@@ -127,16 +129,16 @@ object StarterSplitChoice {
     const val DEFAULT_DAYS = 3
     val DAY_CHOICES = listOf(2, 3, 4, 5, 6)
 
-    const val DAYS_LABEL = "Days a week"
-    const val OTHERS_HEADING = "Mobility and runs"
-    const val NOTHING_FITS = "Nothing ready-made fits that."
-    const val SHOW_ALL = "Show all splits"
+    val DAYS_LABEL: String get() = L10n.s(R.string.split_days_label)
+    val OTHERS_HEADING: String get() = L10n.s(R.string.split_others)
+    val NOTHING_FITS: String get() = L10n.s(R.string.split_nothing_fits)
+    val SHOW_ALL: String get() = L10n.s(R.string.split_show_all)
 
     /** "With your equipment at Home". */
-    fun gymLine(gym: Gym): String = "With your equipment at ${gym.name}"
+    fun gymLine(gym: Gym): String = L10n.s(R.string.split_gym_line, gym.name)
 
     /** "Add these 3 routines", "Add this routine": the ones not saved yet. */
-    fun addLabel(count: Int): String = if (count == 1) "Add this routine" else "Add these $count routines"
+    fun addLabel(count: Int): String = L10n.p(R.plurals.split_add, count, count)
 
     data class Offer(
         /** The strength splits that fit, in file order, each with its routines. */

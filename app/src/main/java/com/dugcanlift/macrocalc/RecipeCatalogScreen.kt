@@ -52,6 +52,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Browse the bundled recipe catalogue and copy one into your own library.
@@ -118,7 +120,7 @@ fun RecipeCatalogScreen(repo: RecipeRepository, onClose: () -> Unit, modifier: M
         // The app's scope, not this screen's: the screen closes in the same
         // tap, and a save in a cancelled scope silently never happens.
         feedback.scope.launch { repo.addRecipe(copy) }
-        feedback.show("Added ${recipe.name} to your recipes.")
+        feedback.show(L10n.s(R.string.catalog_added, recipe.name))
         onClose()
     }
 
@@ -132,14 +134,14 @@ fun RecipeCatalogScreen(repo: RecipeRepository, onClose: () -> Unit, modifier: M
                 TextButton(
                     onClick = { if (selected == null) onClose() else selectedId = null },
                     colors = dclTextButtonColors()
-                ) { Text(if (selected == null) "Done" else "Back") }
+                ) { Text(stringResource(if (selected == null) R.string.common_done else R.string.common_back)) }
                 Text(
-                    text = if (selected == null) "Recipe catalog" else "Add recipe",
+                    text = stringResource(if (selected == null) R.string.catalog_title else R.string.catalog_add_recipe),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
                 )
                 if (selected != null) {
-                    Button(onClick = { add(selected) }) { Text("Add") }
+                    Button(onClick = { add(selected) }) { Text(stringResource(R.string.common_add)) }
                 }
             }
 
@@ -159,7 +161,7 @@ fun RecipeCatalogScreen(repo: RecipeRepository, onClose: () -> Unit, modifier: M
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search 600+ recipes") },
+                    placeholder = { Text(stringResource(R.string.catalog_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
@@ -198,9 +200,9 @@ private fun CatalogueList(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         when {
-            loadFailed -> item { CatalogCard { Detail("The recipe catalog could not be opened.") } }
+            loadFailed -> item { CatalogCard { Detail(stringResource(R.string.catalog_failed)) } }
             entries.isEmpty() -> item {
-                CatalogCard { Detail(if (searching && loaded) "Nothing matches that." else "Loading…") }
+                CatalogCard { Detail(stringResource(if (searching && loaded) R.string.picker_nothing_matches else R.string.common_loading)) }
             }
             else -> items(entries, key = { it.id }) { recipe -> CatalogRow(recipe) { onOpen(recipe) } }
         }
@@ -211,7 +213,7 @@ private fun CatalogueList(
             item {
                 TextButton(onClick = onToggleCredits, colors = dclTextButtonColors()) {
                     Text(
-                        if (showingCredits) "Hide credits" else "Credits and licenses",
+                        stringResource(if (showingCredits) R.string.catalog_hide_credits else R.string.catalog_credits),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -249,14 +251,14 @@ private fun CatalogRow(recipe: CatalogRecipe, onClick: () -> Unit) {
             Detail(
                 when {
                     recipe.caloriesPerServing != null ->
-                        "${RecipeCatalog.wholeNumber(recipe.caloriesPerServing)} kcal per serving"
+                        stringResource(R.string.catalog_kcal_per_serving, RecipeCatalog.wholeNumber(recipe.caloriesPerServing))
                     // Said here rather than only in the detail, so a browsing eye
                     // never reads a whole-dish number as a portion.
-                    recipe.needsServings -> "Macros for the whole dish"
-                    else -> "No macros"
+                    recipe.needsServings -> stringResource(R.string.catalog_macros_whole_dish)
+                    else -> stringResource(R.string.catalog_no_macros)
                 }
             )
-            Detail("${recipe.ingredients.size} ingredients")
+            Detail(pluralStringResource(R.plurals.count_ingredients, recipe.ingredients.size, recipe.ingredients.size))
         }
     }
 }
@@ -276,10 +278,9 @@ private fun RecipeDetail(recipe: CatalogRecipe, servings: Double, onServings: (D
                 ServingsStepper(value = servings, onChange = onServings)
                 Detail(
                     if (recipe.needsServings) {
-                        "This book states no yield, so the macros below are for the whole dish. " +
-                            "Set how many it serves and they divide."
+                        stringResource(R.string.catalog_no_yield_macros)
                     } else {
-                        "This book states no yield. Set how many it serves."
+                        stringResource(R.string.catalog_no_yield)
                     }
                 )
             } else {
@@ -288,20 +289,20 @@ private fun RecipeDetail(recipe: CatalogRecipe, servings: Double, onServings: (D
 
             val prep = recipe.prepMinutes
             val cook = recipe.cookMinutes
-            if (prep != null && cook != null) Detail("$prep min prep · $cook min cook")
+            if (prep != null && cook != null) Detail(stringResource(R.string.catalog_prep_cook, "$prep", "$cook"))
         }
     }
 
     CatalogCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("Ingredients (${recipe.ingredients.size})")
+            SectionLabel(stringResource(R.string.catalog_ingredients_n, recipe.ingredients.size))
             recipe.ingredients.forEach { line ->
                 val parsed = IngredientParser.parse(line)
                 Row(verticalAlignment = Alignment.Top) {
                     Text(parsed.displayText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     if (parsed.qty == null) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Detail("as written", fill = false)
+                        Detail(stringResource(R.string.catalog_as_written), fill = false)
                     }
                 }
             }
@@ -311,7 +312,7 @@ private fun RecipeDetail(recipe: CatalogRecipe, servings: Double, onServings: (D
     if (recipe.steps.isNotEmpty()) {
         CatalogCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionLabel("Method (${recipe.steps.size})")
+                SectionLabel(stringResource(R.string.catalog_method_n, recipe.steps.size))
                 recipe.steps.forEachIndexed { index, step ->
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
@@ -330,20 +331,25 @@ private fun RecipeDetail(recipe: CatalogRecipe, servings: Double, onServings: (D
 
     CatalogCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel("Macros")
+            SectionLabel(stringResource(R.string.catalog_macros))
             val facts = recipe.nutrition(servings)
             if (facts != null) {
                 Text(
-                    "${RecipeCatalog.wholeNumber(facts.calories)} kcal · P ${RecipeCatalog.wholeNumber(facts.proteinG)} · " +
-                        "C ${RecipeCatalog.wholeNumber(facts.carbsG)} · F ${RecipeCatalog.wholeNumber(facts.fatG)}",
+                    stringResource(
+                        R.string.catalog_macro_line,
+                        RecipeCatalog.wholeNumber(facts.calories),
+                        RecipeCatalog.wholeNumber(facts.proteinG),
+                        RecipeCatalog.wholeNumber(facts.carbsG),
+                        RecipeCatalog.wholeNumber(facts.fatG)
+                    ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Detail(
-                    if (recipe.needsServings) "Per serving at ${servingsLabel(servings)}."
-                    else "Per serving, as published."
+                    if (recipe.needsServings) stringResource(R.string.catalog_per_serving_at, servingsLabel(servings))
+                    else stringResource(R.string.catalog_per_serving_published)
                 )
             } else {
-                Detail("None.")
+                Detail(stringResource(R.string.catalog_none))
             }
             recipe.nutritionNote?.let { Detail(it) }
         }
@@ -351,7 +357,7 @@ private fun RecipeDetail(recipe: CatalogRecipe, servings: Double, onServings: (D
 
     CatalogCard {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionLabel("Source")
+            SectionLabel(stringResource(R.string.catalog_source))
             Detail(recipe.attribution)
             Detail(recipe.license)
         }
@@ -369,14 +375,14 @@ private fun ServingsStepper(value: Double, onChange: (Double) -> Unit) {
         IconButton(
             onClick = { onChange((value - 1).coerceAtLeast(RecipeCatalog.MIN_SERVINGS)) },
             enabled = canLower,
-            modifier = Modifier.size(44.dp).semantics { contentDescription = "One fewer serving" }
+            modifier = Modifier.size(44.dp).semantics { contentDescription = L10n.s(R.string.catalog_one_fewer) }
         ) {
             Text("−", style = MaterialTheme.typography.titleLarge, color = if (canLower) dclAccentText() else disabled)
         }
         IconButton(
             onClick = { onChange((value + 1).coerceAtMost(RecipeCatalog.MAX_SERVINGS)) },
             enabled = canRaise,
-            modifier = Modifier.size(44.dp).semantics { contentDescription = "One more serving" }
+            modifier = Modifier.size(44.dp).semantics { contentDescription = L10n.s(R.string.catalog_one_more) }
         ) {
             Text("+", style = MaterialTheme.typography.titleLarge, color = if (canRaise) dclAccentText() else disabled)
         }

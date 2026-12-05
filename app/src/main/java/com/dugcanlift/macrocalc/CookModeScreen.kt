@@ -46,6 +46,7 @@ import com.dugcanlift.macrocalc.ui.adaptive.AdaptiveLayout
 import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cook mode: a recipe one step at a time, in large type, with the screen held on (spec section 2).
@@ -80,7 +81,7 @@ fun CookModeScreen(recipe: Recipe, onEdit: () -> Unit, onClose: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onClose, colors = dclTextButtonColors()) { Text("Done") }
+                    TextButton(onClick = onClose, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_done)) }
                     Text(
                         text = recipe.name,
                         style = MaterialTheme.typography.titleMedium,
@@ -128,7 +129,7 @@ fun CookModeScreen(recipe: Recipe, onEdit: () -> Unit, onClose: () -> Unit) {
                             onClick = { servings = mode.stepServings(-CookMode.SERVINGS_STEP).servings },
                             enabled = mode.servings > CookMode.MIN_SERVINGS,
                             colors = dclOutlinedButtonColors(),
-                            modifier = Modifier.semantics { contentDescription = "Fewer servings" }
+                            modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_fewer_servings) }
                         ) { Text("−") }
                         Text(
                             text = servingsLabel(mode.servings),
@@ -138,7 +139,7 @@ fun CookModeScreen(recipe: Recipe, onEdit: () -> Unit, onClose: () -> Unit) {
                         OutlinedButton(
                             onClick = { servings = mode.stepServings(CookMode.SERVINGS_STEP).servings },
                             colors = dclOutlinedButtonColors(),
-                            modifier = Modifier.semantics { contentDescription = "More servings" }
+                            modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_more_servings) }
                         ) { Text("+") }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -213,8 +214,8 @@ private fun HoldScreenOn() {
 }
 
 /* The words every build shows, approved 2026-11-30. */
-internal const val COOK_BUTTON = "Cook"
-internal const val COOK_BACK = "Back"
-internal const val COOK_NEXT = "Next"
-internal const val COOK_INGREDIENTS = "Ingredients"
-internal const val COOK_EDIT = "Edit"
+internal val COOK_BUTTON: String get() = L10n.s(R.string.cook_mode_button)
+internal val COOK_BACK: String get() = L10n.s(R.string.common_back)
+internal val COOK_NEXT: String get() = L10n.s(R.string.common_next)
+internal val COOK_INGREDIENTS: String get() = L10n.s(R.string.cook_ingredients)
+internal val COOK_EDIT: String get() = L10n.s(R.string.common_edit)

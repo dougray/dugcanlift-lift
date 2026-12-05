@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.DayKey
 import com.dugcanlift.kit.DeloadRule
 import com.dugcanlift.macrocalc.data.TrainFixtures.doubleOrNull
@@ -17,6 +19,7 @@ import org.json.JSONObject
  * Epley estimate is exactly the case's `bestE1RM` (weight e1RM / 2 for 30 reps), so the app's
  * reading of a day -- not the kit's -- is what is checked.
  */
+@RunWith(RobolectricTestRunner::class)
 class LighterWeekTest {
 
     private val deload = TrainFixtures.json("deload-cases.json")

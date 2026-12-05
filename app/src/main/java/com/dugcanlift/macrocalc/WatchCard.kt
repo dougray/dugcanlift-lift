@@ -38,6 +38,7 @@ import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import com.dugcanlift.macrocalc.watchlink.WatchLinkTransport
 import com.dugcanlift.macrocalc.watchlink.WatchLinkTransport.Status
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /**
  * "Pair with my watch", and afterwards the link in a line.
@@ -73,14 +74,14 @@ fun WatchCard(modifier: Modifier = Modifier) {
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         if (granted.values.all { it }) link.startScan()
-        else note = "LIFT needs Bluetooth permission to find your watch. Nothing else is asked for."
+        else note = L10n.s(R.string.watch_needs_bt)
     }
     val today = todayKey()
     val todaysRoutine = scheduled.onDate(today).firstNotNullOfOrNull { s -> routines.firstOrNull { it.id == s.routineId } }
 
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Watch", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.watch_title), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
             Spacer(modifier = Modifier.height(8.dp))
 
             when (val current = status) {
@@ -90,27 +91,24 @@ fun WatchCard(modifier: Modifier = Modifier) {
                     Button(
                         onClick = { note = null; permissions.launch(WatchLinkTransport.runtimePermissions) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Pair with my watch") }
+                    ) { Text(stringResource(R.string.watch_pair)) }
                 }
 
                 Status.Scanning -> {
-                    Body("On your watch, open LIFT and choose Phone, then Pair with phone.")
+                    Body(stringResource(R.string.watch_scanning))
                     Spacer(modifier = Modifier.height(8.dp))
-                    if (found.isEmpty()) Body("Looking…")
+                    if (found.isEmpty()) Body(stringResource(R.string.watch_looking))
                     found.forEach { watch ->
                         TextButton(onClick = { link.pair(watch) }, modifier = Modifier.fillMaxWidth(), colors = dclTextButtonColors()) {
                             Text("${watch.name}  ·  ${signal(watch.rssi)}")
                         }
                     }
-                    TextButton(onClick = { link.stopScan() }, colors = dclTextButtonColors()) { Text("Stop looking") }
+                    TextButton(onClick = { link.stopScan() }, colors = dclTextButtonColors()) { Text(stringResource(R.string.watch_stop_looking)) }
                 }
 
-                is Status.Connecting -> Body("Connecting to ${current.name}…")
+                is Status.Connecting -> Body(stringResource(R.string.watch_connecting, current.name))
 
-                is Status.Bonding -> Body(
-                    "Accept the Bluetooth pairing request on your phone and on ${current.name}. " +
-                        "The link is encrypted, and nothing can be read from it until both have accepted."
-                )
+                is Status.Bonding -> Body(stringResource(R.string.watch_bonding, current.name))
 
                 is Status.Confirming -> {
                     Text(
@@ -120,55 +118,55 @@ fun WatchCard(modifier: Modifier = Modifier) {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     if (!current.confirmedHere) {
-                        Body("Does ${current.name} show this number? If it doesn't, you are pairing a different watch.")
+                        Body(stringResource(R.string.watch_confirm, current.name))
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { link.confirm(true) }) { Text("Yes, it matches") }
-                            OutlinedButton(onClick = { link.confirm(false) }, colors = dclOutlinedButtonColors()) { Text("No") }
+                            Button(onClick = { link.confirm(true) }) { Text(stringResource(R.string.watch_matches)) }
+                            OutlinedButton(onClick = { link.confirm(false) }, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_no)) }
                         }
                     } else {
-                        Body("Now accept on the watch.")
+                        Body(stringResource(R.string.watch_accept_on_watch))
                     }
                 }
 
                 is Status.Waiting -> {
-                    Body("Paired with ${current.name}. It connects by itself whenever LIFT is open on the watch.")
+                    Body(stringResource(R.string.watch_paired, current.name))
                     Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = { link.forget() }, colors = dclTextButtonColors()) { Text("Forget this watch") }
+                    TextButton(onClick = { link.forget() }, colors = dclTextButtonColors()) { Text(stringResource(R.string.watch_forget)) }
                 }
 
                 is Status.Linked -> {
-                    Body("Connected to ${current.name}.")
+                    Body(stringResource(R.string.watch_connected, current.name))
                     Spacer(modifier = Modifier.height(12.dp))
                     if (todaysRoutine != null) {
                         Button(
-                            onClick = { link.pushToday { ok -> note = if (ok) null else "Could not send. Is LIFT open on the watch?" } },
+                            onClick = { link.pushToday { ok -> note = if (ok) null else L10n.s(R.string.watch_send_failed) } },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Send today's workout: ${todaysRoutine.name}") }
+                        ) { Text(stringResource(R.string.watch_send_today, todaysRoutine.name)) }
                     } else {
-                        Body("Nothing is scheduled today. Send a routine instead:")
+                        Body(stringResource(R.string.watch_nothing_today))
                     }
                     routines.filter { it.id != todaysRoutine?.id }.take(MAX_ROUTINES).forEach { routine ->
                         TextButton(onClick = {
                             scope.launch {
                                 val ok = link.pushRoutine(routine.id, day = null)
-                                note = if (ok) null else "Could not send. Is LIFT open on the watch?"
+                                note = if (ok) null else L10n.s(R.string.watch_send_failed)
                             }
-                        }, colors = dclTextButtonColors()) { Text("Send ${routine.name}") }
+                        }, colors = dclTextButtonColors()) { Text(stringResource(R.string.watch_send_routine, routine.name)) }
                     }
-                    TextButton(onClick = { link.forget() }, colors = dclTextButtonColors()) { Text("Forget this watch") }
+                    TextButton(onClick = { link.forget() }, colors = dclTextButtonColors()) { Text(stringResource(R.string.watch_forget)) }
                 }
 
                 is Status.Unavailable -> {
                     Body(current.reason)
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { permissions.launch(WatchLinkTransport.runtimePermissions) }, colors = dclOutlinedButtonColors()) { Text("Try again") }
+                    OutlinedButton(onClick = { permissions.launch(WatchLinkTransport.runtimePermissions) }, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_try_again)) }
                 }
 
                 is Status.Failed -> {
                     Body(current.reason)
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = { permissions.launch(WatchLinkTransport.runtimePermissions) }, colors = dclOutlinedButtonColors()) { Text("Try again") }
+                    OutlinedButton(onClick = { permissions.launch(WatchLinkTransport.runtimePermissions) }, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_try_again)) }
                 }
             }
 
@@ -183,10 +181,7 @@ fun WatchCard(modifier: Modifier = Modifier) {
 @Composable
 private fun Explainer() {
     Body(
-        "LIFT on a Wear OS watch can take the day's workout to your wrist: the exercises, sets, target " +
-            "weights and your last numbers for each. Sessions you finish on the watch come back into " +
-            "your log. It is Bluetooth between your phone and your watch — nothing goes anywhere else, " +
-            "and the watch still works on its own when your phone isn't there."
+        stringResource(R.string.watch_explainer)
     )
 }
 
@@ -197,9 +192,9 @@ private fun Body(text: String) {
 
 /** Words, not dBm. Close enough to tell two watches on one bench apart. */
 private fun signal(rssi: Int): String = when {
-    rssi >= -60 -> "right here"
-    rssi >= -75 -> "nearby"
-    else -> "further away"
+    rssi >= -60 -> L10n.s(R.string.watch_signal_here)
+    rssi >= -75 -> L10n.s(R.string.watch_signal_nearby)
+    else -> L10n.s(R.string.watch_signal_far)
 }
 
 /** A card is not a routine library; the Train tab is. */

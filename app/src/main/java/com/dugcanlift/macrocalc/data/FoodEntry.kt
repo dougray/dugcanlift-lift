@@ -7,6 +7,9 @@ import com.dugcanlift.kit.ShareNutrients
 import org.json.JSONObject
 import java.util.UUID
 import kotlin.math.roundToInt
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * A single logged food. Macro values are PER SERVING; multiply by [servings]
@@ -15,11 +18,13 @@ import kotlin.math.roundToInt
  * `date` is a plain "yyyy-MM-dd" string rather than java.time.LocalDate,
  * because LocalDate needs API 26 and minSdk here is 24.
  */
-enum class Meal(val label: String) {
-    BREAKFAST("Breakfast"),
-    LUNCH("Lunch"),
-    DINNER("Dinner"),
-    SNACK("Snack")
+enum class Meal(@StringRes private val labelRes: Int) {
+    BREAKFAST(R.string.meal_breakfast),
+    LUNCH(R.string.meal_lunch),
+    DINNER(R.string.meal_dinner),
+    SNACK(R.string.meal_snack);
+
+    val label: String get() = L10n.s(labelRes)
 }
 
 /** Best guess at which meal a given time of day belongs to. */

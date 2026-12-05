@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.trimZeros
 import kotlin.math.roundToInt
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The numbers a [TrainingFocus] puts in front of you.
@@ -53,15 +55,15 @@ fun distanceLabel(metres: Double): String =
  */
 fun focusSummary(session: WorkoutSession, focus: TrainingFocus): String {
     val sets = session.setCount
-    val count = "$sets ${if (sets == 1) "set" else "sets"}"
+    val count = L10n.p(R.plurals.count_sets, sets, sets)
 
     return when (focus.summary) {
         FocusSummary.TOP_SET -> session.topSet()
-            ?.let { "$count - top ${it.weightLb?.trimZeros()} x ${it.reps}" } ?: count
+            ?.let { L10n.s(R.string.focus_top, count, "${it.weightLb?.trimZeros()}", "${it.reps}") } ?: count
 
         FocusSummary.WORK -> session.totalSeconds()
             .takeIf { it > 0 }
-            ?.let { "$count - ${clockLabel(it)} working" } ?: count
+            ?.let { L10n.s(R.string.focus_working, count, clockLabel(it)) } ?: count
 
         FocusSummary.DISTANCE -> {
             val parts = mutableListOf(count)
@@ -72,7 +74,7 @@ fun focusSummary(session: WorkoutSession, focus: TrainingFocus): String {
 
         FocusSummary.VOLUME -> session.volumeLb
             .takeIf { it > 0 }
-            ?.let { "$count - ${it.roundToInt()} lb volume" } ?: count
+            ?.let { L10n.s(R.string.focus_volume, count, it.roundToInt()) } ?: count
     }
 }
 

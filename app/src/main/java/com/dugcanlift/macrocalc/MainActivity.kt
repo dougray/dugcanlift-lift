@@ -55,6 +55,7 @@ import com.dugcanlift.kit.PlanDecodeResult
 import com.dugcanlift.kit.PlanLinkCodec
 import com.dugcanlift.macrocalc.ui.theme.DugCanLiftCalcTheme
 import com.dugcanlift.macrocalc.ui.theme.dclAccentText
+import androidx.compose.ui.res.stringResource
 
 class MainActivity : ComponentActivity() {
     private val pendingPlan = mutableStateOf<PlanDecodeResult?>(null)
@@ -266,7 +267,12 @@ private fun AppTabs(
         null -> Unit
     }
 
-    val titles = listOf("Home", "Food", "Cook", "Train")
+    val titles = listOf(
+        stringResource(R.string.tab_home),
+        stringResource(R.string.tab_food),
+        stringResource(R.string.tab_cook),
+        stringResource(R.string.tab_train)
+    )
 
     // Tabs along the top on a phone; a rail down the side from 600 dp (ui/adaptive/WindowLayout.kt).
     // One tree for both, with the rail and the tab row as the only conditional parts, so crossing
@@ -348,9 +354,9 @@ private fun RecipeLinkMessage(opened: RecipeLink.Opened, onDismiss: () -> Unit) 
     val body = recipeLinkMessage(opened) ?: return
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Couldn't read that recipe") },
+        title = { Text(stringResource(R.string.recipe_link_title)) },
         text = { Text(body) },
-        confirmButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("OK") } }
+        confirmButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_ok)) } }
     )
 }
 
@@ -360,9 +366,8 @@ private fun RecipeLinkMessage(opened: RecipeLink.Opened, onDismiss: () -> Unit) 
  */
 internal fun recipeLinkMessage(opened: RecipeLink.Opened): String? = when (opened) {
     RecipeLink.Opened.Unreadable ->
-        "That recipe link could not be read, so nothing was added. " +
-            "Open the recipe page and tap Send to LIFT again."
+        L10n.s(R.string.recipe_link_unreadable)
     RecipeLink.Opened.NoRecipe ->
-        "That page has no recipe LIFT can read. Copy the recipe text and use Paste a recipe instead."
+        L10n.s(R.string.recipe_link_no_recipe)
     is RecipeLink.Opened.Review -> null
 }

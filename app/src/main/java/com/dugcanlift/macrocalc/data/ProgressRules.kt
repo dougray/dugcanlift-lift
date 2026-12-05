@@ -9,6 +9,8 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /*
  * The rules behind Train's year and muscle cards and Home's body weight card. A port of LIFT
@@ -79,7 +81,7 @@ object TrainingYear {
 
     /** The card's line: "1 training day in the last 12 months", "N training days ...". */
     fun totalLine(days: Int): String =
-        if (days == 1) "1 training day in the last 12 months" else "$days training days in the last 12 months"
+        L10n.p(R.plurals.progress_training_days_year, days, days)
 }
 
 /**
@@ -178,8 +180,7 @@ object MuscleWeek {
 
     fun unplacedLine(sets: Int): String? = when {
         sets <= 0 -> null
-        sets == 1 -> "1 set is from an exercise LIFT can't place on a muscle."
-        else -> "$sets sets are from exercises LIFT can't place on a muscle."
+        else -> L10n.p(R.plurals.progress_unplaced, sets, sets)
     }
 }
 
@@ -214,17 +215,17 @@ object BodyWeightTrend {
     /** [day] says a date the reader's way ("Aug 1"); the screen passes the locale's own. */
     fun summary(points: List<Point>, goalLb: Double?, day: (LocalDate) -> String): String? {
         val latest = points.lastOrNull() ?: return null
-        val parts = mutableListOf("${show(latest.weightLb)} lb")
+        val parts = mutableListOf(L10n.s(R.string.lb_value, show(latest.weightLb)))
         val first = points.first()
         if (points.size > 1) {
             val change = latest.weightLb - first.weightLb
             val rounded = tenth(abs(change))
-            parts += if (rounded == 0.0) "no change since ${day(first.date)}"
-            else "${if (change > 0) "up" else "down"} ${rounded.trimZeros()} since ${day(first.date)}"
+            parts += if (rounded == 0.0) L10n.s(R.string.bw_no_change, day(first.date))
+            else L10n.s(if (change > 0) R.string.bw_up else R.string.bw_down, rounded.trimZeros(), day(first.date))
         }
         if (goalLb != null && goalLb > 0) {
             val gap = tenth(abs(latest.weightLb - goalLb))
-            parts += if (gap == 0.0) "at your goal" else "${gap.trimZeros()} from your goal of ${show(goalLb)}"
+            parts += if (gap == 0.0) L10n.s(R.string.bw_at_goal) else L10n.s(R.string.bw_from_goal, gap.trimZeros(), show(goalLb))
         }
         return parts.joinToString(" · ")
     }

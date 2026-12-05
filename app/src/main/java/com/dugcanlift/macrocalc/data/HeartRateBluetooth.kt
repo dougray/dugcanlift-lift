@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
+
 // The Bluetooth heart rate path, as values: no Android framework type in this file, so every rule
 // here is tested on the JVM without a radio. `HeartRateCentral` is the thin shell that feeds these.
 // A device is named by its Bluetooth address, as `AddedHeartRateDevice.id` already is.
@@ -8,7 +11,7 @@ package com.dugcanlift.macrocalc.data
 data class DiscoveredHeartRateDevice(val address: String, val name: String, val rssi: Int?)
 
 object HeartRateScan {
-    const val UNNAMED = "Heart rate device"
+    val UNNAMED: String get() = L10n.s(R.string.hr_unnamed)
 
     /** A device that advertises no name still gets a row. */
     fun displayName(raw: String?): String = raw?.trim().orEmpty().ifEmpty { UNNAMED }
@@ -88,11 +91,11 @@ enum class HeartRateRadioState {
      */
     val emptyListMessage: String
         get() = when (this) {
-            Denied -> "Bluetooth is off for LIFT. Turn it on in the Settings app."
-            Off -> "Bluetooth is turned off. Turn it on to look for heart rate devices."
-            Unsupported -> "This device can't look for Bluetooth heart rate devices."
-            LocationOff -> "Android 11 and older need Location turned on to look for heart rate devices."
-            ScanFailed -> "Couldn't look for heart rate devices right now. Try again in a minute."
+            Denied -> L10n.s(R.string.hr_bt_denied)
+            Off -> L10n.s(R.string.hr_bt_off)
+            Unsupported -> L10n.s(R.string.hr_bt_unsupported)
+            LocationOff -> L10n.s(R.string.hr_location_off)
+            ScanFailed -> L10n.s(R.string.hr_scan_failed)
             Unknown, On -> LOOKING
         }
 
@@ -104,7 +107,7 @@ enum class HeartRateRadioState {
         }
 
     companion object {
-        const val LOOKING = "Looking for heart rate devices…"
+        val LOOKING: String get() = L10n.s(R.string.hr_looking)
 
         /**
          * Unsupported, then not allowed, then switched off, then Location, then a scan the system
@@ -208,17 +211,15 @@ class HeartRateReconnect {
 
 /** Settings' words for heart rate, in one place so a test can pin them against the iPhone's. */
 object HeartRateSettingsCopy {
-    const val SECTION_TITLE = "Heart rate"
-    const val AUTOMATIC = "Automatic"
-    const val OFF = "Off"
-    const val ADD_BUTTON = "Add a Bluetooth heart rate device"
-    const val FOOTER =
-        "Automatic uses a device you've added when it's nearby, then LIFT on your watch. " +
-            "Bands that save heart rate to Health Connect fill in the summary after the run."
+    val SECTION_TITLE: String get() = L10n.s(R.string.hr_section_title)
+    val AUTOMATIC: String get() = L10n.s(R.string.hr_automatic)
+    val OFF: String get() = L10n.s(R.string.hr_off)
+    val ADD_BUTTON: String get() = L10n.s(R.string.hr_add_button)
+    val FOOTER: String get() = L10n.s(R.string.hr_footer)
     /** Beside the steps card's "Read steps from Health Connect": the same sheet, for the two newer reads. */
-    const val HEALTH_CONNECT_BUTTON = "Read heart rate and VO2 max from Health Connect"
-    const val SHEET_TITLE = "Add a device"
-    const val SHEET_HINT = "Turn on your strap, or heart rate broadcast on your watch."
+    val HEALTH_CONNECT_BUTTON: String get() = L10n.s(R.string.hr_hc_button)
+    val SHEET_TITLE: String get() = L10n.s(R.string.hr_sheet_title)
+    val SHEET_HINT: String get() = L10n.s(R.string.hr_sheet_hint)
 }
 
 /** One row of the heart rate setting: what choosing it stores, and what it is called. */

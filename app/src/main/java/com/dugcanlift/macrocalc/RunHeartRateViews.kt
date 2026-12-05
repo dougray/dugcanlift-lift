@@ -90,8 +90,8 @@ internal fun FinishedRunHeartRate(activity: OutdoorActivity, vo2MaxLine: String?
 
 /** Words a failed Finish shows, chosen by what is true. */
 internal object RunFinishCopy {
-    const val SAVE_FAILED = "Couldn't save this run. It is still recording: tap Finish to try again."
-    const val RUN_LOST = "Couldn't save this run, and it can't be put back. Start a new one."
+    val SAVE_FAILED: String get() = L10n.s(R.string.run_save_failed)
+    val RUN_LOST: String get() = L10n.s(R.string.run_lost)
 
     /**
      * What to say about a failed Finish, or null for nothing: a cancellation is no failure and no

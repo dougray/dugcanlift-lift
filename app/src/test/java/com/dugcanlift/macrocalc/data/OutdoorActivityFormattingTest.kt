@@ -1,8 +1,11 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+@RunWith(RobolectricTestRunner::class)
 class OutdoorActivityFormattingTest {
 
     private fun activity(

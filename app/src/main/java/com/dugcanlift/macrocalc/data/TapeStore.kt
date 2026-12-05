@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Tape measurements: day → site → inches. LIFT superproject spec
@@ -87,9 +89,9 @@ class TapeStore private constructor(context: Context) {
 
 /** The rules for tape readings, with no store in them: what is kept, how it reads, how it travels. */
 object Tape {
-    const val TITLE = "Tape measurements"
-    const val BUTTON = "Tape"
-    const val FOOTER = "Measure the same way each time: relaxed, tape level, not pulled tight."
+    val TITLE: String get() = L10n.s(R.string.tape_title)
+    val BUTTON: String get() = L10n.s(R.string.tape_button)
+    val FOOTER: String get() = L10n.s(R.string.tape_footer)
     const val HISTORY_DAYS = 90
 
     /** Finite and above 0, rounded to the hundredth, in site order. Anything else is not a reading. */
@@ -131,7 +133,7 @@ object Tape {
     }
 
     /** "32.5 in". */
-    fun text(inches: Double): String = "${inches.trimZeros()} in"
+    fun text(inches: Double): String = L10n.s(R.string.tape_inches, inches.trimZeros())
 
     /** Each site measured, its latest reading and the day of it, in site order. */
     data class Latest(val site: TapeSite, val inches: Double, val day: String)

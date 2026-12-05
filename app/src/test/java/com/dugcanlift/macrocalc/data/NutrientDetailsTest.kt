@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.NutrientDetails
 import com.dugcanlift.kit.RecipeNutrition
 import org.json.JSONObject
@@ -15,6 +17,7 @@ import java.util.Locale
  * shown and carried by recipes. The rule under every test here is that
  * unknown is null and never zero.
  */
+@RunWith(RobolectricTestRunner::class)
 class NutrientDetailsTest {
 
     // MARK: - Food entry JSON

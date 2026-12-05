@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.IngredientParser
 import com.dugcanlift.kit.ShoppingAisle
 import org.junit.Assert.assertEquals
@@ -12,6 +14,7 @@ import org.junit.Test
  * Task 7, and the execution plan's Phase B deltas). The matcher is the kit's [ShoppingAisle]; these
  * pin what this build feeds it and that grouping changes nothing but where a line sits.
  */
+@RunWith(RobolectricTestRunner::class)
 class ShoppingAisleLineTest {
 
     private fun recipe(vararg lines: String, servings: Double = 1.0) = Recipe(

@@ -42,6 +42,7 @@ import com.dugcanlift.macrocalc.watchlink.WatchLinkStore
 import com.dugcanlift.macrocalc.watchlink.WatchLinkTransport
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * Home's heart rate settings: where a run's heart rate comes from, beside [TrainingSettingsCard]
@@ -116,8 +117,8 @@ fun HeartRateSettingsCard(modifier: Modifier = Modifier) {
                                 settings.heartRateSetting = next
                             },
                             colors = dclTextButtonColors(),
-                            modifier = Modifier.semantics { contentDescription = "Remove ${row.title}" }
-                        ) { Text("Remove", maxLines = 1) }
+                            modifier = Modifier.semantics { contentDescription = L10n.s(R.string.common_remove_named, row.title) }
+                        ) { Text(stringResource(R.string.common_remove), maxLines = 1) }
                     }
                 }
             }

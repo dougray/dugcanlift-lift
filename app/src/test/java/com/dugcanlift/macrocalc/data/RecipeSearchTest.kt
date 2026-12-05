@@ -1,11 +1,14 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The recipe list's search: LIFT web's `recipeMatchesQuery`, rule for rule. */
+@RunWith(RobolectricTestRunner::class)
 class RecipeSearchTest {
 
     private val chilli = Recipe(

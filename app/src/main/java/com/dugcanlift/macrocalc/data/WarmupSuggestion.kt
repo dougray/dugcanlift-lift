@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.WarmupRamp
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The warm-up line on an exercise card, under the next weight:
@@ -52,6 +54,5 @@ object WarmupSuggestion {
     /** Equipment spellings that mean the lifter's own body: no load to ramp. */
     private val BODYWEIGHT = setOf("body only", "bodyweight", "body weight")
 
-    const val SETTINGS_FOOTER =
-        "LIFT works out warmups from your working weight and the plates you have, and adds them when you tap Add."
+    val SETTINGS_FOOTER: String get() = L10n.s(R.string.warmup_footer)
 }

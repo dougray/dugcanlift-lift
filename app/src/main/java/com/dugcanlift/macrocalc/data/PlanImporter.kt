@@ -12,6 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
+import androidx.annotation.PluralsRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 sealed class PlanImportResult {
     data class Imported(
@@ -30,26 +33,26 @@ object PlanImporter {
 
     fun summarize(payload: PlanPayload): String {
         val parts = mutableListOf<String>()
-        if (payload.recipes.isNotEmpty()) parts += pluralize(payload.recipes.size, "recipe")
-        if (payload.meals.isNotEmpty()) parts += pluralize(payload.meals.size, "meal")
+        if (payload.recipes.isNotEmpty()) parts += pluralize(payload.recipes.size, R.plurals.import_recipes)
+        if (payload.meals.isNotEmpty()) parts += pluralize(payload.meals.size, R.plurals.import_meals)
         if (payload.workouts.isNotEmpty()) {
             val dayCount = payload.sessions.map { it.date }.distinct().size
             parts += if (dayCount > 0)
-                "${pluralize(payload.workouts.size, "workout")} scheduled across ${pluralize(dayCount, "day")}"
+                L10n.s(R.string.import_scheduled_across, pluralize(payload.workouts.size, R.plurals.import_workouts), pluralize(dayCount, R.plurals.import_days))
             else
-                pluralize(payload.workouts.size, "workout")
+                pluralize(payload.workouts.size, R.plurals.import_workouts)
         } else if (payload.sessions.isNotEmpty()) {
             // Defensive: sessions with no workout templates shouldn't be silently dropped either.
             val dayCount = payload.sessions.map { it.date }.distinct().size
-            parts += "sessions scheduled across ${pluralize(dayCount, "day")}"
+            parts += L10n.s(R.string.import_sessions_across, pluralize(dayCount, R.plurals.import_days))
         }
         // Named like the other halves, so a plan that is only picks is not a
         // dialog saying "Nothing to import" over a link that holds six.
-        RoadPicks.fromPlan(payload.rawJson)?.let { parts += pluralize(it.ids.size, "Road Food pick") }
-        return if (parts.isEmpty()) "Nothing to import" else parts.joinToString(", ")
+        RoadPicks.fromPlan(payload.rawJson)?.let { parts += pluralize(it.ids.size, R.plurals.import_road_picks) }
+        return if (parts.isEmpty()) L10n.s(R.string.import_nothing) else parts.joinToString(", ")
     }
 
-    private fun pluralize(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"
+    private fun pluralize(count: Int, @PluralsRes id: Int): String = L10n.p(id, count, count)
 
     /** A validated (recipeIndex-resolved) meal, ready to write with no further I/O or lookups. */
     private data class ValidMeal(val recipe: Recipe, val date: String, val meal: Meal, val servings: Double)

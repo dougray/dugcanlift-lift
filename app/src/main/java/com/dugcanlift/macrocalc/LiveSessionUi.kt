@@ -44,6 +44,7 @@ import com.dugcanlift.macrocalc.ui.adaptive.AdaptiveLayout
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 
 /**
  * What a live session does to the whole app, attached once at the root so it holds on every tab:
@@ -126,13 +127,13 @@ fun RestBanner(modifier: Modifier = Modifier) {
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             ) {
                 Text(
-                    text = if (over) "Rest over" else "Rest",
+                    text = stringResource(if (over) R.string.rest_over else R.string.rest_rest),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (over) {
                     Text(
-                        text = current.exerciseName?.let { "Back to $it" } ?: "Next set",
+                        text = current.exerciseName?.let { stringResource(R.string.rest_back_to_banner, it) } ?: stringResource(R.string.rest_next_set),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -147,16 +148,16 @@ fun RestBanner(modifier: Modifier = Modifier) {
                 }
             }
             if (!over) {
-                BannerButton("−15", "Fifteen seconds less") { timer.adjust(-RestTimer.STEP_SECONDS) }
-                BannerButton("+15", "Fifteen seconds more") { timer.adjust(RestTimer.STEP_SECONDS) }
+                BannerButton("−15", stringResource(R.string.rest_less_15)) { timer.adjust(-RestTimer.STEP_SECONDS) }
+                BannerButton("+15", stringResource(R.string.rest_more_15)) { timer.adjust(RestTimer.STEP_SECONDS) }
             }
-            BannerButton(if (over) "Done" else "Skip", if (over) "Done" else "Skip rest") { timer.skip() }
+            BannerButton(stringResource(if (over) R.string.common_done else R.string.rest_skip), stringResource(if (over) R.string.common_done else R.string.rest_skip_rest)) { timer.skip() }
         }
     } else if (currentCue != null) {
         RestCard(modifier) {
             Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(
-                    text = "No rest",
+                    text = stringResource(R.string.rest_no_rest),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -168,7 +169,7 @@ fun RestBanner(modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            BannerButton("Done", "Done") { timer.skip() }
+            BannerButton(stringResource(R.string.common_done), stringResource(R.string.common_done)) { timer.skip() }
         }
     }
 }

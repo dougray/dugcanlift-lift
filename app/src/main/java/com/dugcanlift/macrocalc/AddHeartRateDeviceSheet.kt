@@ -38,6 +38,7 @@ import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.HeartRateRadioState
 import com.dugcanlift.macrocalc.data.HeartRateSettingsCopy
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * The scan list: a Bluetooth heart rate device is added by the person, from here, and never
@@ -131,7 +132,7 @@ fun AddHeartRateDeviceSheet(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") }
+            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
         }
     )
 }

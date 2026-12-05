@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,6 +15,7 @@ import java.time.LocalDate
  * from kilograms: this build stores and shows pounds, so the iPhone's 200 lb and 192.4 lb are
  * written as they read.
  */
+@RunWith(RobolectricTestRunner::class)
 class ProgressRulesTest {
 
     private fun date(y: Int, m: Int, d: Int): LocalDate = LocalDate.of(y, m, d)

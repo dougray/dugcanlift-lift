@@ -6,6 +6,9 @@ import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The bar a lift is loaded on, which decides what the bar itself weighs. A port of LIFT iPhone's
@@ -15,11 +18,13 @@ import kotlin.math.roundToLong
  * lift under "machine" (and one under "barbell"), some EZ-bar curls under "barbell", and has no trap
  * bar at all.
  */
-enum class BarKind(val wire: String, val displayName: String) {
-    BARBELL("barbell", "Barbell"),
-    EZ_BAR("ezBar", "EZ bar"),
-    TRAP_BAR("trapBar", "Trap bar"),
-    SMITH("smith", "Smith machine");
+enum class BarKind(val wire: String, @StringRes private val nameRes: Int) {
+    BARBELL("barbell", R.string.bar_barbell),
+    EZ_BAR("ezBar", R.string.bar_ez),
+    TRAP_BAR("trapBar", R.string.bar_trap),
+    SMITH("smith", R.string.bar_smith);
+
+    val displayName: String get() = L10n.s(nameRes)
 
     companion object {
         /**
@@ -158,12 +163,12 @@ object PlateMath {
         /** The line under a set's weight, or null when there is nothing to say. Pounds, like every weight here. */
         fun line(): String? = when (this) {
             Nothing -> null
-            LighterThanTheBar -> "Lighter than the bar"
-            JustTheBar -> "Just the bar"
+            LighterThanTheBar -> L10n.s(R.string.plates_lighter_than_bar)
+            JustTheBar -> L10n.s(R.string.plates_just_bar)
             is Plates -> {
-                val plates = if (perSide.isEmpty()) "Just the bar"
-                else "Per side: " + perSide.joinToString(" · ") { text(it) }
-                if (shortBy > 0) "Your plates make ${text(total)} lb, ${text(shortBy)} short. $plates" else plates
+                val plates = if (perSide.isEmpty()) L10n.s(R.string.plates_just_bar)
+                else L10n.s(R.string.plates_per_side, perSide.joinToString(" · ") { text(it) })
+                if (shortBy > 0) L10n.s(R.string.plates_short, text(total), text(shortBy), plates) else plates
             }
         }
     }

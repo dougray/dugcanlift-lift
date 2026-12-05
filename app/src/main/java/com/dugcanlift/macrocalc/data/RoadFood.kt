@@ -6,6 +6,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 import java.util.UUID
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Road Food: what at this chain fits what is left of today.
@@ -280,8 +282,8 @@ object RoadFood {
     fun fitHeadline(remaining: Remaining?): String? {
         if (remaining == null) return null
         val kcal = remaining.calories.coerceAtLeast(0)
-        val protein = if (remaining.proteinG > 0) " · ${remaining.proteinG} g protein" else " · protein goal met"
-        return "Fits your remaining $kcal kcal$protein"
+        val protein = if (remaining.proteinG > 0) L10n.s(R.string.rf_protein_left, remaining.proteinG) else L10n.s(R.string.rf_protein_met)
+        return L10n.s(R.string.rf_fits, kcal, protein)
     }
 
     /** "12.5 g protein per 100 kcal", or null where density is unknown or meaningless (zero kcal). */
@@ -290,16 +292,16 @@ object RoadFood {
         if (!d.isFinite() || (item.kcal ?: 0.0) <= 0.0) return null
         val tenths = jsRound(d * 10)
         val text = if (tenths % 10 == 0L) (tenths / 10).toString() else (tenths / 10.0).toString()
-        return "$text g protein per 100 kcal"
+        return L10n.s(R.string.rf_density, text)
     }
 
     /** "370 kcal · P 34 g · C 37 g · F 10 g · Fib 2 g", naming what is not listed rather than showing 0. */
     fun macroLine(item: RoadFoodItem): String = listOfNotNull(
-        item.kcal?.let { "${jsRound(it)} kcal" } ?: "kcal not listed",
-        item.proteinG?.let { "P ${jsRound(it)} g" } ?: "protein not listed",
-        item.carbsG?.let { "C ${jsRound(it)} g" },
-        item.fatG?.let { "F ${jsRound(it)} g" },
-        item.fiberG?.let { "Fib ${jsRound(it)} g" },
+        item.kcal?.let { L10n.s(R.string.rf_kcal, "${jsRound(it)}") } ?: L10n.s(R.string.rf_kcal_missing),
+        item.proteinG?.let { L10n.s(R.string.rf_p, "${jsRound(it)}") } ?: L10n.s(R.string.rf_protein_missing),
+        item.carbsG?.let { L10n.s(R.string.rf_c, "${jsRound(it)}") },
+        item.fatG?.let { L10n.s(R.string.rf_f, "${jsRound(it)}") },
+        item.fiberG?.let { L10n.s(R.string.rf_fib, "${jsRound(it)}") },
     ).joinToString(" · ")
 
     /* ---------------- logging ---------------- */

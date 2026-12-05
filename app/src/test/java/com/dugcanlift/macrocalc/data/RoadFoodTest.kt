@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.MacroResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +19,7 @@ import java.time.LocalDate
  * [FoodEntry] a logged item becomes, [remainingFor] as Home and Road Food both
  * read it, and the file parser.
  */
+@RunWith(RobolectricTestRunner::class)
 class RoadFoodTest {
 
     private fun item(name: String, kcal: Double?, proteinG: Double?, sodiumMg: Double? = null) =

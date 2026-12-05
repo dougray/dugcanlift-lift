@@ -5,6 +5,8 @@ import com.dugcanlift.kit.DeloadRule
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * A lighter week: when to suggest one, and what the next weight says during one. LIFT superproject
@@ -130,10 +132,10 @@ object LighterWeek {
 
     /** "Lighter week until Tue, Dec 9". */
     fun untilLine(window: Window, locale: Locale = Locale.getDefault()): String =
-        "Lighter week until ${ProgressionRule.day(window.to, locale)}"
+        L10n.s(R.string.lighter_until, ProgressionRule.day(window.to, locale))
 
-    const val START = "Start a lighter week"
-    const val NOT_NOW = "Not now"
-    const val END = "End it now"
-    const val SETTINGS_LABEL = "Suggest a lighter week"
+    val START: String get() = L10n.s(R.string.lighter_start)
+    val NOT_NOW: String get() = L10n.s(R.string.lighter_not_now)
+    val END: String get() = L10n.s(R.string.lighter_end)
+    val SETTINGS_LABEL: String get() = L10n.s(R.string.lighter_settings)
 }

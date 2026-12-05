@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.WarmupRamp
 import com.dugcanlift.macrocalc.data.TrainFixtures.stringOrNull
 import org.junit.Assert.assertEquals
@@ -13,6 +15,7 @@ import org.junit.Test
  * a bar case is loaded by [PlateMath] from a [PlateSetup] holding the case's plates, a dumbbell case
  * by the gym's dumbbells, a step case by whole 5 lb steps ([Gyms.roundDown]).
  */
+@RunWith(RobolectricTestRunner::class)
 class WarmupSuggestionTest {
 
     @Test fun `the fixture is the kit's bytes`() {

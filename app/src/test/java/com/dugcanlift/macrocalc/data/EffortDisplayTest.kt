@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.EffortScale
 import com.dugcanlift.macrocalc.data.TrainFixtures.doubleOrNull
 import org.junit.After
@@ -11,6 +13,7 @@ import org.junit.Test
  * "Show effort as RIR" (spec item 27) against the kit's `effort-cases.json`, through
  * [EffortDisplay]: display only, storage stays RPE, and under RPE every line reads as before.
  */
+@RunWith(RobolectricTestRunner::class)
 class EffortDisplayTest {
 
     @After fun backToRpe() {

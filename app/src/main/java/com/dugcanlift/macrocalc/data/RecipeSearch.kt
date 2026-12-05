@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
+
 /**
  * The recipe list's search: the title or any ingredient line as written, case-insensitive, a
  * plain substring. No ranking and no fuzzy match: the list is a person's own, and their own words
@@ -16,5 +19,5 @@ object RecipeSearch {
     }
 
     /** What the list says when nothing matches, LIFT web's words. */
-    fun noMatch(query: String): String = "No recipes match “${query.trim()}”."
+    fun noMatch(query: String): String = L10n.s(R.string.recipes_no_match, query.trim())
 }

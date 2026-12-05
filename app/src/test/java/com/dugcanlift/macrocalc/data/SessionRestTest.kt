@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -7,6 +9,7 @@ import org.junit.Test
  * The rest after a tick, once the session knows its set types ([SessionRest]). A port of LIFT
  * iPhone's `SessionRestTests` (in its `SetTypesTests.swift`), case for case.
  */
+@RunWith(RobolectricTestRunner::class)
 class SessionRestTest {
 
     private fun s(done: Boolean = false, kind: SetKind? = null) = SessionRest.SetState(done = done, kind = kind)

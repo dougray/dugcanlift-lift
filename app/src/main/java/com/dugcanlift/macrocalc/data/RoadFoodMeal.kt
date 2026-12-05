@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
+
 /**
  * A meal put together at one place before it is ordered: a sandwich, a side
  * and a milk, totalled against what is left of today ([remainingFor], the
@@ -72,16 +75,16 @@ data class RoadFoodMeal(
         val total = total(menu)
         val count = itemCount
         val parts = mutableListOf(
-            if (count == 1) "1 item" else "$count items",
-            "${total.kcal} kcal",
-            "${total.proteinG} g protein"
+            L10n.p(R.plurals.rfm_items, count, count),
+            L10n.s(R.string.rfm_kcal, total.kcal),
+            L10n.s(R.string.rfm_protein, total.proteinG)
         )
         if (remaining != null) {
             val left = remaining.calories - total.kcal
             parts += when {
-                left == 0 -> "uses exactly what is left"
-                left > 0 -> "fits, $left kcal to spare"
-                else -> "${-left} kcal over what is left"
+                left == 0 -> L10n.s(R.string.rfm_exact)
+                left > 0 -> L10n.s(R.string.rfm_fits, left)
+                else -> L10n.s(R.string.rfm_over, -left)
             }
         }
         return parts.joinToString(" · ")

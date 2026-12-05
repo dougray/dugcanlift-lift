@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.HeartRateSetting
 import com.dugcanlift.macrocalc.watchlink.WatchHeartRateLink
@@ -48,6 +50,7 @@ class FakeCentral(var inRangeAnswer: List<AddedHeartRateDevice> = emptyList()) :
 
 /** One source per run, picked once; what the live card reads; and what Finish may take. */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class RunHeartRateControllerTest {
     private val polar = AddedHeartRateDevice("AA:BB:CC:DD:EE:01", "Polar H10")
     private val wahoo = AddedHeartRateDevice("AA:BB:CC:DD:EE:02", "Wahoo Tickr")

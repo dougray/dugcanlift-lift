@@ -11,6 +11,7 @@ import com.dugcanlift.liftmap.MapNetworkGuard
 class LiftApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        L10n.init(this)
         MapNetworkGuard.install(this)
     }
 }

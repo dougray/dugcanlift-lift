@@ -50,9 +50,9 @@ data class PhotoImport(val phase: Phase = Phase.Idle) {
 
     companion object {
         /* The words every build shows, approved 2026-11-30. */
-        const val ROW = "Import from a photo"
-        const val READING = "Reading the photo…"
-        const val NOTHING_READ = "Couldn't read any text in that photo. Try a clearer or closer one."
-        const val CHECK_NUMBERS = "Check the numbers. A photo can misread them."
+        val ROW: String get() = L10n.s(R.string.photo_import_row)
+        val READING: String get() = L10n.s(R.string.photo_import_reading)
+        val NOTHING_READ: String get() = L10n.s(R.string.photo_import_nothing)
+        val CHECK_NUMBERS: String get() = L10n.s(R.string.photo_import_check)
     }
 }

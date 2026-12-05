@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
+
 /**
  * The words for heart rate, which only a session the Wear OS watch ran can carry: "max 142 bpm" on a
  * set row and "Heart rate: average 118 · max 156 bpm" for the session. **The same words in every
@@ -16,7 +19,7 @@ package com.dugcanlift.macrocalc.data
  */
 object HeartRateLines {
     /** "max 142 bpm", or null for a set with no figure -- which shows nothing at all. */
-    fun set(maxBpm: Int?): String? = maxBpm?.takeIf { it > 0 }?.let { "max $it bpm" }
+    fun set(maxBpm: Int?): String? = maxBpm?.takeIf { it > 0 }?.let { L10n.s(R.string.hr_set_max, it) }
 
     /**
      * "Heart rate: average 118 · max 156 bpm", or null when neither was measured. One half alone says
@@ -24,10 +27,10 @@ object HeartRateLines {
      */
     fun session(averageBpm: Int?, maxBpm: Int?): String? {
         val parts = listOfNotNull(
-            averageBpm?.takeIf { it > 0 }?.let { "average $it" },
-            maxBpm?.takeIf { it > 0 }?.let { "max $it" },
+            averageBpm?.takeIf { it > 0 }?.let { L10n.s(R.string.hr_average, it) },
+            maxBpm?.takeIf { it > 0 }?.let { L10n.s(R.string.hr_max, it) },
         )
-        return if (parts.isEmpty()) null else "Heart rate: ${parts.joinToString(" · ")} bpm"
+        return if (parts.isEmpty()) null else L10n.s(R.string.hr_session, parts.joinToString(" · "))
     }
 
     fun session(session: WorkoutSession): String? = session(session.averageBpm, session.maxBpm)

@@ -4,11 +4,16 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
-enum class OutdoorActivityType(val displayName: String) {
-    RUN("Run"),
-    WALK("Walk"),
-    HIKE("Hike")
+enum class OutdoorActivityType(@StringRes private val nameRes: Int) {
+    RUN(R.string.outdoor_run),
+    WALK(R.string.outdoor_walk),
+    HIKE(R.string.outdoor_hike);
+
+    val displayName: String get() = L10n.s(nameRes)
 }
 
 /**

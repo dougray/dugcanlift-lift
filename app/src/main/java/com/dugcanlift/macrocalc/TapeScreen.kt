@@ -49,6 +49,8 @@ import com.dugcanlift.macrocalc.data.todayKey
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextFieldColors
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Home → Body weight → Tape: "Tape measurements" (LIFT superproject spec
@@ -78,7 +80,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Done") }
+                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_done)) }
                     Text(
                         Tape.TITLE,
                         style = MaterialTheme.typography.titleMedium,
@@ -93,7 +95,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                             store.save(today, readings)
                         },
                         colors = dclTextButtonColors()
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.common_save)) }
                 }
                 Column(
                     modifier = Modifier
@@ -103,14 +105,14 @@ fun TapeDialog(onDismiss: () -> Unit) {
                         .widthIn(max = 640.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Today", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.tape_today), style = MaterialTheme.typography.titleSmall)
                     TapeSite.entries.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             pair.forEach { site ->
                                 OutlinedTextField(
                                     value = fields[site] ?: "",
                                     onValueChange = { fields[site] = normalizeDecimalInput(it) },
-                                    label = { Text("${site.label} (in)") },
+                                    label = { Text(stringResource(R.string.tape_field, site.label)) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     colors = dclTextFieldColors(),
@@ -123,7 +125,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                     val latest = Tape.latest(days)
                     if (latest.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Latest", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.tape_latest), style = MaterialTheme.typography.titleSmall)
                         latest.forEach { reading ->
                             Column(
                                 modifier = Modifier
@@ -146,7 +148,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                                         TapeChart(reading.site, points, today)
                                     } else {
                                         Text(
-                                            "One reading in the last ${Tape.HISTORY_DAYS} days.",
+                                            pluralStringResource(R.plurals.tape_one_reading, Tape.HISTORY_DAYS, Tape.HISTORY_DAYS),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = muted
                                         )
@@ -185,7 +187,7 @@ private fun TapeChart(site: TapeSite, points: List<Pair<String, Double>>, today:
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .semantics { contentDescription = "${site.label} over the last ${Tape.HISTORY_DAYS} days" }
+                .semantics { contentDescription = L10n.s(R.string.tape_over_last_days, site.label, Tape.HISTORY_DAYS) }
         ) {
             val w = size.width
             val h = size.height

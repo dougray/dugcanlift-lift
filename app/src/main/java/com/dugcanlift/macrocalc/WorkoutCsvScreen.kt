@@ -40,6 +40,7 @@ import java.nio.charset.CodingErrorAction
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import androidx.compose.ui.res.stringResource
 
 /**
  * Your data: training history in from another app, and out as a spreadsheet. A port of LIFT
@@ -62,13 +63,13 @@ internal fun WorkoutCsvButtons() {
                 runCatching { context.contentResolver.openInputStream(uri)?.use { decodeText(it.readBytes()) } }.getOrNull()
             }
             if (text == null) {
-                feedback.show("Could not read that file.", long = true)
+                feedback.show(L10n.s(R.string.backup_read_failed), long = true)
                 return@launch
             }
             reading = try {
                 WorkoutCsv.read(text)
             } catch (e: WorkoutCsv.Failure) {
-                feedback.show("That doesn't look like an export from Strong, Hevy or FitNotes.", long = true)
+                feedback.show(L10n.s(R.string.csv_not_export), long = true)
                 null
             }
         }
@@ -85,7 +86,7 @@ internal fun WorkoutCsvButtons() {
                         ?: error("could not open that location")
                 }.isSuccess
             }
-            feedback.show(if (ok) "Spreadsheet saved." else "Could not write the file.", long = !ok)
+            feedback.show(L10n.s(if (ok) R.string.csv_saved else R.string.csv_write_failed), long = !ok)
         }
     }
 
@@ -94,13 +95,13 @@ internal fun WorkoutCsvButtons() {
         onClick = { openLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")) },
         modifier = Modifier.fillMaxWidth(),
         colors = dclOutlinedButtonColors()
-    ) { Text("Import from Strong, Hevy or FitNotes") }
+    ) { Text(stringResource(R.string.csv_import_button)) }
     Spacer(Modifier.height(8.dp))
     OutlinedButton(
         onClick = { saveLauncher.launch("lift-training-${todayKey()}.csv") },
         modifier = Modifier.fillMaxWidth(),
         colors = dclOutlinedButtonColors()
-    ) { Text("Export training as a spreadsheet (CSV)") }
+    ) { Text(stringResource(R.string.csv_export_button)) }
 
     reading?.let { pending ->
         WorkoutCsvImportDialog(
@@ -146,19 +147,19 @@ private fun WorkoutCsvImportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import training") },
+        title = { Text(stringResource(R.string.csv_import_title)) },
         text = {
             Column {
-                Text("From ${reading.source.label}", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.csv_from, reading.source.label), style = MaterialTheme.typography.titleSmall)
                 workouts?.let {
                     Spacer(Modifier.height(4.dp))
                     Text(WorkoutCsv.describe(it, ::csvDay), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (reading.needsUnit) {
                     Spacer(Modifier.height(12.dp))
-                    Text("Weights in this file are in", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.csv_weights_in), style = MaterialTheme.typography.bodyMedium)
                     Column(Modifier.selectableGroup()) {
-                        listOf(WorkoutCsv.Unit.POUNDS to "Pounds (lb)", WorkoutCsv.Unit.KILOGRAMS to "Kilograms (kg)")
+                        listOf(WorkoutCsv.Unit.POUNDS to stringResource(R.string.csv_pounds), WorkoutCsv.Unit.KILOGRAMS to stringResource(R.string.csv_kilograms))
                             .forEach { (choice, label) ->
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -171,15 +172,14 @@ private fun WorkoutCsvImportDialog(
                             }
                     }
                     Text(
-                        "This Strong file doesn't say. It is whichever unit Strong was showing when you exported it.",
+                        stringResource(R.string.csv_strong_unknown_unit),
                         style = MaterialTheme.typography.bodySmall,
                         color = muted
                     )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Days you already have training on in LIFT are left exactly as they are, so importing the " +
-                        "same file twice adds nothing the second time.",
+                    stringResource(R.string.csv_days_left_alone),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted
                 )
@@ -190,8 +190,8 @@ private fun WorkoutCsvImportDialog(
                 onClick = { workouts?.let(onImport) },
                 enabled = !workouts.isNullOrEmpty(),
                 colors = dclTextButtonColors()
-            ) { Text("Import") }
+            ) { Text(stringResource(R.string.csv_import)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

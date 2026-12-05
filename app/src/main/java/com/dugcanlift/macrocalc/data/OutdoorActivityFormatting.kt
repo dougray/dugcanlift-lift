@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 private const val PLACEHOLDER = "—"
 private const val METERS_TO_FEET = 3.280839895
@@ -36,5 +38,5 @@ fun OutdoorActivity.formattedPace(): String {
 
 fun OutdoorActivity.formattedElevationGainFeet(): String {
     val feet = elevationGainMeters * METERS_TO_FEET
-    return String.format(Locale.US, "%.0f ft gain", feet)
+    return L10n.s(R.string.outdoor_ft_gain, String.format(Locale.US, "%.0f", feet))
 }

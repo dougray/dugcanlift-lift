@@ -74,6 +74,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.ui.res.stringResource
 
 /**
  * Live Run/Hike recording.
@@ -160,7 +161,7 @@ fun OutdoorRecordingScreen(
         statusMessage = if (started) {
             null
         } else {
-            "Couldn't start recording — make sure Location/GPS is turned on for this device."
+            L10n.s(R.string.rec_cant_start)
         }
     }
 
@@ -177,7 +178,7 @@ fun OutdoorRecordingScreen(
                 startTracking()
             }
             coarseGranted -> {
-                statusMessage = "Route recording needs precise location — go to Settings to allow it."
+                statusMessage = L10n.s(R.string.rec_needs_precise)
                 statusNeedsSettings = true
             }
             else -> {
@@ -185,7 +186,7 @@ fun OutdoorRecordingScreen(
                 // ask again", so the in-app request dialog won't come back;
                 // Settings is the only remaining way out, same as the
                 // COARSE-only branch above.
-                statusMessage = "Location permission is required to record a route."
+                statusMessage = L10n.s(R.string.rec_needs_permission)
                 statusNeedsSettings = true
             }
         }
@@ -235,16 +236,16 @@ fun OutdoorRecordingScreen(
 
     val details: @Composable () -> Unit = {
         if (isRecordingActive) {
-            OutdoorStatRow(label = "Time", value = liveStats.elapsedText())
-            OutdoorStatRow(label = "Distance", value = liveStats.distanceText())
-            OutdoorStatRow(label = "Pace", value = liveStats.paceText())
-            OutdoorStatRow(label = "Elevation", value = elevationText)
+            OutdoorStatRow(label = stringResource(R.string.outdoor_time), value = liveStats.elapsedText())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_distance), value = liveStats.distanceText())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_pace), value = liveStats.paceText())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_elevation), value = elevationText)
             // The same lines Train's card shows. Read with this screen's own once-a-second `nowMs`.
             LiveRunExtrasBlock(LiveRunExtras(tracker.heartRate.liveHeartRate(nowMs), liveVo2Line))
             if (providerDisabled) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "GPS turned off — turn Location back on to keep recording this route.",
+                    text = stringResource(R.string.rec_gps_off),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -259,7 +260,7 @@ fun OutdoorRecordingScreen(
                     if (statusNeedsSettings) {
                         Spacer(modifier = Modifier.height(8.dp))
                         TextButton(onClick = { openAppLocationSettings(context) }, colors = dclTextButtonColors()) {
-                            Text("Open Settings")
+                            Text(stringResource(R.string.rec_open_settings))
                         }
                     }
                 }
@@ -275,7 +276,7 @@ fun OutdoorRecordingScreen(
                     modifier = Modifier.weight(1f),
                     colors = dclOutlinedButtonColors()
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
                 Button(
                     onClick = {
@@ -294,12 +295,12 @@ fun OutdoorRecordingScreen(
                     enabled = startedAtEpochMs?.let { it !in finishingRuns } ?: true,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Finish")
+                    Text(stringResource(R.string.rec_finish))
                 }
             }
         } else {
             Button(onClick = { onStartClicked() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Start ${selectedActivityType.displayName}")
+                Text(stringResource(R.string.rec_start_type, selectedActivityType.displayName))
             }
         }
     }
@@ -307,20 +308,20 @@ fun OutdoorRecordingScreen(
     if (showDiscardConfirmation) {
         AlertDialog(
             onDismissRequest = { showDiscardConfirmation = false },
-            title = { Text("Discard this run?") },
-            text = { Text("Recording is still in progress. Cancelling will stop it and discard the route.") },
+            title = { Text(stringResource(R.string.rec_discard_q)) },
+            text = { Text(stringResource(R.string.rec_discard_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     tracker.stop()
                     showDiscardConfirmation = false
                     onDiscard()
                 }, colors = dclTextButtonColors()) {
-                    Text("Discard")
+                    Text(stringResource(R.string.common_discard))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardConfirmation = false }, colors = dclTextButtonColors()) {
-                    Text("Keep recording")
+                    Text(stringResource(R.string.rec_keep_recording))
                 }
             }
         )
@@ -328,8 +329,8 @@ fun OutdoorRecordingScreen(
 
     RouteScreenLayout(
         modifier = modifier,
-        title = "Record a route",
-        backLabel = "Back to Train",
+        title = stringResource(R.string.rec_title),
+        backLabel = stringResource(R.string.rec_back_to_train),
         onBack = onBackToTrain,
         route = { canvasModifier ->
             val mapPoints = remember(routePoints) { routePoints.map { it.latitude to it.longitude } }
@@ -454,7 +455,7 @@ internal fun RoutePolylineCanvas(
     ) {
         if (routePoints.size < 2) {
             Text(
-                text = "Waiting for GPS…",
+                text = stringResource(R.string.rec_waiting_gps),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

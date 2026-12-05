@@ -56,6 +56,7 @@ import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextFieldColors
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cook -> Dough: baker's percentages worked out from a piece count and a piece weight. The maths,
@@ -95,7 +96,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
     val form: @Composable (Modifier) -> Unit = { modifier ->
         Card(modifier = modifier, border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                FieldLabel("Style")
+                FieldLabel(stringResource(R.string.dough_style))
                 ChipRow(
                     options = DoughStyles.all.map { it.id },
                     selected = state.styleId,
@@ -111,7 +112,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                             piecesText = typed.filter { it.isDigit() }.take(2)
                             state = state.withPieces(piecesText)
                         },
-                        label = { Text("Pieces") },
+                        label = { Text(stringResource(R.string.dough_pieces)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = dclTextFieldColors(),
@@ -126,7 +127,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                             weightText = normalizeDecimalInput(typed)
                             state = state.withPieceWeight(weightText, unit)
                         },
-                        label = { Text("Piece weight (${unit.abbreviation})") },
+                        label = { Text(stringResource(R.string.dough_piece_weight, unit.abbreviation)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = dclTextFieldColors(),
@@ -137,7 +138,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                 }
 
                 Spacer(Modifier.height(8.dp))
-                FieldLabel("Unit")
+                FieldLabel(stringResource(R.string.dough_unit))
                 ChipRow(
                     options = RecipeWeightUnit.entries,
                     selected = unit,
@@ -152,17 +153,17 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
 
                 if (state.style.isPizza) {
                     Spacer(Modifier.height(8.dp))
-                    FieldLabel("Diameter")
+                    FieldLabel(stringResource(R.string.dough_diameter))
                     ChipRow<Int?>(
                         options = DoughStyles.diameters,
                         selected = state.diameter,
-                        label = { "$it in" },
+                        label = { L10n.s(R.string.dough_inches, "$it") },
                         onSelect = { inches -> inches?.let { replace(state.withDiameter(it)) } }
                     )
                 }
 
                 Spacer(Modifier.height(8.dp))
-                FieldLabel("Yeast")
+                FieldLabel(stringResource(R.string.dough_yeast))
                 ChipRow(
                     options = DoughYeastType.entries,
                     selected = state.yeastType,
@@ -171,7 +172,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                 )
 
                 Spacer(Modifier.height(8.dp))
-                FieldLabel("Fermentation")
+                FieldLabel(stringResource(R.string.dough_fermentation))
                 ChipRow(
                     options = DoughFermentation.entries,
                     selected = state.fermentation,
@@ -181,11 +182,11 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
 
                 Spacer(Modifier.height(4.dp))
                 TextButton(onClick = { editingPercents = !editingPercents }, colors = dclTextButtonColors()) {
-                    Text("Edit percentages")
+                    Text(stringResource(R.string.dough_edit_percentages))
                 }
                 if (editingPercents) {
                     Text(
-                        "Of the flour's weight. A blank field counts as 0.",
+                        stringResource(R.string.dough_percent_note),
                         style = MaterialTheme.typography.bodySmall
                     )
                     DoughPercentField.entries.forEach { field ->
@@ -218,7 +219,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                             onClick = { replace(state.withStylePercents()) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = dclOutlinedButtonColors()
-                        ) { Text("Use the style's percentages") }
+                        ) { Text(stringResource(R.string.dough_use_style_percentages)) }
                     }
                 }
             }
@@ -236,7 +237,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
-                DoughTableRow("Ingredient", "Amount", "Baker's %", header = true)
+                DoughTableRow(stringResource(R.string.dough_col_ingredient), stringResource(R.string.dough_col_amount), stringResource(R.string.dough_col_bakers), header = true)
                 HorizontalDivider()
                 DoughFormula.rows(input).forEach { row ->
                     DoughTableRow(
@@ -254,7 +255,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                         onClick = { shareText(context, DoughFormula.text(input, doughUnit)) },
                         modifier = Modifier.weight(1f),
                         colors = dclOutlinedButtonColors()
-                    ) { Text("Share") }
+                    ) { Text(stringResource(R.string.common_share)) }
                     OutlinedButton(
                         onClick = {
                             TextPrintDocument.print(
@@ -265,7 +266,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                         },
                         modifier = Modifier.weight(1f),
                         colors = dclOutlinedButtonColors()
-                    ) { Text("Print") }
+                    ) { Text(stringResource(R.string.common_print)) }
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
@@ -279,7 +280,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                     },
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Save as recipe") }
+                ) { Text(stringResource(R.string.dough_save_recipe)) }
             }
         }
     }

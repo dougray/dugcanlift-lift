@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,6 +12,7 @@ import org.junit.Test
  * is pounds only, so the iPhone's kilogram rack is built by hand where a case needs one, and its
  * "kept per unit" case is one rack kept and read back.
  */
+@RunWith(RobolectricTestRunner::class)
 class PlateMathTest {
 
     /* ---------- which bar ---------- */

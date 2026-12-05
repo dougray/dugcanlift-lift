@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.macrocalc.data.BackupStore
 import com.dugcanlift.macrocalc.data.todayKey
+import androidx.compose.ui.res.stringResource
 
 /**
  * Save the log to a file, and read one back.
@@ -48,7 +49,7 @@ fun BackupCard(onRestored: () -> Unit = {}) {
             } ?: error("could not open that location")
         }
         feedback.show(
-            if (result.isSuccess) "Backup saved." else "Could not save the backup.",
+            L10n.s(if (result.isSuccess) R.string.backup_saved else R.string.backup_save_failed),
             long = result.isFailure
         )
     }
@@ -62,16 +63,15 @@ fun BackupCard(onRestored: () -> Unit = {}) {
         }.getOrNull()
 
         if (text == null) {
-            feedback.show("Could not read that file.", long = true)
+            feedback.show(L10n.s(R.string.backup_read_failed), long = true)
             return@rememberLauncherForActivityResult
         }
 
         val outcome = BackupStore.restore(context, text)
         val message = when {
-            !outcome.ok -> outcome.problem ?: "That file isn't a LIFT backup."
-            outcome.added == 0 -> "Restored. This phone already had everything in that file."
-            outcome.added == 1 -> "Restored. Added 1 entry this phone didn't have."
-            else -> "Restored. Added ${outcome.added} entries this phone didn't have."
+            !outcome.ok -> outcome.problem ?: L10n.s(R.string.backup_not_lift)
+            outcome.added == 0 -> L10n.s(R.string.backup_restored_nothing)
+            else -> L10n.p(R.plurals.backup_restored_added, outcome.added, outcome.added)
         }
         feedback.show(message, long = true)
         // The goal and coach details are held in screen state read once at
@@ -80,15 +80,13 @@ fun BackupCard(onRestored: () -> Unit = {}) {
         if (outcome.ok) onRestored()
     }
 
-    Text("Your data", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.backup_your_data), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
 
     Card(Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Everything you log stays on this phone. There is no account to " +
-                    "log back into, so a reinstall or a new phone takes it all " +
-                    "with it. A backup file is the only copy that survives.",
+                stringResource(R.string.backup_intro),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(12.dp))
@@ -97,7 +95,7 @@ fun BackupCard(onRestored: () -> Unit = {}) {
                 onClick = { saveLauncher.launch("lift-${todayKey()}.json") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = dclOutlinedButtonColors()
-            ) { Text("Save a backup file") }
+            ) { Text(stringResource(R.string.backup_save_file)) }
 
             Spacer(Modifier.height(8.dp))
 
@@ -105,7 +103,7 @@ fun BackupCard(onRestored: () -> Unit = {}) {
                 onClick = { loadLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = dclOutlinedButtonColors()
-            ) { Text("Restore from a backup file") }
+            ) { Text(stringResource(R.string.backup_restore_file)) }
 
             // Training history in from another app, and out as a spreadsheet, beside the backup
             // buttons as LIFT iPhone has them in Your data.
@@ -113,8 +111,7 @@ fun BackupCard(onRestored: () -> Unit = {}) {
 
             Spacer(Modifier.height(12.dp))
             Text(
-                "Restoring only adds what is missing, so an older file can never " +
-                    "wipe out training you have logged since.",
+                stringResource(R.string.backup_restore_note),
                 style = MaterialTheme.typography.bodySmall
             )
         }

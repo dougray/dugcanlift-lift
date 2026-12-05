@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.CopyName
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The routine editor and the plan editor (Arrange), as rules with no view in them. LIFT superproject
@@ -22,18 +24,18 @@ import java.util.Locale
  *   moves nothing into or out of it. It can still be copied.
  */
 object RoutineEditing {
-    const val FROM_YOUR_COACH = "From your coach"
-    const val ARRANGE = "Arrange"
-    const val COPY_IN = "Copy a routine in"
-    const val EDIT = "Edit"
-    const val DONE = "Done"
+    val FROM_YOUR_COACH: String get() = L10n.s(R.string.planlog_sent_by)
+    val ARRANGE: String get() = L10n.s(R.string.routines_arrange)
+    val COPY_IN: String get() = L10n.s(R.string.routines_copy_in)
+    val EDIT: String get() = L10n.s(R.string.common_edit)
+    val DONE: String get() = L10n.s(R.string.common_done)
 
     /** A routine any booking names: the coach's numbers, so not edited or rearranged here. */
     fun isCoachBooked(routine: Routine, bookings: List<ScheduledSession>): Boolean =
         bookings.any { it.routineId == routine.id }
 
     /** "Move to Pull". */
-    fun moveToLabel(routine: Routine): String = "Move to ${routine.name}"
+    fun moveToLabel(routine: Routine): String = L10n.s(R.string.routines_move_to, routine.name)
 
     /** The exercises regrouped as stored: renumbered, a group of one removed. */
     private fun Routine.regroupedExercises(list: List<RoutineExercise>): Routine =

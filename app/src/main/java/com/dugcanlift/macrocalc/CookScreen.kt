@@ -116,6 +116,9 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * COOK — recipes, the week's plan, and the shopping list that falls out of it.
@@ -130,12 +133,14 @@ import java.util.Locale
  * Mirrors `CookView` in the iOS build.
  */
 
-private enum class CookSection(val label: String) {
-    RECIPES("Recipes"),
-    PLAN("Plan"),
-    SHOPPING("Shopping"),
+private enum class CookSection(@StringRes private val labelRes: Int) {
+    RECIPES(R.string.cook_recipes),
+    PLAN(R.string.cook_plan),
+    SHOPPING(R.string.cook_shopping),
     // Last, after the sections every build already had: Coach puts it after Road.
-    DOUGH("Dough")
+    DOUGH(R.string.cook_dough);
+
+    val label: String get() = L10n.s(labelRes)
 }
 
 @Composable
@@ -259,15 +264,14 @@ private fun RecipesSection(
             modifier = if (columns == 1) Modifier.fillMaxWidth()
             else Modifier.widthIn(max = AdaptiveLayout.MAX_WIDE_BUTTON_DP.dp).fillMaxWidth()
         ) {
-            Text("New recipe")
+            Text(stringResource(R.string.cook_new_recipe))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         if (recipes.isEmpty()) {
             Text(
-                text = "No recipes yet. Add one you already cook — the plan and " +
-                    "the shopping list build themselves from here.",
+                text = stringResource(R.string.cook_no_recipes),
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
@@ -275,11 +279,11 @@ private fun RecipesSection(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Search your recipes") },
+                placeholder = { Text(stringResource(R.string.cook_search_recipes)) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Search your recipes" },
+                    .semantics { contentDescription = L10n.s(R.string.cook_search_recipes) },
                 colors = dclTextFieldColors()
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -345,7 +349,7 @@ private fun RecipesSection(
         if (isDebuggable(LocalContext.current)) {
             Spacer(modifier = Modifier.height(24.dp))
             TextButton(onClick = { scope.launch { CookSampleData.load(repo) } }, colors = dclTextButtonColors()) {
-                Text("Load sample recipes", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.cook_load_samples), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -461,13 +465,16 @@ private fun RecipeCard(
                 // estimate -- LIFT iPhone's card.
                 text = buildAnnotatedString {
                     if (nutrition == null) {
-                        append("Macros not set")
+                        append(L10n.s(R.string.cook_macros_not_set))
                     } else {
                         append(
-                            "${nutrition.calories.cookDisplay()} kcal  " +
-                                "P ${nutrition.proteinG.cookDisplay()}  " +
-                                "C ${nutrition.carbsG.cookDisplay()}  " +
-                                "F ${nutrition.fatG.cookDisplay()}"
+                            L10n.s(
+                                R.string.cook_macro_line,
+                                nutrition.calories.cookDisplay(),
+                                nutrition.proteinG.cookDisplay(),
+                                nutrition.carbsG.cookDisplay(),
+                                nutrition.fatG.cookDisplay()
+                            )
                         )
                         estimatedMark(nutrition)?.let { mark ->
                             append("  ")
@@ -478,13 +485,12 @@ private fun RecipeCard(
                 style = MaterialTheme.typography.bodySmall
             )
             NutrientDetailsText.line(nutrition?.details)?.let { line ->
-                Text(text = "$line per serving", style = MaterialTheme.typography.bodySmall)
+                Text(text = stringResource(R.string.cook_line_per_serving, line), style = MaterialTheme.typography.bodySmall)
             }
 
             if (recipe.ingredients.isNotEmpty()) {
                 Text(
-                    text = "${recipe.ingredients.size} ingredient" +
-                        if (recipe.ingredients.size == 1) "" else "s",
+                    text = pluralStringResource(R.plurals.count_ingredients_cook, recipe.ingredients.size, recipe.ingredients.size),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -506,7 +512,7 @@ private fun RecipeCard(
                 TextButton(
                     onClick = onCook,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "Cook ${recipe.name}" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_cook_named, recipe.name) }
                 ) { Text(COOK_BUTTON) }
                 // A copy to make a variation of: saved at once, and its editor opens.
                 TextButton(
@@ -517,13 +523,13 @@ private fun RecipeCard(
                 TextButton(
                     onClick = onShare,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "Share ${recipe.name}" }
-                ) { Text("Share") }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_share_named, recipe.name) }
+                ) { Text(stringResource(R.string.common_share)) }
                 TextButton(
                     onClick = onPrint,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "Print ${recipe.name}" }
-                ) { Text("Print") }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_print_named, recipe.name) }
+                ) { Text(stringResource(R.string.common_print)) }
             }
             // Its ingredients onto the shopping list at a servings count, as lines that stay until
             // removed. Only for a recipe with something to add.
@@ -532,9 +538,9 @@ private fun RecipeCard(
                     onClick = onAddToList,
                     colors = dclTextButtonColors(),
                     modifier = Modifier.semantics {
-                        contentDescription = "Add ingredients of ${recipe.name} to the list"
+                        contentDescription = L10n.s(R.string.cook_add_ingredients_of, recipe.name)
                     }
-                ) { Text("Add ingredients to the list") }
+                ) { Text(stringResource(R.string.cook_add_ingredients)) }
             }
         }
     }
@@ -617,7 +623,7 @@ internal fun RecipeEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "New recipe" else "Edit recipe") },
+        title = { Text(stringResource(if (existing == null) R.string.cook_new_recipe else R.string.cook_edit_recipe)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (draft != null) {
@@ -636,7 +642,7 @@ internal fun RecipeEditorDialog(
                 // still refuses to weigh a volume.
                 if (existing == null && draft == null) {
                     if (!pasting) {
-                        TextButton(onClick = { pasting = true }, colors = dclTextButtonColors()) { Text("Paste a recipe") }
+                        TextButton(onClick = { pasting = true }, colors = dclTextButtonColors()) { Text(stringResource(R.string.cook_paste_recipe)) }
                         // Pictures already on the phone: the system's photo picker, which needs no
                         // permission. There is no camera button.
                         TextButton(
@@ -649,7 +655,7 @@ internal fun RecipeEditorDialog(
                         // The one way in that needs no typing: 600+ recipes ship
                         // in the app as an asset, so it needs no connection either.
                         onBrowseCatalogue?.let { browse ->
-                            TextButton(onClick = browse, colors = dclTextButtonColors()) { Text("Browse the catalog") }
+                            TextButton(onClick = browse, colors = dclTextButtonColors()) { Text(stringResource(R.string.cook_browse_catalog)) }
                         }
                         // The third way in: a bookmark that hands over the recipe on a page the
                         // browser already has open. See RecipeLink.
@@ -660,7 +666,7 @@ internal fun RecipeEditorDialog(
                         OutlinedTextField(
                             value = pasteText,
                             onValueChange = { pasteText = it },
-                            label = { Text("Paste the recipe's text") },
+                            label = { Text(stringResource(R.string.cook_paste_label)) },
                             placeholder = { Text("Ingredients:\n- 2 eggs\n\nMethod:\n1. Whisk") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = dclTextFieldColors()
@@ -681,8 +687,7 @@ internal fun RecipeEditorDialog(
                                 onClick = {
                                     val parsed = CaptionRecipe.parse(pasteText)
                                     if (parsed.isEmpty) {
-                                        splitAdvice = "Nothing in that reads as a recipe. " +
-                                            "Paste the ingredients and steps as text."
+                                        splitAdvice = L10n.s(R.string.cook_paste_nothing)
                                     } else {
                                         name = parsed.name.orEmpty()
                                         ingredientText = parsed.ingredientLines.joinToString("\n")
@@ -693,15 +698,13 @@ internal fun RecipeEditorDialog(
                                         parsed.servings?.let { servings = it.trimZeros() }
                                         splitAdvice = when (parsed.split) {
                                             Split.LABELLED ->
-                                                "Split on the headings in the text \u2014 check it read them right."
+                                                L10n.s(R.string.cook_split_labelled)
                                             Split.INFERRED ->
-                                                "The text labeled one section and this worked out the rest, " +
-                                                    "so check the division."
+                                                L10n.s(R.string.cook_split_inferred)
                                             Split.UNSORTED ->
-                                                "The text had no headings, so everything landed in Ingredients " +
-                                                    "\u2014 cut any method steps out and paste them into Method."
+                                                L10n.s(R.string.cook_split_unsorted)
                                         } + if (parsed.servings == null) {
-                                            " It didn't say how many this serves; set it below."
+                                            L10n.s(R.string.cook_split_no_servings)
                                         } else ""
                                         pasting = false
                                         pasteText = ""
@@ -709,11 +712,11 @@ internal fun RecipeEditorDialog(
                                     }
                                 },
                                 colors = dclTextButtonColors()
-                            ) { Text("Read it") }
+                            ) { Text(stringResource(R.string.cook_read_it)) }
                             TextButton(
                                 onClick = { pasting = false; pasteText = ""; photo = PhotoImport() },
                                 colors = dclTextButtonColors()
-                            ) { Text("Cancel") }
+                            ) { Text(stringResource(R.string.common_cancel)) }
                         }
                     }
                     splitAdvice?.let {
@@ -725,14 +728,14 @@ internal fun RecipeEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.gyms_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = servings, onValueChange = { servings = it }, label = "Servings")
+                NumberField(value = servings, onValueChange = { servings = it }, label = stringResource(R.string.field_servings))
 
                 Spacer(modifier = Modifier.height(8.dp))
                 ChipRow(
@@ -750,12 +753,10 @@ internal fun RecipeEditorDialog(
                 NumberField(
                     value = totalWeight.text,
                     onValueChange = { totalWeight = totalWeight.typed(it) },
-                    label = "Total weight (${totalWeight.unit.abbreviation})"
+                    label = stringResource(R.string.cook_total_weight, totalWeight.unit.abbreviation)
                 )
                 Text(
-                    text = "Weight of the whole finished dish. Leave blank if " +
-                        "unknown — gram-based logging needs this plus macros " +
-                        "per serving.",
+                    text = stringResource(R.string.cook_total_weight_note),
                     style = MaterialTheme.typography.bodySmall
                 )
 
@@ -763,7 +764,7 @@ internal fun RecipeEditorDialog(
                 OutlinedTextField(
                     value = ingredientText,
                     onValueChange = { ingredientText = it },
-                    label = { Text("Ingredients, one per line") },
+                    label = { Text(stringResource(R.string.cook_ingredients_field)) },
                     placeholder = { Text("2 tbsp olive oil") },
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
@@ -773,7 +774,7 @@ internal fun RecipeEditorDialog(
                 OutlinedTextField(
                     value = stepText,
                     onValueChange = { stepText = it },
-                    label = { Text("Method, one step per line") },
+                    label = { Text(stringResource(R.string.cook_method_field)) },
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
                 )
@@ -788,35 +789,33 @@ internal fun RecipeEditorDialog(
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Macros per serving", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.cook_macros_per_serving), style = MaterialTheme.typography.labelLarge)
                 Text(
-                    text = "Leave blank if you don't know them. Blank stays " +
-                        "unknown — it will not log as zero.",
+                    text = stringResource(R.string.cook_macros_blank_note),
                     style = MaterialTheme.typography.bodySmall
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = calories, onValueChange = { calories = it }, label = "Calories (kcal)")
+                NumberField(value = calories, onValueChange = { calories = it }, label = stringResource(R.string.field_calories_kcal))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = protein, onValueChange = { protein = it }, label = "Protein (g)")
+                NumberField(value = protein, onValueChange = { protein = it }, label = stringResource(R.string.field_protein_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = carbs, onValueChange = { carbs = it }, label = "Carbs (g)")
+                NumberField(value = carbs, onValueChange = { carbs = it }, label = stringResource(R.string.field_carbs_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = fat, onValueChange = { fat = it }, label = "Fat (g)")
+                NumberField(value = fat, onValueChange = { fat = it }, label = stringResource(R.string.field_fat_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = fiber, onValueChange = { fiber = it }, label = "Fiber (g)")
+                NumberField(value = fiber, onValueChange = { fiber = it }, label = stringResource(R.string.field_fiber_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = saturatedFat, onValueChange = { saturatedFat = it }, label = "Saturated fat (g)")
+                NumberField(value = saturatedFat, onValueChange = { saturatedFat = it }, label = stringResource(R.string.field_saturated_fat_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = sugar, onValueChange = { sugar = it }, label = "Sugar (g)")
+                NumberField(value = sugar, onValueChange = { sugar = it }, label = stringResource(R.string.field_sugar_g))
                 Spacer(modifier = Modifier.height(8.dp))
-                NumberField(value = sodium, onValueChange = { sodium = it }, label = "Sodium (mg)")
+                NumberField(value = sodium, onValueChange = { sodium = it }, label = stringResource(R.string.field_sodium_mg))
                 val macrosBlank = listOf(calories, protein, carbs, fat, fiber).all { it.isBlank() }
                 val detailsTyped = listOf(saturatedFat, sugar, sodium).any { it.isNotBlank() }
                 if (macrosBlank && detailsTyped) {
                     Text(
-                        text = "Saturated fat, sugar and sodium are saved with the macros " +
-                            "above \u2014 add at least one macro to keep them.",
+                        text = stringResource(R.string.cook_extra_nutrients_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -832,7 +831,7 @@ internal fun RecipeEditorDialog(
                         modifier = Modifier.fillMaxWidth(),
                         colors = dclOutlinedButtonColors()
                     ) {
-                        Text("Delete recipe")
+                        Text(stringResource(R.string.cook_delete_recipe))
                     }
                 }
             }
@@ -861,9 +860,9 @@ internal fun RecipeEditorDialog(
                     onDismiss()
                 },
                 colors = dclTextButtonColors()
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.common_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 
     if (showingBookmarklet) {
@@ -877,14 +876,13 @@ internal fun RecipeEditorDialog(
  */
 internal fun recipeDraftNote(draft: RecipeDraft): String {
     val site = draft.sourceHost ?: draft.recipe.sourceUrl.orEmpty()
-    val note = "From $site. Check it, then Save."
+    val note = L10n.s(R.string.cook_draft_note, site)
     return if (draft.servingsStated) note
-    else "$note The page did not say how many this serves; set it before saving."
+    else L10n.s(R.string.cook_draft_no_yield, note)
 }
 
 /** Under the paste box: the shared sentence that points a website at the bookmarklet instead. */
-internal const val PASTE_WEBSITE_NOTE =
-    "A recipe website's address will not work here. Use Send recipes from your browser for a website instead."
+internal val PASTE_WEBSITE_NOTE: String get() = L10n.s(R.string.cook_paste_website_note)
 
 internal fun buildRecipe(
     existing: Recipe?,
@@ -960,7 +958,7 @@ private fun TagsField(
                     selected = false,
                     onClick = { onTags(tags.filterNot { it == tag }) },
                     label = { Text("$tag  \u00D7") },
-                    modifier = Modifier.semantics { contentDescription = "Remove tag $tag" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_remove_tag, tag) }
                 )
             }
         }
@@ -991,9 +989,9 @@ private fun TagsField(
 }
 
 /* Tag words, approved 2026-11-30. */
-internal const val TAGS_LABEL = "Tags"
-internal const val ADD_TAG = "Add tag"
-internal const val TAG_ALL = "All"
+internal val TAGS_LABEL: String get() = L10n.s(R.string.cook_tags)
+internal val ADD_TAG: String get() = L10n.s(R.string.cook_add_tag)
+internal val TAG_ALL: String get() = L10n.s(R.string.cook_tag_all)
 private const val MAX_TAG_SUGGESTIONS = 8
 
 /** The editor's tags across the activity being recreated. */
@@ -1033,7 +1031,7 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: Macro
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (recipes.isEmpty()) {
             Text(
-                text = "Add a recipe first — the plan is built from them.",
+                text = stringResource(R.string.cook_add_recipe_first),
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -1075,7 +1073,7 @@ private fun PlanSection(repo: RecipeRepository, contentWidth: Float, goal: Macro
                 },
                 onRemove = { planned ->
                     scope.launch { repo.unplan(planned.id) }
-                    feedback.showUndo("Removed ${planned.recipeName}") { repo.restorePlanned(planned) }
+                    feedback.showUndo(L10n.s(R.string.common_removed_named, planned.recipeName)) { repo.restorePlanned(planned) }
                 },
                 onMove = { planned -> movingId = planned.id },
                 onDrop = { id, meal -> plan.firstOrNull { it.id == id }?.let { move(it, day, meal) } }
@@ -1171,7 +1169,7 @@ private fun PlanDayCard(
                             onClick = { onAdd(meal) },
                             enabled = canAdd,
                             colors = dclTextButtonColors()
-                        ) { Text("Add") }
+                        ) { Text(stringResource(R.string.common_add)) }
                     } else {
                         Column(modifier = slotModifier) {
                             forSlot.forEach { planned ->
@@ -1233,7 +1231,7 @@ private fun PlannedRow(
 
         previewCalories?.let { calories ->
             Text(
-                text = "${calories.trimZeros()} kcal",
+                text = stringResource(R.string.kcal_value, calories.trimZeros()),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -1241,9 +1239,9 @@ private fun PlannedRow(
         val actions: @Composable () -> Unit = {
             when {
                 planned.isLogged ->
-                    Text("Logged", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.cook_logged), style = MaterialTheme.typography.bodySmall)
                 planned.snapshotNutrition != null ->
-                    TextButton(onClick = onLog, colors = dclTextButtonColors()) { Text("Log it", maxLines = 1) }
+                    TextButton(onClick = onLog, colors = dclTextButtonColors()) { Text(stringResource(R.string.rf_log_it), maxLines = 1) }
             }
             if (canMove) {
                 TextButton(
@@ -1252,7 +1250,7 @@ private fun PlannedRow(
                     modifier = Modifier.semantics { contentDescription = PlanMove.title(planned.recipeName) }
                 ) { Text(PlanMove.LABEL, maxLines = 1) }
             }
-            TextButton(onClick = onRemove, colors = dclTextButtonColors()) { Text("Remove", maxLines = 1) }
+            TextButton(onClick = onRemove, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_remove), maxLines = 1) }
         }
         if (narrow) {
             // One above the other: side by side they need more than a week's column has.
@@ -1280,10 +1278,10 @@ internal fun RecipePickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pick a recipe") },
+        title = { Text(stringResource(R.string.cook_pick_recipe)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                NumberField(value = servings, onValueChange = { servings = it }, label = "Servings")
+                NumberField(value = servings, onValueChange = { servings = it }, label = stringResource(R.string.field_servings))
                 Spacer(modifier = Modifier.height(12.dp))
 
                 recipes.sortedBy { it.name.lowercase() }.forEach { recipe ->
@@ -1306,7 +1304,7 @@ internal fun RecipePickerDialog(
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Text(recipe.name, modifier = Modifier.weight(1f))
                             recipe.nutritionPerServing?.let {
-                                Text("${(it.calories * multiplier).cookDisplay()} kcal")
+                                Text(stringResource(R.string.kcal_value, (it.calories * multiplier).cookDisplay()))
                             }
                         }
                     }
@@ -1314,7 +1312,7 @@ internal fun RecipePickerDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 
     amountRecipe?.let { recipe ->
@@ -1356,7 +1354,7 @@ private fun RecipeAmountEntryDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "How much are you planning?",
+                    text = stringResource(R.string.cook_how_much_planning),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1366,16 +1364,13 @@ private fun RecipeAmountEntryDialog(
                 NumberField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = "Amount (${unit.abbreviation})"
+                    label = stringResource(R.string.food_amount_unit, unit.abbreviation)
                 )
 
                 nutrition?.let {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "${it.calories.trimZeros()} kcal  " +
-                            "P ${it.proteinG.trimZeros()}  " +
-                            "C ${it.carbsG.trimZeros()}  " +
-                            "F ${it.fatG.trimZeros()}",
+                        text = stringResource(R.string.cook_macro_line, it.calories.trimZeros(), it.proteinG.trimZeros(), it.carbsG.trimZeros(), it.fatG.trimZeros()),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -1386,9 +1381,9 @@ private fun RecipeAmountEntryDialog(
                 onClick = { grams?.let { onConfirm(it) } },
                 enabled = valid,
                 colors = dclTextButtonColors()
-            ) { Text("Confirm") }
+            ) { Text(stringResource(R.string.cook_confirm)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
@@ -1440,30 +1435,30 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
                 OutlinedTextField(
                     value = newItem,
                     onValueChange = { newItem = it },
-                    placeholder = { Text("Add an item") },
+                    placeholder = { Text(stringResource(R.string.cook_add_item)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { addTyped() }),
                     modifier = Modifier
                         .weight(1f)
-                        .semantics { contentDescription = "Add an item" },
+                        .semantics { contentDescription = L10n.s(R.string.cook_add_item) },
                     colors = dclTextFieldColors()
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { addTyped() }, enabled = newItem.isNotBlank()) { Text("Add") }
+                Button(onClick = { addTyped() }, enabled = newItem.isNotBlank()) { Text(stringResource(R.string.common_add)) }
                 Spacer(modifier = Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = {
                         scanLauncher.launch(
                             ScanOptions()
                                 .setDesiredBarcodeFormats(ScanOptions.PRODUCT_CODE_TYPES)
-                                .setPrompt("Point the camera at a barcode")
+                                .setPrompt(L10n.s(R.string.food_point_camera))
                                 .setBeepEnabled(false)
                                 .setOrientationLocked(true)
                         )
                     },
                     colors = dclOutlinedButtonColors()
-                ) { Text("Scan") }
+                ) { Text(stringResource(R.string.food_scan)) }
             }
         }
 
@@ -1471,7 +1466,7 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
 
         if (rows.isEmpty()) {
             Text(
-                text = "Nothing planned for the next week, so there is nothing to buy yet.",
+                text = stringResource(R.string.cook_nothing_planned),
                 style = MaterialTheme.typography.bodyMedium
             )
             return@Column
@@ -1493,15 +1488,15 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
             TextButton(
                 onClick = { shareText(context, ShoppingRows.text(rows, checked, groupByAisle)) },
                 colors = dclTextButtonColors(),
-                modifier = Modifier.semantics { contentDescription = "Share the shopping list" }
-            ) { Text("Share") }
+                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_share_list) }
+            ) { Text(stringResource(R.string.common_share)) }
             TextButton(
                 onClick = {
-                    TextPrintDocument.print(context, "Shopping list", ShoppingRows.text(rows, checked, groupByAisle))
+                    TextPrintDocument.print(context, L10n.s(R.string.cook_shopping_list), ShoppingRows.text(rows, checked, groupByAisle))
                 },
                 colors = dclTextButtonColors(),
-                modifier = Modifier.semantics { contentDescription = "Print the shopping list" }
-            ) { Text("Print") }
+                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_print_list) }
+            ) { Text(stringResource(R.string.common_print)) }
         }
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -1562,7 +1557,7 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
         if (checked.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(onClick = { scope.launch { repo.clearTicks() } }, colors = dclTextButtonColors()) {
-                Text("Clear ticks")
+                Text(stringResource(R.string.cook_clear_ticks))
             }
             Text(
                 text = ShoppingRows.CLEAR_TICKS_FOOTNOTE,
@@ -1579,12 +1574,12 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
     editing?.let { row ->
         AlertDialog(
             onDismissRequest = { noteFor = null },
-            title = { Text("Note") },
+            title = { Text(stringResource(R.string.cook_note)) },
             text = {
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    placeholder = { Text("Add a note") },
+                    placeholder = { Text(stringResource(R.string.cook_add_note)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
@@ -1603,10 +1598,10 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
                         }
                     },
                     colors = dclTextButtonColors()
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.common_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { noteFor = null }, colors = dclTextButtonColors()) { Text("Cancel") }
+                TextButton(onClick = { noteFor = null }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -1668,14 +1663,14 @@ private fun ShoppingRowCard(
                         TextButton(
                             onClick = onNote,
                             colors = dclTextButtonColors(),
-                            modifier = Modifier.semantics { contentDescription = "Note for ${row.name}" }
-                        ) { Text("Note") }
+                            modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_note_for, row.name) }
+                        ) { Text(stringResource(R.string.cook_note)) }
                         if (onRemove != null) {
                             TextButton(
                                 onClick = onRemove,
                                 colors = dclTextButtonColors(),
-                                modifier = Modifier.semantics { contentDescription = "Remove ${row.name}" }
-                            ) { Text("Remove") }
+                                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.common_remove_named, row.name) }
+                            ) { Text(stringResource(R.string.common_remove)) }
                         }
                     }
                 }
@@ -1705,7 +1700,7 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
     var servings by rememberSaveable(recipe.id) { mutableDoubleStateOf(maxOf(recipe.safeServings, AddIngredients.STEP)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add ingredients to the list") },
+        title = { Text(stringResource(R.string.cook_add_ingredients)) },
         text = {
             Column {
                 Text(recipe.name, style = MaterialTheme.typography.bodyMedium)
@@ -1715,7 +1710,7 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
                         onClick = { servings = AddIngredients.down(servings) },
                         enabled = servings > AddIngredients.STEP,
                         colors = dclOutlinedButtonColors(),
-                        modifier = Modifier.semantics { contentDescription = "Fewer servings" }
+                        modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_fewer_servings) }
                     ) { Text("−") }
                     Text(
                         text = servingsLabel(servings),
@@ -1725,15 +1720,15 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
                     OutlinedButton(
                         onClick = { servings = AddIngredients.up(servings) },
                         colors = dclOutlinedButtonColors(),
-                        modifier = Modifier.semantics { contentDescription = "More servings" }
+                        modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_more_servings) }
                     ) { Text("+") }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(servings) }, colors = dclTextButtonColors()) { Text("Add") }
+            TextButton(onClick = { onAdd(servings) }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
@@ -1743,10 +1738,10 @@ private fun AddIngredientsDialog(recipe: Recipe, onAdd: (Double) -> Unit, onDism
 internal fun weekDays(): List<String> = ShoppingWatchSync.upcomingDays()
 
 internal fun dayLabel(key: String): String {
-    if (key == todayKey()) return "Today"
+    if (key == todayKey()) return L10n.s(R.string.common_today)
     val date = DAY_KEY_FORMAT.parse(key) ?: return key
     val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-    if (key == DAY_KEY_FORMAT.format(tomorrow.time)) return "Tomorrow"
+    if (key == DAY_KEY_FORMAT.format(tomorrow.time)) return L10n.s(R.string.cook_tomorrow)
     return WEEKDAY_FORMAT.format(date)
 }
 
@@ -1754,13 +1749,13 @@ private fun isDebuggable(context: android.content.Context): Boolean =
     (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
 internal fun servingsLabel(value: Double): String =
-    if (value == 1.0) "1 serving" else "${value.cookDisplay()} servings"
+    if (value == 1.0) L10n.s(R.string.cook_one_serving) else L10n.s(R.string.cook_servings, value.cookDisplay())
 
 private val DAY_KEY_FORMAT: SimpleDateFormat
     get() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
 private val WEEKDAY_FORMAT: SimpleDateFormat
-    get() = SimpleDateFormat("EEEE", Locale.US)
+    get() = L10n.dateFormat("EEEE", "EEEE")
 
 /** The editor's weight field across the activity being recreated: grams, the text, the unit. */
 private val RecipeWeightFieldSaver: Saver<RecipeWeightField, Any> = listSaver(

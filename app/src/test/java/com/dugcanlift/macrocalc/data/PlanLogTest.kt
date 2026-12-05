@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.RecipeNutrition
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,6 +20,7 @@ import java.util.Locale
  * itself proves nothing. The line-discipline tests at the foot are web's own list plus the words
  * this screen could reach for and Coach's could not.
  */
+@RunWith(RobolectricTestRunner::class)
 class PlanLogTest {
 
     /* The week everything below sits in: Mon 12 Oct 2026 to Sun 18 Oct 2026. "today" is Thu 15 Oct

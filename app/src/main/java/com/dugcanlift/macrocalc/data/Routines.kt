@@ -10,6 +10,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * A saved routine — a template, not a record. "Push A: bench 3x8, overhead
@@ -73,17 +75,17 @@ data class RoutineExercise(
     val summary: String
         get() {
             prescribed?.let { sets ->
-                return sets.joinToString(", ") { it.summary } + if (eachSide) ", each side" else ""
+                return sets.joinToString(", ") { it.summary } + if (eachSide) L10n.s(R.string.routine_each_side_suffix) else ""
             }
             val parts = mutableListOf<String>()
-            parts += "$targetSets sets"
+            parts += L10n.p(R.plurals.count_sets_always, targetSets, targetSets)
             targetReps?.let { parts += "x $it" }
-            targetWeightLb?.let { parts += "@ ${it.toInt()} lb" }
+            targetWeightLb?.let { parts += L10n.s(R.string.routine_weight_at, it.toInt()) }
             targetRpe?.let { parts += EffortDisplay.labeled(it) }
             targetDurationSec?.let { parts += "${it}s" }
             targetDistanceMeters?.let { parts += "${it.toInt()}m" }
             // "4 sets x 8 @ 185 lb · set 3 drop, set 4 rest-pause": the kinded sets, by number.
-            val kinded = (1 until targetSets).mapNotNull { i -> setKind(i)?.let { "set ${i + 1} ${it.label}" } }
+            val kinded = (1 until targetSets).mapNotNull { i -> setKind(i)?.let { L10n.s(R.string.routine_set_kind, i + 1, it.label) } }
             return parts.joinToString(" ") + if (kinded.isEmpty()) "" else " · " + kinded.joinToString(", ")
         }
 

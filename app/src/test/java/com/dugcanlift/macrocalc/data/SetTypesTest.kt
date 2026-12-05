@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.PlanDecodeResult
 import com.dugcanlift.kit.PlanLinkCodec
 import com.dugcanlift.kit.ShareSide
@@ -17,6 +19,7 @@ import java.util.Base64
  * PLAN-FORMAT "Set types" is the spec. The fixture, the importer and the backup are
  * [PlanSetTypesTest].
  */
+@RunWith(RobolectricTestRunner::class)
 class SetTypesTest {
 
     /* ---------- flags bits 3-4 ---------- */

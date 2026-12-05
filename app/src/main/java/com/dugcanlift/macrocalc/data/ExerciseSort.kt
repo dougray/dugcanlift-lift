@@ -1,6 +1,9 @@
 package com.dugcanlift.macrocalc.data
 
 import java.util.Locale
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The Add Exercise picker's `Sort`: `Recent` (the default) · `Most done` · `A to Z`, stored per
@@ -14,12 +17,14 @@ import java.util.Locale
  */
 object ExerciseSort {
     const val STORAGE_KEY = "exercise_sort"
-    const val LABEL = "Sort"
+    val LABEL: String get() = L10n.s(R.string.sort_label)
 
-    enum class Order(val key: String, val label: String) {
-        RECENT("recent", "Recent"),
-        MOST_DONE("mostDone", "Most done"),
-        A_TO_Z("aToZ", "A to Z");
+    enum class Order(val key: String, @StringRes private val labelRes: Int) {
+        RECENT("recent", R.string.sort_recent),
+        MOST_DONE("mostDone", R.string.sort_most_done),
+        A_TO_Z("aToZ", R.string.sort_a_to_z);
+
+        val label: String get() = L10n.s(labelRes)
 
         companion object {
             fun fromKey(key: String?): Order = entries.firstOrNull { it.key == key } ?: RECENT

@@ -5,6 +5,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * What to lift next time, from what was lifted last time: double progression, the rule most
@@ -147,22 +149,19 @@ object ProgressionRule {
         val u = "lb"
         return when (next) {
             is Next.Up ->
-                "Next: ${weightText(next.to)} $u. Every set reached ${next.reps} at ${weightText(next.from)} " +
-                    "last time (${day(next.date, locale)})."
+                L10n.s(R.string.prog_up, weightText(next.to), u, "${next.reps}", weightText(next.from), day(next.date, locale))
             is Next.Same -> {
                 val done = next.reps.joinToString(", ")
-                "Next: ${weightText(next.weight)} $u again. $done at ${weightText(next.weight)} " +
-                    "last time (${day(next.date, locale)}), aiming for ${next.target}."
+                L10n.s(R.string.prog_same, weightText(next.weight), u, done, weightText(next.weight), day(next.date, locale), "${next.target}")
             }
             is Next.BackOff ->
-                "Next: ${weightText(next.to)} $u. Short of ${next.target} at ${weightText(next.from)} " +
-                    "two sessions running, so back off and build up again."
+                L10n.s(R.string.prog_back_off, weightText(next.to), u, "${next.target}", weightText(next.from))
             is Next.Lighter -> DeloadRule.line(next.to, next.from, next.sets, next.reps, u)
         }
     }
 
     /** "Use 190 lb". */
-    fun useLabel(next: Next): String = "Use ${weightText(next.weight)} lb"
+    fun useLabel(next: Next): String = L10n.s(R.string.prog_use, weightText(next.weight))
 
     /** "Mon, Oct 26": the iPhone's abbreviated weekday, day and month. A key that is not a date is printed as it is. */
     fun day(date: String, locale: Locale = Locale.getDefault()): String = try {
@@ -172,10 +171,7 @@ object ProgressionRule {
         date
     }
 
-    const val SETTINGS_TEXT =
-        "For an exercise from one of your own routines, LIFT suggests the next weight from your last session: " +
-            "up a step when every set reached its reps, the same again when one didn't, and a little lighter " +
-            "after two short sessions in a row."
+    val SETTINGS_TEXT: String get() = L10n.s(R.string.prog_settings)
 
     /* ---------- from the stores ---------- */
 

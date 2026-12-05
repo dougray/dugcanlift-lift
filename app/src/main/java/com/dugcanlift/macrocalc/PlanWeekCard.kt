@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.dugcanlift.macrocalc.data.PlanLog
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * What you were asked to do, and what you did — a coach's week beside the log that answers it.
@@ -105,7 +106,7 @@ fun PlanWeekCard(
                 // mark. `enabled` carries "disabled" on its own; what it cannot carry is which
                 // arrow this is.
                 TextButton(onClick = { previousWeek?.let(onStepWeek) }, enabled = previousWeek != null, colors = dclTextButtonColors()) {
-                    Text("‹", modifier = Modifier.saidAs("Previous booked week"))
+                    Text("‹", modifier = Modifier.saidAs(stringResource(R.string.planweek_previous)))
                 }
                 Text(
                     text = week.head,
@@ -114,7 +115,7 @@ fun PlanWeekCard(
                     modifier = Modifier.weight(1f).saidAs(week.spokenHead)
                 )
                 TextButton(onClick = { nextWeek?.let(onStepWeek) }, enabled = nextWeek != null, colors = dclTextButtonColors()) {
-                    Text("›", modifier = Modifier.saidAs("Next booked week"))
+                    Text("›", modifier = Modifier.saidAs(stringResource(R.string.planweek_next)))
                 }
             }
 
@@ -154,12 +155,12 @@ private fun PlanWeekDay(day: PlanLog.DayRow, open: Boolean, onOpen: () -> Unit) 
                 // `clickable` emits a node of its own around the row, and leaving the drawn text
                 // in place beneath it left a reader hearing the `·` line after the sentence.
                 .clickable(
-                    onClickLabel = if (day.openable) "Open this day on Train" else "Open this day"
+                    onClickLabel = stringResource(if (day.openable) R.string.planweek_open_on_train else R.string.planweek_open_day)
                 ) { onOpen() }
                 .semantics(mergeDescendants = true) {
                     contentDescription = day.spoken
                     if (day.hasDetail) {
-                        stateDescription = if (open) "Expanded" else "Collapsed"
+                        stateDescription = L10n.s(if (open) R.string.a11y_expanded else R.string.a11y_collapsed)
                     }
                 },
             horizontalArrangement = Arrangement.SpaceBetween
@@ -183,7 +184,7 @@ private fun PlanWeekDay(day: PlanLog.DayRow, open: Boolean, onOpen: () -> Unit) 
         day.exercises.forEach { PlanWeekExercise(it) }
         if (day.alsoLogged.isNotEmpty()) {
             Text(
-                text = "Also logged",
+                text = stringResource(R.string.planweek_also_logged),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)
@@ -201,7 +202,7 @@ private fun PlanWeekDay(day: PlanLog.DayRow, open: Boolean, onOpen: () -> Unit) 
         // however much this device knows. PlanLog says at length why.
         if (day.meals.isNotEmpty()) {
             Text(
-                text = "Meals",
+                text = stringResource(R.string.planweek_meals),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)

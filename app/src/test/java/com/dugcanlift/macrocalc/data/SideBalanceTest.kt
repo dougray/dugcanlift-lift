@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -20,6 +22,7 @@ import org.junit.Test
  * log is worse than any of them printing a slightly better number, so these
  * pin the web's answers rather than this file's own opinion.
  */
+@RunWith(RobolectricTestRunner::class)
 class SideBalanceTest {
 
     private fun set(weight: Double, reps: Int, side: SetSide?) =

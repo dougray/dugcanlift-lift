@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import kotlin.math.floor
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /** One occurrence of an exercise, reduced to a best estimated 1RM per side. Null is "that side wasn't trained". */
 data class SideSession(val date: String, val leftE1rm: Double?, val rightE1rm: Double?)
@@ -177,21 +179,23 @@ object SideBalance {
     fun lines(sessions: List<SideSession>): ImbalanceLines {
         val imbalance = imbalance(sessions) ?: return ImbalanceLines(
             headline = "\u2014",
-            detail = "Needs $MIN_SESSIONS sessions a side \u00b7 " +
-                "${recorded(sessions.map { it.leftE1rm }).size} left, " +
-                "${recorded(sessions.map { it.rightE1rm }).size} right so far"
+            detail = L10n.s(
+                R.string.imbalance_needs, MIN_SESSIONS,
+                recorded(sessions.map { it.leftE1rm }).size,
+                recorded(sessions.map { it.rightE1rm }).size
+            )
         )
         val trend = when (imbalance.trend) {
-            ImbalanceTrend.WIDENING -> " \u00b7 gap widening"
-            ImbalanceTrend.CLOSING -> " \u00b7 gap closing"
-            ImbalanceTrend.STEADY -> " \u00b7 gap steady"
+            ImbalanceTrend.WIDENING -> L10n.s(R.string.imbalance_widening)
+            ImbalanceTrend.CLOSING -> L10n.s(R.string.imbalance_closing)
+            ImbalanceTrend.STEADY -> L10n.s(R.string.imbalance_steady)
             ImbalanceTrend.UNKNOWN -> ""
         }
         return ImbalanceLines(
             headline = imbalance.stronger
-                ?.let { "${it.label} ahead by ${imbalance.percentText}%" }
-                ?: "Sides level",
-            detail = "Mean estimated 1RM of the last $MIN_SESSIONS sessions each$trend"
+                ?.let { L10n.s(R.string.imbalance_ahead, it.label, imbalance.percentText) }
+                ?: L10n.s(R.string.imbalance_level),
+            detail = L10n.s(R.string.imbalance_detail, MIN_SESSIONS, trend)
         )
     }
 

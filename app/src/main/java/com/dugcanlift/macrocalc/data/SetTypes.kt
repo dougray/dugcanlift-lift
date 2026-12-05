@@ -2,6 +2,9 @@ package com.dugcanlift.macrocalc.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * How a set follows the one before it. PLAN-FORMAT "Set types": flags bits 3-4, `1` drop, `2`
@@ -14,9 +17,11 @@ import org.json.JSONObject
  * [wire] is BACKUP-FORMAT's spelling. [label] is the word a set's text ends with, after its side:
  * "30 x 12 L drop" -- Coach web's words and order, so a coach and their client read one sentence.
  */
-enum class SetKind(val wire: String, val label: String, internal val bits: Int) {
-    DROP("drop", "drop", 1),
-    REST_PAUSE("restPause", "rest-pause", 2);
+enum class SetKind(val wire: String, @StringRes private val labelRes: Int, internal val bits: Int) {
+    DROP("drop", R.string.kind_drop, 1),
+    REST_PAUSE("restPause", R.string.kind_rest_pause, 2);
+
+    val label: String get() = L10n.s(labelRes)
 
     companion object {
         /**
@@ -240,7 +245,7 @@ object SetTypes {
             seen[g] = n
             val size = sizes.getValue(g)
             GroupLabel(
-                group = (if (size >= 3) "Circuit " else "Superset ") + letter,
+                group = L10n.s(if (size >= 3) R.string.group_circuit else R.string.group_superset, letter),
                 member = "$letter$n",
                 first = n == 1,
                 size = size

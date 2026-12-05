@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.Recipe
 import com.dugcanlift.macrocalc.data.RecipeDraft
 import org.junit.Assert.assertEquals
@@ -10,6 +12,7 @@ import org.junit.Test
  * word. Android has no Safari line and none of the web-only lines. Change them in every build or
  * in none.
  */
+@RunWith(RobolectricTestRunner::class)
 class BookmarkletCopyTest {
 
     @Test fun `the button and panel title`() {

@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,6 +12,7 @@ import org.junit.Test
  * The guess that decides where the toggle starts, and the one extra tap
  * logging a per-side set is allowed to cost.
  */
+@RunWith(RobolectricTestRunner::class)
 class PerSideLoggingTest {
 
     private fun exercise(vararg sides: SetSide?) = LoggedExercise(

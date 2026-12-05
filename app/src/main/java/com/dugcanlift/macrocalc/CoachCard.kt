@@ -41,6 +41,7 @@ import com.dugcanlift.macrocalc.data.HealthConnectManager
 import com.dugcanlift.macrocalc.data.OutdoorActivity
 import com.dugcanlift.macrocalc.data.SettingsStore
 import com.dugcanlift.macrocalc.data.WorkoutSession
+import androidx.compose.ui.res.stringResource
 
 /**
  * "Send to Coach" — one tap opens the email app with the whole thing written.
@@ -104,16 +105,16 @@ fun CoachCard(
         if (editing) return@LaunchedEffect
         val link = CoachShare.buildLink(store, settings, goal, sessions, entries, steps, outdoor, tape)
         val kb = link.length / 1024.0
-        sizeNote = String.format("About %.1f KB of email.", kb) +
+        sizeNote = L10n.s(R.string.coach_size_note, String.format("%.1f", kb)) +
             if (CoachShare.linkIsRisky(link))
-                " That is long enough that some mail apps will break it - send a shorter window."
+                L10n.s(R.string.coach_size_risky)
             else ""
     }
 
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Coach",
+                text = stringResource(R.string.coach_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = dclAccentText()
             )
@@ -121,8 +122,7 @@ fun CoachCard(
 
             if (editing) {
                 Text(
-                    text = "Working with a coach? Put their email in once and you can send " +
-                        "them your training and eating with one tap.",
+                    text = stringResource(R.string.coach_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -131,7 +131,7 @@ fun CoachCard(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Your name") },
+                    label = { Text(stringResource(R.string.coach_your_name)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth(),
@@ -144,14 +144,14 @@ fun CoachCard(
                         email = it
                         emailError = false
                     },
-                    label = { Text("Coach's email") },
+                    label = { Text(stringResource(R.string.coach_email)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     // Said beside the field, and kept until it is edited, rather than a
                     // two-second toast somewhere else on the screen.
                     isError = emailError,
                     supportingText = if (emailError) {
-                        { Text("That doesn't look like an email address. Check it has an @ and a dot.") }
+                        { Text(stringResource(R.string.coach_email_bad)) }
                     } else null,
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclTextFieldColors()
@@ -161,13 +161,13 @@ fun CoachCard(
                 // off until chosen, and named below in what the email includes.
                 if (healthConnectAvailable) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "Your daily steps", style = MaterialTheme.typography.bodyMedium)
+                    Text(text = stringResource(R.string.coach_daily_steps), style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !sendSteps,
                             onClick = { sendSteps = false; store.sendSteps = false },
-                            label = { Text("Don't send") }
+                            label = { Text(stringResource(R.string.coach_dont_send)) }
                         )
                         FilterChip(
                             selected = sendSteps,
@@ -178,15 +178,13 @@ fun CoachCard(
                                     stepsPermissionLauncher.launch(HealthConnectManager.permissionsToRequest)
                                 }
                             },
-                            label = { Text("Send") }
+                            label = { Text(stringResource(R.string.coach_send)) }
                         )
                     }
                     Text(
                         text = if (sendSteps && !hasStepsAccess)
-                            "LIFT isn't allowed to read steps from Health Connect, so none will go. " +
-                                "Tap Send again to allow it."
-                        else "Daily step totals from Health Connect for the weeks you send. " +
-                            "They are read only when you choose Send.",
+                            stringResource(R.string.coach_steps_not_allowed)
+                        else stringResource(R.string.coach_steps_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -215,25 +213,24 @@ fun CoachCard(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.common_save))
                 }
             } else {
                 Text(
-                    text = "Goes to ${store.email}. Your email app opens with it all " +
-                        "written - you just hit send.",
+                    text = stringResource(R.string.coach_goes_to, store.email),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(text = "How much to send", style = MaterialTheme.typography.bodyMedium)
+                Text(text = stringResource(R.string.coach_how_much), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CoachShare.WINDOW_CHOICES.forEach { choice ->
                         FilterChip(
                             selected = weeks == choice,
                             onClick = { weeks = choice; store.weeks = choice },
-                            label = { Text(if (choice == 26) "6 mo" else "${choice}w") }
+                            label = { Text(if (choice == 26) stringResource(R.string.coach_six_months) else stringResource(R.string.coach_weeks_short, choice)) }
                         )
                     }
                 }
@@ -243,12 +240,12 @@ fun CoachCard(
                     FilterChip(
                         selected = !itemised,
                         onClick = { itemised = false; store.itemisedFood = false },
-                        label = { Text("Daily totals") }
+                        label = { Text(stringResource(R.string.coach_daily_totals)) }
                     )
                     FilterChip(
                         selected = itemised,
                         onClick = { itemised = true; store.itemisedFood = true },
-                        label = { Text("Every food logged") }
+                        label = { Text(stringResource(R.string.coach_every_food)) }
                     )
                 }
 
@@ -256,24 +253,22 @@ fun CoachCard(
                 // lives, so it is asked for rather than assumed. Same words as
                 // LIFT web, so the choice reads the same on every build.
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = "Your last route", style = MaterialTheme.typography.bodyMedium)
+                Text(text = stringResource(R.string.coach_last_route), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = !sendRoute,
                         onClick = { sendRoute = false; store.sendLastRoute = false },
-                        label = { Text("Don't send") }
+                        label = { Text(stringResource(R.string.coach_dont_send)) }
                     )
                     FilterChip(
                         selected = sendRoute,
                         onClick = { sendRoute = true; store.sendLastRoute = true },
-                        label = { Text("Send, trimmed") }
+                        label = { Text(stringResource(R.string.coach_send_trimmed)) }
                     )
                 }
                 Text(
-                    text = "Runs, walks and hikes always go as times, distances and bests. " +
-                        "The map of your newest one goes only if you turn it on, with the first " +
-                        "and last 200 m cut off so it never shows where you start from.",
+                    text = stringResource(R.string.coach_route_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -283,13 +278,13 @@ fun CoachCard(
                 // off until chosen, and named below in what the email includes.
                 if (healthConnectAvailable) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "Your daily steps", style = MaterialTheme.typography.bodyMedium)
+                    Text(text = stringResource(R.string.coach_daily_steps), style = MaterialTheme.typography.bodyMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !sendSteps,
                             onClick = { sendSteps = false; store.sendSteps = false },
-                            label = { Text("Don't send") }
+                            label = { Text(stringResource(R.string.coach_dont_send)) }
                         )
                         FilterChip(
                             selected = sendSteps,
@@ -300,15 +295,13 @@ fun CoachCard(
                                     stepsPermissionLauncher.launch(HealthConnectManager.permissionsToRequest)
                                 }
                             },
-                            label = { Text("Send") }
+                            label = { Text(stringResource(R.string.coach_send)) }
                         )
                     }
                     Text(
                         text = if (sendSteps && !hasStepsAccess)
-                            "LIFT isn't allowed to read steps from Health Connect, so none will go. " +
-                                "Tap Send again to allow it."
-                        else "Daily step totals from Health Connect for the weeks you send. " +
-                            "They are read only when you choose Send.",
+                            stringResource(R.string.coach_steps_not_allowed)
+                        else stringResource(R.string.coach_steps_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -330,12 +323,12 @@ fun CoachCard(
                             context, store, settings, goal, sessions, entries, steps, outdoor, tape
                         )
                         if (!opened) {
-                            feedback.show("No email app is set up on this phone.", long = true)
+                            feedback.show(L10n.s(R.string.coach_no_email_app), long = true)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Send to Coach")
+                    Text(stringResource(R.string.coach_send_to_coach))
                 }
 
                 if (sizeNote.isNotBlank()) {
@@ -347,7 +340,7 @@ fun CoachCard(
                     )
                 }
 
-                TextButton(onClick = { editing = true }, colors = dclTextButtonColors()) { Text("Change these details") }
+                TextButton(onClick = { editing = true }, colors = dclTextButtonColors()) { Text(stringResource(R.string.coach_change_details)) }
             }
         }
     }

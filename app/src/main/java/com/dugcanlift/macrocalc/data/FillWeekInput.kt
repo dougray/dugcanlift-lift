@@ -4,6 +4,8 @@ import com.dugcanlift.kit.FillWeek
 import com.dugcanlift.kit.PlanDayTotals
 import com.dugcanlift.macrocalc.MacroResult
 import java.util.UUID
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Fill my week (LIFT superproject spec `2026-12-02-cook-fill-week-drag-collections-duplicate-design.md`,
@@ -17,22 +19,22 @@ import java.util.UUID
  */
 object FillWeekInput {
 
-    const val TITLE = "Fill my week"
-    const val INTRO = "Picks from your recipes to come close to your goal each day."
-    const val NOTHING_PLANNED = "Nothing is planned until you add it."
-    const val MEALS_TO_FILL = "Meals to fill"
-    const val RECIPES = "Recipes"
-    const val RULES = "Only empty meals are filled. A recipe is used at most once a day and twice a week."
-    const val MEAL_TAG_RULE = "A recipe tagged breakfast, lunch, dinner or snack is used only for that meal."
-    const val SUGGEST = "Suggest"
-    const val NEEDS_GOAL = "Fill my week needs your goal. Set one first."
-    const val NO_MACROS = "None of your recipes has macros yet."
-    const val CHANGE = "Change"
-    const val REMOVE = "Remove"
-    const val BACK = "Back"
-    const val CANCEL = "Cancel"
+    val TITLE: String get() = L10n.s(R.string.fill_title)
+    val INTRO: String get() = L10n.s(R.string.fill_intro)
+    val NOTHING_PLANNED: String get() = L10n.s(R.string.fill_nothing_planned)
+    val MEALS_TO_FILL: String get() = L10n.s(R.string.fill_meals_to_fill)
+    val RECIPES: String get() = L10n.s(R.string.cook_recipes)
+    val RULES: String get() = L10n.s(R.string.fill_rules)
+    val MEAL_TAG_RULE: String get() = L10n.s(R.string.fill_meal_tag_rule)
+    val SUGGEST: String get() = L10n.s(R.string.fill_suggest)
+    val NEEDS_GOAL: String get() = L10n.s(R.string.fill_needs_goal)
+    val NO_MACROS: String get() = L10n.s(R.string.fill_no_macros)
+    val CHANGE: String get() = L10n.s(R.string.common_change)
+    val REMOVE: String get() = L10n.s(R.string.common_remove)
+    val BACK: String get() = L10n.s(R.string.common_back)
+    val CANCEL: String get() = L10n.s(R.string.common_cancel)
     /** The chip that narrows nothing: the recipe list's own word. */
-    const val ALL = "All"
+    val ALL: String get() = L10n.s(R.string.cook_tag_all)
 
     /** Breakfast, lunch and dinner on, snack off, until the person chooses. */
     val DEFAULT_SLOTS = listOf(Meal.BREAKFAST, Meal.LUNCH, Meal.DINNER)
@@ -40,11 +42,11 @@ object FillWeekInput {
     /** The review's servings menu (Coach iPhone's `servingOptions`); the search itself tries 0.5-2. */
     val SERVING_OPTIONS = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
 
-    fun addLabel(count: Int) = if (count == 1) "Add 1 meal to the plan" else "Add $count meals to the plan"
-    fun alreadyPlanned(recipeName: String) = "Already planned: $recipeName"
-    fun servingsLabel(recipeName: String) = "Servings of $recipeName"
-    fun changeLabel(dayLabel: String, meal: Meal) = "Change $dayLabel ${meal.label.lowercase()}"
-    fun removeLabel(recipeName: String) = "Remove $recipeName from the suggestions"
+    fun addLabel(count: Int) = L10n.p(R.plurals.fill_add, count, count)
+    fun alreadyPlanned(recipeName: String) = L10n.s(R.string.fill_already_planned, recipeName)
+    fun servingsLabel(recipeName: String) = L10n.s(R.string.fill_servings_of, recipeName)
+    fun changeLabel(dayLabel: String, meal: Meal) = L10n.s(R.string.fill_change, dayLabel, meal.label.lowercase(L10n.locale()))
+    fun removeLabel(recipeName: String) = L10n.s(R.string.fill_remove, recipeName)
 
     /** Every fixed string Fill shows, for the test that no word of it grades. */
     fun allWords(): List<String> = listOf(

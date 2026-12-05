@@ -66,6 +66,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
+import androidx.compose.ui.res.stringResource
 
 /*
  * Train's Your year and Muscles this week, and Home's Body weight: ports of LIFT iPhone's
@@ -93,7 +94,7 @@ fun TrainingYearCard(sessions: List<WorkoutSession>, modifier: Modifier = Modifi
 
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            CardTitle("Your year")
+            CardTitle(stringResource(R.string.progress_your_year))
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = TrainingYear.totalLine(total),
@@ -108,8 +109,8 @@ fun TrainingYearCard(sessions: List<WorkoutSession>, modifier: Modifier = Modifi
                 modifier = Modifier
                     .horizontalScroll(scroll)
                     .clearAndSetSemantics {
-                        contentDescription = "Training days over the last year"
-                        stateDescription = "$total days"
+                        contentDescription = L10n.s(R.string.progress_year_a11y)
+                        stateDescription = L10n.p(R.plurals.progress_days, total, total)
                     },
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -133,11 +134,11 @@ fun TrainingYearCard(sessions: List<WorkoutSession>, modifier: Modifier = Modifi
                 modifier = Modifier.clearAndSetSemantics { }
             ) {
                 val legend = MaterialTheme.typography.labelSmall
-                Text("Fewer sets", style = legend, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.progress_fewer_sets), style = legend, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 levels.forEach { fill ->
                     Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(fill))
                 }
-                Text("More", style = legend, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.progress_more), style = legend, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -178,10 +179,10 @@ fun MusclesThisWeekCard(sessions: List<WorkoutSession>, modifier: Modifier = Mod
 
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardTitle("Muscles this week")
+            CardTitle(stringResource(R.string.progress_muscles_week))
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             if (result.trained.isEmpty()) {
-                Text("No working sets yet this week.", style = MaterialTheme.typography.bodyMedium, color = muted)
+                Text(stringResource(R.string.progress_no_working_sets), style = MaterialTheme.typography.bodyMedium, color = muted)
             } else {
                 val most = result.trained.first().sets.coerceAtLeast(1)
                 val bar = MaterialTheme.colorScheme.primary
@@ -192,7 +193,7 @@ fun MusclesThisWeekCard(sessions: List<WorkoutSession>, modifier: Modifier = Mod
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
                             contentDescription = name
-                            stateDescription = if (row.sets == 1) "1 set" else "${row.sets} sets"
+                            stateDescription = L10n.p(R.plurals.count_sets, row.sets, row.sets)
                         }
                     ) {
                         Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(120.dp))
@@ -217,7 +218,7 @@ fun MusclesThisWeekCard(sessions: List<WorkoutSession>, modifier: Modifier = Mod
             }
             if (result.untrained.isNotEmpty() && result.trained.isNotEmpty()) {
                 Text(
-                    "No sets yet: " + result.untrained.joinToString(", ") { MuscleWeek.display(it) },
+                    stringResource(R.string.progress_no_sets_yet, result.untrained.joinToString(", ") { MuscleWeek.display(it) }),
                     style = MaterialTheme.typography.bodyMedium,
                     color = muted
                 )
@@ -257,14 +258,14 @@ fun BodyWeightCard(modifier: Modifier = Modifier) {
 
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            CardTitle("Body weight")
+            CardTitle(stringResource(R.string.progress_body_weight))
             Spacer(modifier = Modifier.height(8.dp))
             val line = BodyWeightTrend.summary(points, goalLb) { shortDay(it) }
             if (line != null) {
                 Text(line, style = MaterialTheme.typography.bodyLarge)
             } else {
                 Text(
-                    "No weigh-ins in the last 90 days.",
+                    stringResource(R.string.progress_no_weighins),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -275,8 +276,8 @@ fun BodyWeightCard(modifier: Modifier = Modifier) {
             }
             Spacer(modifier = Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { logging = true }, colors = dclTextButtonColors()) { Text("Log weight") }
-                TextButton(onClick = { showingPhotos = true }, colors = dclTextButtonColors()) { Text("Photos") }
+                TextButton(onClick = { logging = true }, colors = dclTextButtonColors()) { Text(stringResource(R.string.progress_log_weight)) }
+                TextButton(onClick = { showingPhotos = true }, colors = dclTextButtonColors()) { Text(stringResource(R.string.progress_photos)) }
                 TextButton(onClick = { showingTape = true }, colors = dclTextButtonColors()) {
                     Text(com.dugcanlift.macrocalc.data.Tape.BUTTON)
                 }
@@ -329,12 +330,13 @@ private fun BodyWeightChart(points: List<BodyWeightTrend.Point>, goalLb: Double?
             Text(oneDecimal(high), style = MaterialTheme.typography.labelSmall, color = muted)
         }
         val measurer = rememberTextMeasurer()
+        val goalWord = stringResource(R.string.progress_goal)
         val goalLabel = MaterialTheme.typography.labelSmall.copy(color = goalColor)
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(150.dp)
-                .semantics { contentDescription = "Body weight over the last 90 days" }
+                .semantics { contentDescription = L10n.s(R.string.progress_weight_a11y) }
         ) {
             val w = size.width
             val h = size.height
@@ -351,7 +353,7 @@ private fun BodyWeightChart(points: List<BodyWeightTrend.Point>, goalLb: Double?
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
                 )
                 // "Goal" just above the line at its leading end, where the iPhone annotates it.
-                val label = measurer.measure("Goal", goalLabel)
+                val label = measurer.measure(goalWord, goalLabel)
                 drawText(label, topLeft = Offset(0f, (y(goalLb) - label.size.height).coerceAtLeast(0f)))
             }
             var previous: Offset? = null
@@ -390,13 +392,13 @@ private fun BodyWeightEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log weight") },
+        title = { Text(stringResource(R.string.progress_log_weight)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = weightText,
                     onValueChange = { weightText = normalizeDecimalInput(it) },
-                    label = { Text("Weight (lb)") },
+                    label = { Text(stringResource(R.string.field_weight_lb)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = dclTextFieldColors(),
@@ -404,7 +406,7 @@ private fun BodyWeightEntryDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "One weigh-in a day: logging again today replaces today's.",
+                    stringResource(R.string.progress_one_weighin),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted
                 )
@@ -412,7 +414,7 @@ private fun BodyWeightEntryDialog(
                 OutlinedTextField(
                     value = goalText,
                     onValueChange = { goalText = normalizeDecimalInput(it) },
-                    label = { Text("Goal (lb), optional") },
+                    label = { Text(stringResource(R.string.progress_goal_field)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = dclTextFieldColors(),
@@ -420,7 +422,7 @@ private fun BodyWeightEntryDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "Drawn as a line on the chart. Leave it blank for none.",
+                    stringResource(R.string.progress_goal_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = muted
                 )
@@ -430,10 +432,10 @@ private fun BodyWeightEntryDialog(
             TextButton(
                 onClick = { onSave(typedWeight(weightText), typedWeight(goalText)) },
                 colors = dclTextButtonColors()
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.common_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") }
+            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
         }
     )
 }

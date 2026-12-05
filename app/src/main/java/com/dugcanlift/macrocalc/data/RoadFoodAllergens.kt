@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Avoiding allergens at a Road Food place: what is hidden, what is shown, and
@@ -32,7 +34,15 @@ object RoadFoodAllergens {
     val ALL = listOf("milk", "egg", "fish", "shellfish", "tree-nuts", "peanuts", "wheat", "soy", "sesame")
 
     fun label(allergen: String): String = when (allergen) {
-        "tree-nuts" -> "Tree nuts"
+        "milk" -> L10n.s(R.string.allergen_milk)
+        "egg" -> L10n.s(R.string.allergen_egg)
+        "fish" -> L10n.s(R.string.allergen_fish)
+        "shellfish" -> L10n.s(R.string.allergen_shellfish)
+        "tree-nuts" -> L10n.s(R.string.allergen_tree_nuts)
+        "peanuts" -> L10n.s(R.string.allergen_peanuts)
+        "wheat" -> L10n.s(R.string.allergen_wheat)
+        "soy" -> L10n.s(R.string.allergen_soy)
+        "sesame" -> L10n.s(R.string.allergen_sesame)
         else -> allergen.replaceFirstChar { it.titlecase(Locale.ROOT) }
     }
 
@@ -85,15 +95,15 @@ object RoadFoodAllergens {
      */
     fun containsLine(item: RoadFoodItem): String? {
         val stated = item.allergens ?: return null
-        if (stated.isEmpty()) return "Contains none of the allergens its chart lists"
-        return "Contains " + joined(stated.map { label(it).lowercase(Locale.ROOT) })
+        if (stated.isEmpty()) return L10n.s(R.string.allergen_contains_none)
+        return L10n.s(R.string.allergen_contains, joined(stated.map { label(it).lowercase(L10n.locale()) }))
     }
 
     /** "Milk and egg not stated", for a shown row while something is avoided. */
     fun notStatedLine(verdict: Verdict): String? {
         if (verdict !is Verdict.NotStated || verdict.allergens.isEmpty()) return null
-        val names = joined(verdict.allergens.map { label(it).lowercase(Locale.ROOT) })
-        return names.replaceFirstChar { it.titlecase(Locale.ROOT) } + " not stated"
+        val names = joined(verdict.allergens.map { label(it).lowercase(L10n.locale()) })
+        return L10n.s(R.string.allergen_not_stated, names.replaceFirstChar { it.titlecase(L10n.locale()) })
     }
 
     /**
@@ -106,20 +116,16 @@ object RoadFoodAllergens {
      */
     fun avoidNote(hiddenCount: Int, chain: RoadFoodChain?): String {
         val hidden = when (hiddenCount) {
-            0 -> "Nothing here is listed as containing what you avoid. "
-            1 -> "1 item is hidden because its chart says it contains something you avoid. "
-            else -> "$hiddenCount items are hidden because their chart says they contain something you avoid. "
+            0 -> L10n.s(R.string.allergen_none_hidden)
+            else -> L10n.p(R.plurals.allergen_hidden, hiddenCount, hiddenCount)
         }
         val source = when {
             chain?.allergenSource == null ->
-                "This place publishes no allergen chart LIFT can read, so nothing is marked either way."
+                L10n.s(R.string.allergen_no_chart)
             chain.allergensCovered.isEmpty() ->
-                "From the allergen chart ${chain.name} publishes. It says what items contain, not which " +
-                    "allergens it covers, so nothing is marked free of anything. It doesn't cover " +
-                    "cross-contact either. Check with the restaurant."
+                L10n.s(R.string.allergen_chart_no_coverage, chain.name)
             else ->
-                "From the allergen chart ${chain.name} publishes, which doesn't cover cross-contact. " +
-                    "Check with the restaurant."
+                L10n.s(R.string.allergen_chart, chain.name)
         }
         return hidden + source
     }
@@ -141,7 +147,7 @@ object RoadFoodAllergens {
     private fun joined(items: List<String>): String = when (items.size) {
         0 -> ""
         1 -> items[0]
-        2 -> "${items[0]} and ${items[1]}"
-        else -> items.dropLast(1).joinToString(", ") + ", and " + items.last()
+        2 -> L10n.s(R.string.list_two, items[0], items[1])
+        else -> items.dropLast(1).joinToString(", ") + L10n.s(R.string.list_last, items.last())
     }
 }
