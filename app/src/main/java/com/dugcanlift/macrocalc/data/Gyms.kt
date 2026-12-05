@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.floor
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * One place someone trains: its name, the equipment it lacks ([MyEquipment], still stored as what
@@ -95,8 +97,8 @@ data class Gyms(val current: String, val gyms: List<Gym>) {
     fun nextName(): String {
         val taken = gyms.map { it.name.lowercase(Locale.ROOT) }.toSet()
         var n = gyms.size + 1
-        while ("gym $n" in taken) n++
-        return "Gym $n"
+        while (L10n.s(R.string.gym_n, n).lowercase(Locale.ROOT) in taken) n++
+        return L10n.s(R.string.gym_n, n)
     }
 
     fun toJson(): String = JSONObject().apply {
@@ -106,17 +108,17 @@ data class Gyms(val current: String, val gyms: List<Gym>) {
 
     companion object {
         const val STORAGE_KEY = "gyms"
-        const val FIRST_NAME = "My gym"
+        val FIRST_NAME: String get() = L10n.s(R.string.gym_first_name)
 
         /** 5 to 100 lb by 5: a commercial dumbbell rack. */
         val DEFAULT_DUMBBELLS_LB: List<Double> = (1..20).map { it * 5.0 }
 
         /** "Gym: Home", the menu at the top of Train's day. */
-        fun menuLabel(gym: Gym): String = "Gym: ${gym.name}"
+        fun menuLabel(gym: Gym): String = L10n.s(R.string.gym_menu, gym.name)
 
         /** Settings' confirmation, word for word from the spec. */
-        fun deleteQuestion(name: String): String = "Delete $name?"
-        const val DELETE_TEXT = "Its equipment, plates and dumbbells go with it. Your training log doesn't change."
+        fun deleteQuestion(name: String): String = L10n.s(R.string.common_delete_named_q, name)
+        val DELETE_TEXT: String get() = L10n.s(R.string.gym_delete_text)
 
         /**
          * The gyms from what is stored, or -- the first read, with nothing stored -- "My gym" made from

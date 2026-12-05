@@ -4,6 +4,9 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Light, dark, or whatever the phone is set to. System is the default, decided
@@ -12,7 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * A StateFlow rather than a plain preference so the theme recomposes the moment
  * the choice changes, without restarting the activity.
  */
-enum class AppAppearance(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+enum class AppAppearance(@StringRes private val labelRes: Int) {
+    SYSTEM(R.string.appearance_system), LIGHT(R.string.appearance_light), DARK(R.string.appearance_dark);
+
+    val label: String get() = L10n.s(labelRes)
+}
 
 class AppearanceStore private constructor(context: Context) {
 

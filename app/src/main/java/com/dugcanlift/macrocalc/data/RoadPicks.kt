@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import org.json.JSONArray
 import org.json.JSONObject
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * A coach's road picks: the Road Food items they marked in their own app and
@@ -49,7 +51,7 @@ data class RoadPicks(
      * list and the label on a row cannot drift apart.
      */
     fun label(suffix: String): String =
-        if (who.isNotEmpty()) "$who’s $suffix" else "Your coach’s $suffix"
+        if (who.isNotEmpty()) L10n.s(R.string.picks_named, who, suffix) else L10n.s(R.string.picks_your_coach, suffix)
 
     fun toJson(): String = JSONObject()
         .put("ids", JSONArray(ids))

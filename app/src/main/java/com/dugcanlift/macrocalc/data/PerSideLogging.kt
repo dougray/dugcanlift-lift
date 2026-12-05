@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Whether an exercise is logged left and right separately.
@@ -89,7 +91,7 @@ object PerSideLogging {
         val left = sets.count { it.side == SetSide.LEFT }
         val right = sets.count { it.side == SetSide.RIGHT }
         val both = sets.count { it.side == null }
-        return "L $left · R $right" + if (both > 0) " · $both both" else ""
+        return L10n.s(R.string.sides_count_label, left, right) + if (both > 0) L10n.s(R.string.sides_both_clause, both) else ""
     }
 
     /* ---------- a coach's prescription ----------
@@ -179,15 +181,11 @@ object PerSideLogging {
         val right = sets.count { it.side == SetSide.RIGHT }
         val both = sets.count { it.side == null }
         val parts = mutableListOf<String>()
-        if (t.left > 0) parts += "L $left/${t.left}" else if (left > 0) parts += "L $left"
-        if (t.right > 0) parts += "R $right/${t.right}" else if (right > 0) parts += "R $right"
-        if (t.both > 0) parts += "$both/${t.both} both" else if (both > 0) parts += "$both both"
+        if (t.left > 0) parts += L10n.s(R.string.sides_l_of, left, t.left) else if (left > 0) parts += L10n.s(R.string.sides_l, left)
+        if (t.right > 0) parts += L10n.s(R.string.sides_r_of, right, t.right) else if (right > 0) parts += L10n.s(R.string.sides_r, right)
+        if (t.both > 0) parts += L10n.s(R.string.sides_both_of, both, t.both) else if (both > 0) parts += L10n.s(R.string.sides_both, both)
         return parts.joinToString(" · ")
     }
-
-    /** "L" and "R" are a column heading, not a word. */
-    private fun sideWord(side: SetSide): String =
-        if (side == SetSide.LEFT) "left" else "right"
 
     /**
      * [sideCountLabel], said: "left 3, right 3, 2 both".
@@ -201,8 +199,8 @@ object PerSideLogging {
         val left = sets.count { it.side == SetSide.LEFT }
         val right = sets.count { it.side == SetSide.RIGHT }
         val both = sets.count { it.side == null }
-        return "${sideWord(SetSide.LEFT)} $left, ${sideWord(SetSide.RIGHT)} $right" +
-            if (both > 0) ", $both both" else ""
+        return L10n.s(R.string.sides_spoken, left, right) +
+            if (both > 0) L10n.s(R.string.sides_spoken_both, both) else ""
     }
 
     /** [targetsLabel], said: "left 3 of 3, right 2 of 3". */
@@ -213,9 +211,9 @@ object PerSideLogging {
         val right = sets.count { it.side == SetSide.RIGHT }
         val both = sets.count { it.side == null }
         val parts = mutableListOf<String>()
-        if (t.left > 0) parts += "left $left of ${t.left}" else if (left > 0) parts += "left $left"
-        if (t.right > 0) parts += "right $right of ${t.right}" else if (right > 0) parts += "right $right"
-        if (t.both > 0) parts += "$both of ${t.both} both" else if (both > 0) parts += "$both both"
+        if (t.left > 0) parts += L10n.s(R.string.sides_left_of, left, t.left) else if (left > 0) parts += L10n.s(R.string.sides_left_n, left)
+        if (t.right > 0) parts += L10n.s(R.string.sides_right_of, right, t.right) else if (right > 0) parts += L10n.s(R.string.sides_right_n, right)
+        if (t.both > 0) parts += L10n.s(R.string.sides_both_of_spoken, both, t.both) else if (both > 0) parts += L10n.s(R.string.sides_both, both)
         return parts.joinToString(", ")
     }
 

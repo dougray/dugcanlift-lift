@@ -5,6 +5,8 @@ import com.dugcanlift.kit.IngredientParser
 import com.dugcanlift.macrocalc.MacroResult
 import org.json.JSONArray
 import org.json.JSONObject
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Reads and writes the backup file the user saves from the dashboard.
@@ -122,14 +124,14 @@ object BackupStore {
         val root = try {
             JSONObject(text)
         } catch (e: Exception) {
-            return RestoreResult(0, false, "That file isn't a LIFT backup.")
+            return RestoreResult(0, false, L10n.s(R.string.backup_not_lift))
         }
 
         if (root.optString("app") != APP) {
-            return RestoreResult(0, false, "That file isn't a LIFT backup.")
+            return RestoreResult(0, false, L10n.s(R.string.backup_not_lift))
         }
         val data = root.optJSONObject("data")
-            ?: return RestoreResult(0, false, "That file isn't a LIFT backup.")
+            ?: return RestoreResult(0, false, L10n.s(R.string.backup_not_lift))
 
         adoptPreservedOutdoor(context)
 

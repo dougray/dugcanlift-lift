@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.PersonalBests
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The `New bests` card on a day's training, under its last session. LIFT superproject spec
@@ -19,7 +21,7 @@ import com.dugcanlift.kit.PersonalBests
  * no sound, no count of records, no streak, nothing sent.
  */
 object NewBests {
-    const val TITLE = "New bests"
+    val TITLE: String get() = L10n.s(R.string.newbests_title)
 
     fun results(day: String, sessions: List<WorkoutSession>): List<PersonalBests.Result> {
         val today = sessions.filter { it.date == day }.sortedBy { it.startedAt }

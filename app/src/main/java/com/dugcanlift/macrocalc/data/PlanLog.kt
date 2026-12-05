@@ -5,6 +5,9 @@ import com.dugcanlift.kit.trimZeros
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.annotation.PluralsRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * What you were asked to do, and what you did.
@@ -165,24 +168,24 @@ object PlanLog {
 
     /** "Monday 28 September" -- [dayLabel] in the words a person says. The locale is the
      *  reader's, as everywhere else here. */
-    fun spokenDayLabel(key: String): String = "${longWeekday(key)} ${dayOf(key)} ${longMonth(key)}"
+    fun spokenDayLabel(key: String): String = L10n.s(R.string.planlog_spoken_day, longWeekday(key), "${dayOf(key)}", longMonth(key))
 
     /** "28 September to 4 October" -- the en dash in [rangeText] is a range sighted and a dash
      *  aloud. */
     fun spokenRange(from: String, to: String): String {
-        if (from == to) return "${dayOf(from)} ${longMonth(from)}"
+        if (from == to) return L10n.s(R.string.planlog_day_month_spoken, "${dayOf(from)}", longMonth(from))
         val a = DayKey.parse(from)
         val b = DayKey.parse(to)
         if (a != null && b != null && a.year == b.year && a.month == b.month) {
-            return "${dayOf(from)} to ${dayOf(to)} ${longMonth(to)}"
+            return L10n.s(R.string.planlog_spoken_range_month, "${dayOf(from)}", "${dayOf(to)}", longMonth(to))
         }
-        return "${dayOf(from)} ${longMonth(from)} to ${dayOf(to)} ${longMonth(to)}"
+        return L10n.s(R.string.planlog_spoken_range, "${dayOf(from)}", longMonth(from), "${dayOf(to)}", longMonth(to))
     }
 
     /** "L" and "R" are a column heading, not a word. */
     private fun sideWord(label: String): String = when (label) {
-        "L" -> "left"
-        "R" -> "right"
+        SetSide.LEFT.short -> L10n.s(R.string.side_left_word)
+        SetSide.RIGHT.short -> L10n.s(R.string.side_right_word)
         else -> label.lowercase()
     }
 
@@ -197,7 +200,7 @@ object PlanLog {
         return "${dayMonth(from)}–${dayMonth(to)}"
     }
 
-    private fun plural(n: Int, one: String, many: String): String = "$n ${if (n == 1) one else many}"
+    private fun plural(n: Int, @PluralsRes id: Int): String = L10n.p(id, n, n)
 
     /* ---------------- what was asked for ----------------
      *
@@ -280,7 +283,7 @@ object PlanLog {
     /** "1 serving", "2 servings", "0.5 servings" -- Cook's own label, so a booked dish reads here the
      *  way it reads there. */
     private fun servingsLabel(servings: Double): String =
-        if (servings == 1.0) "1 serving" else "${servings.cookDisplay()} servings"
+        if (servings == 1.0) L10n.s(R.string.cook_one_serving) else L10n.s(R.string.cook_servings, servings.cookDisplay())
 
     private fun mealRow(date: String, slot: Int?, name: String, servings: Double): MealRow {
         val label = slot?.let { MEAL_SLOTS[it].label }.orEmpty()
@@ -315,7 +318,7 @@ object PlanLog {
                 (from == null || meal.date >= from) && (to == null || meal.date <= to)
         }.map { meal ->
             val slot = MEAL_SLOTS.indexOfFirst { it.name == meal.meal.trim().uppercase(Locale.US) }
-            val name = meal.recipeName.trim().ifBlank { "Recipe" }
+            val name = meal.recipeName.trim().ifBlank { L10n.s(R.string.planlog_recipe) }
             // A coach's own number, however odd. Anything that is not a real amount is one serving
             // rather than a dish of none.
             val servings = if (meal.servings.isFinite() && meal.servings > 0) meal.servings else 1.0
@@ -429,8 +432,8 @@ object PlanLog {
         val parts = mutableListOf<String>()
         if (weightLb != null && reps != null) parts += "${weightLb.trimZeros()} x $reps"
         else {
-            weightLb?.let { parts += "${it.trimZeros()} lb" }
-            reps?.let { parts += "$it reps" }
+            weightLb?.let { parts += L10n.s(R.string.lb_value, it.trimZeros()) }
+            reps?.let { parts += L10n.s(R.string.planlog_reps, "$it") }
         }
         rpe?.let { parts += EffortDisplay.inline(it) }
         durationSec?.let { parts += formatDuration(it) }
@@ -440,11 +443,11 @@ object PlanLog {
 
     /** [setNumbers] for a prescribed set. A set the coach gave nothing for is "as written". */
     fun setText(set: PrescribedSet): String =
-        setNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: "as written"
+        setNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: L10n.s(R.string.train_as_written)
 
     /** [setNumbers] for a logged set. */
     fun setText(set: WorkoutSet): String =
-        setNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: "as written"
+        setNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: L10n.s(R.string.train_as_written)
 
     /**
      * [setNumbers], said. The ` x ` is the only difference that matters: it is the letter, and
@@ -460,10 +463,10 @@ object PlanLog {
         distanceMeters: Double?
     ): String? {
         val parts = mutableListOf<String>()
-        if (weightLb != null && reps != null) parts += "${weightLb.trimZeros()} by $reps"
+        if (weightLb != null && reps != null) parts += L10n.s(R.string.planlog_by, weightLb.trimZeros(), "$reps")
         else {
-            weightLb?.let { parts += "${it.trimZeros()} lb" }
-            reps?.let { parts += "$it reps" }
+            weightLb?.let { parts += L10n.s(R.string.lb_value, it.trimZeros()) }
+            reps?.let { parts += L10n.s(R.string.planlog_reps, "$it") }
         }
         rpe?.let { parts += EffortDisplay.inline(it) }
         durationSec?.let { parts += formatDuration(it) }
@@ -472,10 +475,10 @@ object PlanLog {
     }
 
     fun spokenSetText(set: PrescribedSet): String =
-        spokenNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: "as written"
+        spokenNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: L10n.s(R.string.train_as_written)
 
     fun spokenSetText(set: WorkoutSet): String =
-        spokenNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: "as written"
+        spokenNumbers(set.weightLb, set.reps, set.rpe, set.durationSec, set.distanceMeters) ?: L10n.s(R.string.train_as_written)
 
     /** One group of sets on screen: a side and its sets, or an unlabelled group when nothing is sided. */
     data class SetGroup(val label: String, val text: String, val spoken: String = text)
@@ -511,7 +514,7 @@ object PlanLog {
         return SERIES.mapNotNull { want ->
             val mine = sets.filter { side(it) == want }
             if (mine.isEmpty()) null
-            else SetGroup(want?.short ?: "Both", mine.joinToString(" · ", transform = text),
+            else SetGroup(want?.short ?: L10n.s(R.string.side_both), mine.joinToString(" · ", transform = text),
                 mine.joinToString(", ", transform = spoken))
         }
     }
@@ -544,7 +547,7 @@ object PlanLog {
     private fun title(name: String, equipment: String): String =
         if (equipment.isBlank()) name else "$name ($equipment)"
 
-    private fun equipmentWord(equipment: String): String = equipment.ifBlank { "no equipment" }
+    private fun equipmentWord(equipment: String): String = equipment.ifBlank { L10n.s(R.string.planlog_no_equipment) }
 
     /** What one lift says, asked above logged. [state] is `logged`, `notLogged` or `toDo`. */
     data class ExerciseLines(
@@ -616,14 +619,14 @@ object PlanLog {
     fun askLine(asked: AskedLift): String? {
         if (!asked.eachSide) return null
         val t = PerSideLogging.prescribedTargets(asked.sets, true)
-        return "Each side · L ${t.left} · R ${t.right}"
+        return L10n.s(R.string.train_each_side_targets, t.left, t.right)
     }
 
     /** [askLine], said. */
     fun spokenAskLine(asked: AskedLift): String? {
         if (!asked.eachSide) return null
         val t = PerSideLogging.prescribedTargets(asked.sets, true)
-        return "Each side, left ${t.left}, right ${t.right}"
+        return L10n.s(R.string.planlog_each_side_spoken, t.left, t.right)
     }
 
     /**
@@ -646,14 +649,14 @@ object PlanLog {
         val side = sideLine(asked, logged)
         val askedSets = asked.sets
         val loggedSets = logged?.sets.orEmpty()
-        val lift = title(asked.name, asked.equipment) + if (asked.eachSide) " · each side" else ""
+        val lift = title(asked.name, asked.equipment) + if (asked.eachSide) L10n.s(R.string.planlog_each_side_clause) else ""
         return ExerciseLines(
             key = asked.key,
             lift = lift,
             title = if (logged != null || absentWord.isEmpty()) lift else "$lift · $absentWord",
             state = if (logged != null) "logged" else if (recite) "toDo" else "notLogged",
             substitution = if (substituted && logged != null)
-                "Asked ${equipmentWord(asked.equipment)} · logged ${equipmentWord(logged.equipment)}"
+                L10n.s(R.string.planlog_asked_logged, equipmentWord(asked.equipment), equipmentWord(logged.equipment))
             else null,
             sideLine = side ?: if (recite) askLine(asked) else null,
             spokenSideLine = spokenSideLine(asked, logged)
@@ -661,12 +664,12 @@ object PlanLog {
             // How many were asked for and how many came back, when they differ and there is no
             // side line already saying it per side.
             countLine = if (logged != null && side == null && askedSets.size != loggedSets.size)
-                "Asked ${plural(askedSets.size, "set", "sets")} · logged ${loggedSets.size}"
+                L10n.s(R.string.planlog_asked_logged, plural(askedSets.size, R.plurals.count_sets), "${loggedSets.size}")
             else null,
             asked = if ((logged != null || recite) && askedSets.isNotEmpty())
-                SetRow("Asked", askedGroups(askedSets), if (asked.eachSide) " each side" else "")
+                SetRow(L10n.s(R.string.planlog_asked), askedGroups(askedSets), if (asked.eachSide) L10n.s(R.string.planlog_each_side_suffix) else "")
             else null,
-            logged = if (logged != null) SetRow("Logged", loggedGroups(loggedSets), "") else null
+            logged = if (logged != null) SetRow(L10n.s(R.string.planlog_logged), loggedGroups(loggedSets), "") else null
         )
     }
 
@@ -713,7 +716,7 @@ object PlanLog {
         return AlsoLogged(
             key = ex.key,
             title = name,
-            text = "$name · ${plural(ex.sets.size, "set", "sets")}"
+            text = "$name · ${plural(ex.sets.size, R.plurals.count_sets)}"
         )
     }
 
@@ -727,8 +730,7 @@ object PlanLog {
      * you were ill, or a day you were told to rest, and the only person who can tell those apart is
      * reading this.
      */
-    const val FOOTER: String =
-        "Your coach’s plan beside your own log. What else the week held, only you know."
+    val FOOTER: String get() = L10n.s(R.string.planlog_footer)
 
     /**
      * Who sent the week, when no booking in it carries a name: web's own fallback sentence, and the
@@ -736,7 +738,7 @@ object PlanLog {
      * [ScheduledSession.fromCoach] existed carries none, so the week it booked reads exactly as it
      * did then.
      */
-    const val SENT_BY: String = "From your coach"
+    val SENT_BY: String get() = L10n.s(R.string.planlog_sent_by)
 
     /**
      * Who sent the week, for the one muted line above the head — "From Doug", or [SENT_BY] when no
@@ -760,7 +762,7 @@ object PlanLog {
         val fromMeals = plan.filter { it.fromCoach && it.date in result.from..result.to }
             .mapNotNull { it.coachName?.trim()?.ifBlank { null } }
         val names = (fromBookings + fromMeals).distinct()
-        return if (names.isEmpty()) SENT_BY else "From ${names.joinToString(" · ")}"
+        return if (names.isEmpty()) SENT_BY else L10n.s(R.string.planlog_from, names.joinToString(" · "))
     }
 
     /**
@@ -769,12 +771,13 @@ object PlanLog {
      * A day in the past booked only for food is the fifth state and carries **no word at all**, so
      * it is not in here: there is no `not logged` for a meal, and no figure standing in for one.
      */
-    val WORDS: Map<String, String> = mapOf(
-        "logged" to "logged",
-        "toDo" to "to do",
-        "notLogged" to "not logged",
-        "notBooked" to "not booked"
-    )
+    val WORDS: Map<String, String>
+        get() = mapOf(
+            "logged" to L10n.s(R.string.planlog_word_logged),
+            "toDo" to L10n.s(R.string.planlog_word_to_do),
+            "notLogged" to L10n.s(R.string.planlog_word_not_logged),
+            "notBooked" to L10n.s(R.string.planlog_word_not_booked)
+        )
 
     /**
      * The days this week booked and the days it holds, and nothing else.
@@ -836,22 +839,22 @@ object PlanLog {
      * a coach reads.
      */
     private fun headLine(range: String, counts: Counts): String {
-        var head = "Booked ${plural(counts.booked, "day", "days")}, $range"
+        var head = L10n.p(R.plurals.planlog_head_booked, counts.booked, counts.booked, range)
         // What a coach booked, which is a count of their own writing. There is no figure beside it
         // for meals eaten, in this line or anywhere else.
-        if (counts.meals > 0) head += " · ${plural(counts.meals, "meal booked", "meals booked")}"
+        if (counts.meals > 0) head += " · ${plural(counts.meals, R.plurals.planlog_meals_booked)}"
         if (counts.logged > 0 || counts.notLogged > 0) {
             // `logged 1` under `Booked 5 days` would read as one day of five when three of them
             // booked no session at all, so once meals are in the line the figure says what it
             // counts. Coach's sentence, for the same reason.
             head += if (counts.meals > 0) {
-                " · ${plural(counts.training, "training day", "training days")}, ${counts.logged} logged"
+                " · " + L10n.p(R.plurals.planlog_training_days, counts.training, counts.training, counts.logged)
             } else {
-                " · logged ${counts.logged}"
+                L10n.s(R.string.planlog_head_logged, counts.logged)
             }
         }
-        if (counts.toDo > 0) head += " · ${counts.toDo} to do"
-        if (counts.other > 0) head += " · ${plural(counts.other, "other day logged", "other days logged")}"
+        if (counts.toDo > 0) head += L10n.s(R.string.planlog_head_to_do, counts.toDo)
+        if (counts.other > 0) head += " · ${plural(counts.other, R.plurals.planlog_other_days)}"
         return head
     }
 
@@ -988,7 +991,7 @@ object PlanLog {
             else onDay.firstOrNull { loggedIn(listOf(it)).isNotEmpty() }?.name.orEmpty()
             val word = WORDS[state].orEmpty()
             val mealsClause =
-                if (dayMeals.isEmpty()) "" else plural(dayMeals.size, "meal booked", "meals booked")
+                if (dayMeals.isEmpty()) "" else plural(dayMeals.size, R.plurals.planlog_meals_booked)
             // The training word hugs the session it judges; the meal clause follows it. A day that
             // booked no session has no session for it to hug, so what is left -- `to do`, or nothing
             // -- goes last instead. Coach's own rule, and its own sentence: a week described to a
@@ -1115,13 +1118,13 @@ object PlanLog {
                 ex.substitution?.let { out += it }
             }
             if (day.alsoLogged.isNotEmpty()) {
-                out += "Also logged"
+                out += L10n.s(R.string.planweek_also_logged)
                 day.alsoLogged.forEach { out += it.text }
             }
             // Meals last, under the training they sit beside. One line each, and nothing under them:
             // there is no second row about the food log.
             if (day.meals.isNotEmpty()) {
-                out += "Meals"
+                out += L10n.s(R.string.planweek_meals)
                 day.meals.forEach { out += it.title }
             }
         }
@@ -1143,13 +1146,13 @@ object PlanLog {
             out += day.spoken
             day.exercises.forEach { out += it.spoken }
             if (day.alsoLogged.isNotEmpty()) {
-                out += "Also logged"
+                out += L10n.s(R.string.planweek_also_logged)
                 day.alsoLogged.forEach { out += it.spoken }
             }
             // Meals last, exactly where [lines] puts them. A meal row is composed by the time a
             // screen asks for it, so [plainly] is what says it -- the case that helper exists for.
             if (day.meals.isNotEmpty()) {
-                out += "Meals"
+                out += L10n.s(R.string.planweek_meals)
                 day.meals.forEach { out += plainly(it.title) }
             }
         }

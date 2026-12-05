@@ -4,6 +4,9 @@ import com.dugcanlift.kit.DoughFormula
 import com.dugcanlift.kit.DoughUnit
 import java.math.BigDecimal
 import java.math.RoundingMode
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * How a recipe's weight is read and typed: grams or ounces, never a volume (a cup of oil and a cup
@@ -19,9 +22,11 @@ import java.math.RoundingMode
  * Separate from [ServingUnit], the food log's serving-size choice: a recipe weighed in ounces says
  * nothing about how a person logs a portion.
  */
-enum class RecipeWeightUnit(val key: String, val label: String) {
-    GRAMS("g", "Grams"),
-    OUNCES("oz", "Ounces");
+enum class RecipeWeightUnit(val key: String, @StringRes private val labelRes: Int) {
+    GRAMS("g", R.string.unit_grams),
+    OUNCES("oz", R.string.unit_ounces);
+
+    val label: String get() = L10n.s(labelRes)
 
     val abbreviation: String get() = key
 

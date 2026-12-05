@@ -4,6 +4,8 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 // The path from a strap or Health Connect to the numbers a run keeps and shows.
 //
@@ -162,15 +164,15 @@ data class LiveHeartRateLine(val number: String, val source: String)
 
 /** The words, verbatim: `142 bpm` with `from Polar H10` under it, `Avg 141 · Max 168 bpm` after. */
 object RunHeartRateWords {
-    fun live(bpm: Int?): String = bpm?.let { "$it bpm" } ?: "—"
+    fun live(bpm: Int?): String = bpm?.let { L10n.s(R.string.run_hr_bpm, it) } ?: "—"
 
     fun source(name: String): String =
-        if (name == RunHeartRateFinish.HEALTH_SOURCE) "from Health Connect, after the run" else "from $name"
+        if (name == RunHeartRateFinish.HEALTH_SOURCE) L10n.s(R.string.run_hr_from_hc) else L10n.s(R.string.run_hr_from, name)
 
     /** Null unless both figures exist and are real: blank is never a zero. */
     fun summary(average: Int?, max: Int?): String? {
         if (average == null || max == null || average <= 0 || max <= 0) return null
-        return "Avg $average · Max $max bpm"
+        return L10n.s(R.string.run_hr_summary, average, max)
     }
 
     data class Line(val summary: String, val source: String?)

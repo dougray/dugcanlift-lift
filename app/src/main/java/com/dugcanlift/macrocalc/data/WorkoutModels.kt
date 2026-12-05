@@ -4,6 +4,9 @@ import com.dugcanlift.kit.trimZeros
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /** Which number summarises a session under a given focus. */
 enum class FocusSummary { VOLUME, TOP_SET, WORK, DISTANCE }
@@ -32,7 +35,7 @@ enum class FocusChart { STRENGTH, VOLUME, WORK, PACE }
  * opening a log written on a device set to another focus — never loses data.
  */
 enum class TrainingFocus(
-    val label: String,
+    @StringRes private val labelRes: Int,
     val showWeight: Boolean,
     val showReps: Boolean,
     val showRpe: Boolean,
@@ -42,18 +45,20 @@ enum class TrainingFocus(
     val summary: FocusSummary,
     val chart: FocusChart
 ) {
-    BODYBUILDING("Bodybuilding", true, true, true, false, false,
+    BODYBUILDING(R.string.focus_bodybuilding, true, true, true, false, false,
         defaultReps = 10, summary = FocusSummary.VOLUME, chart = FocusChart.VOLUME),
-    POWERLIFTING("Powerlifting", true, true, true, false, false,
+    POWERLIFTING(R.string.focus_powerlifting, true, true, true, false, false,
         defaultReps = 5, summary = FocusSummary.TOP_SET, chart = FocusChart.STRENGTH),
-    CROSSFIT("CrossFit", true, true, false, true, false,
+    CROSSFIT(R.string.focus_crossfit, true, true, false, true, false,
         defaultReps = null, summary = FocusSummary.WORK, chart = FocusChart.WORK),
-    HYROX("Hyrox", true, true, false, true, true,
+    HYROX(R.string.focus_hyrox, true, true, false, true, true,
         defaultReps = null, summary = FocusSummary.DISTANCE, chart = FocusChart.PACE),
-    ENDURANCE("Endurance", false, false, true, true, true,
+    ENDURANCE(R.string.focus_endurance, false, false, true, true, true,
         defaultReps = null, summary = FocusSummary.DISTANCE, chart = FocusChart.PACE),
-    EVERYTHING("Everything", true, true, true, true, true,
-        defaultReps = 8, summary = FocusSummary.VOLUME, chart = FocusChart.STRENGTH)
+    EVERYTHING(R.string.focus_everything, true, true, true, true, true,
+        defaultReps = 8, summary = FocusSummary.VOLUME, chart = FocusChart.STRENGTH);
+
+    val label: String get() = L10n.s(labelRes)
 }
 
 /**
@@ -68,9 +73,12 @@ enum class TrainingFocus(
  * by a human and by a platform that has never heard of sides. [short] is the
  * one letter the log shows.
  */
-enum class SetSide(val wire: String, val short: String, val label: String) {
-    LEFT("left", "L", "Left"),
-    RIGHT("right", "R", "Right");
+enum class SetSide(val wire: String, @StringRes private val shortRes: Int, @StringRes private val labelRes: Int) {
+    LEFT("left", R.string.side_left_short, R.string.side_left),
+    RIGHT("right", R.string.side_right_short, R.string.side_right);
+
+    val short: String get() = L10n.s(shortRes)
+    val label: String get() = L10n.s(labelRes)
 
     companion object {
         /** Null for absent, blank, or anything this build does not recognise: all of them mean both. */
@@ -173,15 +181,15 @@ data class PrescribedSet(
             val parts = mutableListOf<String>()
             if (weightLb != null && reps != null) parts += "${weightLb.trimZeros()} x $reps"
             else {
-                weightLb?.let { parts += "${it.trimZeros()} lb" }
-                reps?.let { parts += "$it reps" }
+                weightLb?.let { parts += L10n.s(R.string.lb_value, it.trimZeros()) }
+                reps?.let { parts += L10n.s(R.string.planlog_reps, "$it") }
             }
             rpe?.let { parts += EffortDisplay.labeled(it) }
             durationSec?.let { parts += "${it}s" }
             distanceMeters?.let { parts += "${it.trimZeros()}m" }
             side?.let { parts += it.short }
             // Side then kind, Coach web's order: "30 x 12 L drop".
-            return (if (parts.isEmpty()) "as written" else parts.joinToString(" ")) + SetTypes.suffix(kind)
+            return (if (parts.isEmpty()) L10n.s(R.string.train_as_written) else parts.joinToString(" ")) + SetTypes.suffix(kind)
         }
 }
 

@@ -3,6 +3,8 @@ package com.dugcanlift.macrocalc.data
 import com.dugcanlift.kit.NutrientDetails
 import com.dugcanlift.kit.ShareNutrients
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Saturated fat, sugar and sodium as text: the compact line under a logged
@@ -38,9 +40,9 @@ object NutrientDetailsText {
     fun line(details: NutrientDetails?, factor: Double = 1.0, locale: Locale = Locale.getDefault()): String? {
         if (details == null || details.isEmpty) return null
         val parts = listOfNotNull(
-            details.saturatedFatG?.let { "Sat fat ${grams(it * factor)} g" },
-            details.sugarG?.let { "Sugar ${grams(it * factor)} g" },
-            details.sodiumMg?.let { "Sodium ${milligrams(it * factor, locale)} mg" },
+            details.saturatedFatG?.let { L10n.s(R.string.nutrient_sat_fat_short, grams(it * factor)) },
+            details.sugarG?.let { L10n.s(R.string.nutrient_sugar_g, grams(it * factor)) },
+            details.sodiumMg?.let { L10n.s(R.string.nutrient_sodium_mg, milligrams(it * factor, locale)) },
         )
         return parts.joinToString(" - ")
     }
@@ -58,11 +60,11 @@ object NutrientDetailsText {
     fun dayRows(entries: List<FoodEntry>, locale: Locale = Locale.getDefault()): List<Row> {
         val totals = entries.nutrientTotals() ?: return emptyList()
         fun coverage(with: Int) =
-            if (with < totals.foods) " · from $with of ${totals.foods} foods" else ""
+            if (with < totals.foods) L10n.s(R.string.nutrient_coverage, with, totals.foods) else ""
         return listOfNotNull(
-            totals.saturatedFatG?.let { Row("Saturated fat", "${grams(it)} g" + coverage(totals.withSaturatedFat)) },
-            totals.sugarG?.let { Row("Sugar", "${grams(it)} g" + coverage(totals.withSugar)) },
-            totals.sodiumMg?.let { Row("Sodium", "${milligrams(it, locale)} mg" + coverage(totals.withSodium)) },
+            totals.saturatedFatG?.let { Row(L10n.s(R.string.nutrient_saturated_fat), L10n.s(R.string.grams_text, grams(it)) + coverage(totals.withSaturatedFat)) },
+            totals.sugarG?.let { Row(L10n.s(R.string.nutrient_sugar), L10n.s(R.string.grams_text, grams(it)) + coverage(totals.withSugar)) },
+            totals.sodiumMg?.let { Row(L10n.s(R.string.nutrient_sodium), L10n.s(R.string.mg_value, milligrams(it, locale)) + coverage(totals.withSodium)) },
         )
     }
 

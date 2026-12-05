@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.CopyName
 import com.dugcanlift.kit.RecipeTags
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /*
  * Cook week tools: Duplicate, Move and Add all to the list. LIFT superproject spec
@@ -19,15 +21,15 @@ object Duplicate {
     /** The copy's name: the kit's [CopyName] over every routine's name, in every folder. */
     fun routineName(original: Routine, all: List<Routine>): String = CopyName.next(original.name, all.map { it.name })
 
-    const val LABEL = "Duplicate"
+    val LABEL: String get() = L10n.s(R.string.dup_label)
 
     /** "Duplicate Turkey chili": so a screen reader does not hear a row of identical "Duplicate"s. */
-    fun accessibleName(name: String) = "Duplicate $name"
+    fun accessibleName(name: String) = L10n.s(R.string.dup_named, name)
 
     /** The routine sheet. LIFT cannot rename a routine later, so Duplicate asks for the name first. */
-    const val ROUTINE_TITLE = "Duplicate routine"
-    const val NAME = "Name"
-    const val CANCEL = "Cancel"
+    val ROUTINE_TITLE: String get() = L10n.s(R.string.dup_routine_title)
+    val NAME: String get() = L10n.s(R.string.gyms_name)
+    val CANCEL: String get() = L10n.s(R.string.common_cancel)
 
     /** Duplicate waits for a name. */
     fun canDuplicate(name: String): Boolean = name.isNotBlank()
@@ -38,23 +40,23 @@ object Duplicate {
      */
     fun rotationLine(routine: Routine): String? =
         routine.folder.trim().takeIf { it.isNotEmpty() }
-            ?.let { "The copy joins the $it folder, so it takes a turn in its rotation." }
+            ?.let { L10n.s(R.string.dup_rotation_line, it) }
 }
 
 /** Move a planned meal to another day or meal of the shown week (spec "20"). */
 object PlanMove {
 
-    const val LABEL = "Move"
-    const val DAY = "Day"
-    const val MEAL = "Meal"
-    const val CANCEL = "Cancel"
+    val LABEL: String get() = L10n.s(R.string.routine_move)
+    val DAY: String get() = L10n.s(R.string.move_day)
+    val MEAL: String get() = L10n.s(R.string.move_meal)
+    val CANCEL: String get() = L10n.s(R.string.common_cancel)
 
     /** The dialog's title, and the Move button's accessible name. */
-    fun title(recipeName: String) = "Move $recipeName"
+    fun title(recipeName: String) = L10n.s(R.string.move_title, recipeName)
 
     /** What a screen reader hears after a move, by drag or by the dialog. */
     fun announcement(recipeName: String, dayLabel: String, meal: Meal) =
-        "Moved $recipeName to $dayLabel, ${meal.label.lowercase()}."
+        L10n.s(R.string.move_announcement, recipeName, dayLabel, meal.label.lowercase(L10n.locale()))
 
     /** A logged meal is in the food log on its day: it has no Move and does not drag. */
     fun canMove(meal: PlannedMeal): Boolean = !meal.isLogged
@@ -87,13 +89,13 @@ object PlanMove {
 /** "Add all to the list": every recipe shown under a tag chip, at chosen servings (spec "30"). */
 object AddAll {
 
-    const val TITLE = "Add all to the list"
-    const val NO_INGREDIENTS = "No ingredients"
-    const val ADD = "Add"
-    const val CANCEL = "Cancel"
+    val TITLE: String get() = L10n.s(R.string.addall_title)
+    val NO_INGREDIENTS: String get() = L10n.s(R.string.addall_no_ingredients)
+    val ADD: String get() = L10n.s(R.string.common_add)
+    val CANCEL: String get() = L10n.s(R.string.common_cancel)
 
     /** "Thanksgiving · 5 recipes". */
-    fun heading(tag: String, count: Int) = "$tag · $count ${if (count == 1) "recipe" else "recipes"}"
+    fun heading(tag: String, count: Int) = L10n.p(R.plurals.addall_heading, count, tag, count)
 
     /** Each recipe's stepper starts at its own servings, as Add ingredients does, never under a step. */
     fun startingServings(recipes: List<Recipe>): Map<String, Double> =

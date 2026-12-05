@@ -9,6 +9,9 @@ import com.dugcanlift.kit.DoughStyles
 import com.dugcanlift.kit.DoughYeastType
 import java.math.BigDecimal
 import java.math.RoundingMode
+import androidx.annotation.StringRes
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /*
  * Cook -> Dough. The maths, the seed table and every string are the kit's (`DoughFormula`,
@@ -154,12 +157,14 @@ data class DoughState(
 }
 
 /** The five editable percentages, in the order the fields show them, with their labels. */
-enum class DoughPercentField(val label: String) {
-    WATER("Water %"),
-    SALT("Salt %"),
-    YEAST("Yeast %"),
-    OIL("Olive oil %"),
-    SUGAR("Sugar %");
+enum class DoughPercentField(@StringRes private val labelRes: Int) {
+    WATER(R.string.dough_water_pct),
+    SALT(R.string.dough_salt_pct),
+    YEAST(R.string.dough_yeast_pct),
+    OIL(R.string.dough_oil_pct),
+    SUGAR(R.string.dough_sugar_pct);
+
+    val label: String get() = L10n.s(labelRes)
 
     fun of(p: DoughPercents): Double = when (this) {
         WATER -> p.hydration

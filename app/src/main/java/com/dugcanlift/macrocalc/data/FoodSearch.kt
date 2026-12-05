@@ -8,6 +8,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import kotlin.math.roundToInt
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Looks up food in Open Food Facts — a free, open-data, community-maintained
@@ -70,13 +72,13 @@ object FoodSearch {
         try {
             val json = JSONObject(fetch(url))
             if (json.optInt("status", 0) != 1) {
-                return@withContext Outcome.Failure("No product found for that barcode.")
+                return@withContext Outcome.Failure(L10n.s(R.string.food_no_barcode))
             }
             val product = json.optJSONObject("product")
-                ?: return@withContext Outcome.Failure("No product found for that barcode.")
+                ?: return@withContext Outcome.Failure(L10n.s(R.string.food_no_barcode))
 
             val parsed = parseProduct(product)
-                ?: return@withContext Outcome.Failure("That product has no nutrition data.")
+                ?: return@withContext Outcome.Failure(L10n.s(R.string.food_no_nutrition))
 
             Outcome.Success(listOf(parsed))
         } catch (e: Exception) {
@@ -180,11 +182,11 @@ object FoodSearch {
     }
 
     private fun friendlyError(e: Exception): String = when (e) {
-        is java.net.UnknownHostException -> "No internet connection."
-        is java.net.SocketTimeoutException -> "Open Food Facts took too long to respond."
+        is java.net.UnknownHostException -> L10n.s(R.string.food_no_internet)
+        is java.net.SocketTimeoutException -> L10n.s(R.string.food_off_timeout)
         // Include the detail — a bare "couldn't reach" hides whether it's a
         // server error, a bad response, or something else entirely.
-        else -> "Couldn't reach Open Food Facts (${e.message ?: e.javaClass.simpleName})."
+        else -> L10n.s(R.string.food_off_unreachable, e.message ?: e.javaClass.simpleName)
     }
 }
 

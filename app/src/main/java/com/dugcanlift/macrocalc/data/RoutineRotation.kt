@@ -1,6 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * A folder of routines is a rotation: Push, Pull, Legs, Push… The routine up next is the one after
@@ -139,8 +141,8 @@ object RoutineRotation {
     fun listed(routines: List<Routine>): List<Routine> =
         if (routines.any { it.folder.isBlank() }) routines else routines.sortedBy { it.createdAt }
 
-    const val FOOTER = "A folder is a rotation: Up next is the routine after the last one you started from it."
+    val FOOTER: String get() = L10n.s(R.string.rotation_footer)
 
     /** Train's offer: "Up next: Pull · Push/Pull/Legs". */
-    fun offer(routineName: String, folder: String): String = "Up next: $routineName · $folder"
+    fun offer(routineName: String, folder: String): String = L10n.s(R.string.rotation_up_next, routineName, folder)
 }

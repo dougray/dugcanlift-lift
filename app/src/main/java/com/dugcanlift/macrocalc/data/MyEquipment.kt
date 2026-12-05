@@ -2,6 +2,8 @@ package com.dugcanlift.macrocalc.data
 
 import android.content.SharedPreferences
 import java.util.Locale
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The equipment someone has, which narrows exercise search to what they can actually do. Kept as
@@ -26,19 +28,19 @@ object MyEquipment {
      * Every equipment value in the bundled exercise data, in the order a gym is usually described.
      * `MyEquipmentTest` checks the data has no value missing from this list.
      */
-    val kinds: List<Kind> = listOf(
-        Kind("barbell", "Barbell"),
-        Kind("e-z curl bar", "EZ bar"),
-        Kind("dumbbell", "Dumbbells"),
-        Kind("kettlebells", "Kettlebells"),
-        Kind("cable", "Cable"),
-        Kind("machine", "Machines"),
-        Kind("bands", "Bands"),
-        Kind("medicine ball", "Medicine ball"),
-        Kind("exercise ball", "Exercise ball"),
-        Kind("foam roll", "Foam roller"),
-        Kind("body only", "Bodyweight"),
-        Kind("other", "Other"),
+    val kinds: List<Kind> get() = listOf(
+        Kind("barbell", L10n.s(R.string.equip_barbell)),
+        Kind("e-z curl bar", L10n.s(R.string.equip_ez_bar)),
+        Kind("dumbbell", L10n.s(R.string.equip_dumbbells)),
+        Kind("kettlebells", L10n.s(R.string.equip_kettlebells)),
+        Kind("cable", L10n.s(R.string.equip_cable)),
+        Kind("machine", L10n.s(R.string.equip_machines)),
+        Kind("bands", L10n.s(R.string.equip_bands)),
+        Kind("medicine ball", L10n.s(R.string.equip_medicine_ball)),
+        Kind("exercise ball", L10n.s(R.string.equip_exercise_ball)),
+        Kind("foam roll", L10n.s(R.string.equip_foam_roller)),
+        Kind("body only", L10n.s(R.string.equip_bodyweight)),
+        Kind("other", L10n.s(R.string.equip_other)),
     )
 
     fun normalised(equipment: String?): String = (equipment ?: "").trim().lowercase(Locale.ROOT)
@@ -69,17 +71,14 @@ object MyEquipment {
 
     /** Search's own line: "1 exercise needs equipment you don't have." */
     fun leftOutText(leftOut: Int): String =
-        if (leftOut == 1) "1 exercise needs equipment you don't have."
-        else "$leftOut exercises need equipment you don't have."
+        L10n.p(R.plurals.equip_left_out_search, leftOut, leftOut)
 
     /** The line above the results: narrowed, and by how much, or not narrowed at all. */
     fun statusText(filtering: Boolean, leftOut: Int): String = when {
-        !filtering -> "All equipment"
-        leftOut > 0 -> "Your equipment · $leftOut left out"
-        else -> "Your equipment"
+        !filtering -> L10n.s(R.string.equip_all)
+        leftOut > 0 -> L10n.s(R.string.equip_yours_left_out, leftOut)
+        else -> L10n.s(R.string.equip_yours)
     }
 
-    const val SETTINGS_FOOTER =
-        "Exercise search shows what you can do with what's switched on, and says how many it left out. " +
-            "An exercise with no equipment listed always shows."
+    val SETTINGS_FOOTER: String get() = L10n.s(R.string.equip_footer)
 }

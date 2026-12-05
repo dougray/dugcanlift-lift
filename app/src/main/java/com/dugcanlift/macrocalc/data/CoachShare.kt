@@ -22,6 +22,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * Turns a stretch of this phone's log into one link and hands it to the email
@@ -326,34 +328,34 @@ object CoachShare {
      */
     fun includedSummary(store: CoachStore, goal: MacroResult?, stepsAvailable: Boolean, hasTape: Boolean = false): String {
         val items = mutableListOf<String>()
-        if (store.lifterName.isNotBlank()) items += "your name"
+        if (store.lifterName.isNotBlank()) items += L10n.s(R.string.coachinc_name)
         val profile = store.profile
         val profileParts = listOfNotNull(
-            "sex".takeIf { !profile?.sex.isNullOrBlank() },
-            "age".takeIf { (profile?.age ?: 0) > 0 },
-            "height".takeIf { (profile?.heightIn ?: 0.0) > 0 }
+            L10n.s(R.string.coachinc_sex).takeIf { !profile?.sex.isNullOrBlank() },
+            L10n.s(R.string.coachinc_age).takeIf { (profile?.age ?: 0) > 0 },
+            L10n.s(R.string.coachinc_height).takeIf { (profile?.heightIn ?: 0.0) > 0 }
         )
         if (profileParts.isNotEmpty()) items += joinWithAnd(profileParts)
-        if (store.bodyweights().isNotEmpty()) items += "bodyweight"
-        if (hasTape) items += "tape measurements"
-        if (goal != null) items += "your calorie and macro goal"
-        items += "every workout set"
-        items += if (store.itemisedFood) "every food you logged" else "daily food totals"
-        items += "your runs, walks and hikes"
-        if (store.sendLastRoute) items += "the trimmed map of your last route"
-        if (store.sendSteps && stepsAvailable) items += "daily steps from Health Connect"
+        if (store.bodyweights().isNotEmpty()) items += L10n.s(R.string.coachinc_bodyweight)
+        if (hasTape) items += L10n.s(R.string.coachinc_tape)
+        if (goal != null) items += L10n.s(R.string.coachinc_goal)
+        items += L10n.s(R.string.coachinc_sets)
+        items += L10n.s(if (store.itemisedFood) R.string.coachinc_foods else R.string.coachinc_food_totals)
+        items += L10n.s(R.string.coachinc_outdoor)
+        if (store.sendLastRoute) items += L10n.s(R.string.coachinc_route)
+        if (store.sendSteps && stepsAvailable) items += L10n.s(R.string.coachinc_steps)
         // Semicolons between items, because items such as "sex, age and height"
         // carry their own commas.
         val list = if (items.size <= 2) joinWithAnd(items)
-            else items.dropLast(1).joinToString("; ") + "; and " + items.last()
-        return "The email includes $list."
+            else items.dropLast(1).joinToString("; ") + L10n.s(R.string.coachinc_semicolon_and, items.last())
+        return L10n.s(R.string.coachinc_includes, list)
     }
 
     private fun joinWithAnd(items: List<String>): String = when (items.size) {
         0 -> ""
         1 -> items[0]
-        2 -> "${items[0]} and ${items[1]}"
-        else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
+        2 -> L10n.s(R.string.list_two, items[0], items[1])
+        else -> items.dropLast(1).joinToString(", ") + L10n.s(R.string.list_and_last, items.last())
     }
 
     /* ---------- the part the coach reads without tapping ---------- */

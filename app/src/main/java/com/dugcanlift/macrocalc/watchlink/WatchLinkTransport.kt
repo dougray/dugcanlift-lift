@@ -67,6 +67,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.util.UUID
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The phone's end of LIFT Link: a GATT **central** that finds the watch, bonds with it, and moves
@@ -227,12 +229,12 @@ class WatchLinkTransport private constructor(context: Context) {
         val reason = unavailableReason(forScan = true)
         if (reason != null) { _status.value = Status.Unavailable(reason); return }
         val scanner = manager?.adapter?.bluetoothLeScanner
-            ?: run { _status.value = Status.Unavailable("Bluetooth is not ready."); return }
+            ?: run { _status.value = Status.Unavailable(L10n.s(R.string.wl_bt_not_ready)); return }
         _found.value = emptyList()
         val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid(LinkProtocol.SERVICE_UUID))).build()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         runCatching { scanner.startScan(listOf(filter), settings, scanCallback) }
-            .onFailure { _status.value = Status.Unavailable("Could not start looking for your watch."); return }
+            .onFailure { _status.value = Status.Unavailable(L10n.s(R.string.wl_scan_start_failed)); return }
         _status.value = Status.Scanning
         // A scan left running is a battery drain and, on Android 7+, a scan started five times in
         // thirty seconds is silently refused. Thirty seconds is enough to find a watch at arm's
@@ -263,7 +265,7 @@ class WatchLinkTransport private constructor(context: Context) {
         }
 
         override fun onScanFailed(errorCode: Int) {
-            main.post { _status.value = Status.Unavailable("Could not look for your watch (error $errorCode).") }
+            main.post { _status.value = Status.Unavailable(L10n.s(R.string.wl_scan_failed, errorCode)) }
         }
     }
 
@@ -327,7 +329,7 @@ class WatchLinkTransport private constructor(context: Context) {
         val current = session ?: return false
         if (current.state != LinkState.READY) return false
         queue(current.pushPlan(plan))
-        _lastEvent.value = "Sent ${plan.name} · ${plan.exercises.size} exercise${if (plan.exercises.size == 1) "" else "s"}"
+        _lastEvent.value = L10n.p(R.plurals.wl_sent, plan.exercises.size, plan.name, plan.exercises.size)
         return true
     }
 
@@ -420,7 +422,7 @@ class WatchLinkTransport private constructor(context: Context) {
             rx = service?.getCharacteristic(uuid(LinkProtocol.RX_CHARACTERISTIC_UUID))
             tx = service?.getCharacteristic(uuid(LinkProtocol.TX_CHARACTERISTIC_UUID))
             if (rx == null || tx == null) {
-                fail("That device is not running LIFT.")
+                fail(L10n.s(R.string.wl_not_lift))
                 return@post
             }
             enableNotifications(g)
@@ -434,7 +436,7 @@ class WatchLinkTransport private constructor(context: Context) {
                 BluetoothGatt.GATT_SUCCESS -> startSession(g)
                 // The CCCD is encrypted, so an unbonded phone lands here. Bond, then try again.
                 GATT_INSUFFICIENT_AUTHENTICATION, GATT_INSUFFICIENT_ENCRYPTION -> awaitBond(g)
-                else -> fail("The watch would not open the link (status $status).")
+                else -> fail(L10n.s(R.string.wl_open_status, status))
             }
         }
         }
@@ -473,7 +475,7 @@ class WatchLinkTransport private constructor(context: Context) {
     private fun enableNotifications(g: BluetoothGatt) {
         val characteristic = tx ?: return
         g.setCharacteristicNotification(characteristic, true)
-        val cccd = characteristic.getDescriptor(uuid(LinkProtocol.CCCD_UUID)) ?: return fail("The watch's link is incomplete.")
+        val cccd = characteristic.getDescriptor(uuid(LinkProtocol.CCCD_UUID)) ?: return fail(L10n.s(R.string.wl_incomplete))
         notificationsPending = true
         val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
@@ -481,7 +483,7 @@ class WatchLinkTransport private constructor(context: Context) {
             cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             g.writeDescriptor(cccd)
         }
-        if (!started) fail("Could not open the link to the watch.")
+        if (!started) fail(L10n.s(R.string.wl_open_failed))
     }
 
     /** The link is encrypted and notifications are on: say hello. */
@@ -517,7 +519,7 @@ class WatchLinkTransport private constructor(context: Context) {
                     if (changed?.address != device.address) return
                     when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)) {
                         BluetoothDevice.BOND_BONDED -> main.post { onBonded(g) }
-                        BluetoothDevice.BOND_NONE -> main.post { fail("Bluetooth pairing did not complete.") }
+                        BluetoothDevice.BOND_NONE -> main.post { fail(L10n.s(R.string.wl_pairing_incomplete)) }
                     }
                 }
             }
@@ -586,19 +588,19 @@ class WatchLinkTransport private constructor(context: Context) {
                     if (ready != null && list != null) shoppingFeed.onLinkReady(ready, list)?.let(::queue)
                 }
                 LinkEvent.PairingRejected -> {
-                    fail("Pairing was refused.")
+                    fail(L10n.s(R.string.wl_pairing_refused))
                 }
                 LinkEvent.PlanRequested -> pushToday()
                 is LinkEvent.SetLogged -> onSetLogged(event.report)
                 is LinkEvent.SessionFinished -> onSessionFinished(event.session)
                 is LinkEvent.Acknowledged -> if (event.ack.ackType == MessageType.PLAN_PUSHED) {
-                    _lastEvent.value = "Watch has the plan (revision ${event.ack.revision})"
+                    _lastEvent.value = L10n.s(R.string.wl_has_plan, event.ack.revision)
                 }
-                is LinkEvent.Refused -> _lastEvent.value = "Watch refused a message: ${event.error.error.name}"
+                is LinkEvent.Refused -> _lastEvent.value = L10n.s(R.string.wl_refused, event.error.error.name)
                 is LinkEvent.Failed -> fail(
                     if (event.error.error == LinkError.UNSUPPORTED_VERSION)
-                        "The watch app and this app speak different versions. Update both."
-                    else "The link failed (${event.error.error.name})."
+                        L10n.s(R.string.wl_versions)
+                    else L10n.s(R.string.wl_failed, event.error.error.name)
                 )
                 is LinkEvent.PlanReceived -> Unit   // only a watch receives plans; the session refuses it here
                 // The phone is not the watch: a start or stop request is the watch's to act on, and
@@ -616,7 +618,7 @@ class WatchLinkTransport private constructor(context: Context) {
      * says so, and storing both would mean reconciling a half-session against a whole one.
      */
     private fun onSetLogged(report: LoggedSetReport) {
-        val weight = report.set.weightKg?.let { "${WatchPlanMapper.kgToLb(it).let { lb -> if (lb % 1.0 == 0.0) lb.toLong().toString() else lb.toString() }} lb" }
+        val weight = report.set.weightKg?.let { L10n.s(R.string.lb_value, WatchPlanMapper.kgToLb(it).let { lb -> if (lb % 1.0 == 0.0) lb.toLong().toString() else lb.toString() }) }
         val reps = report.set.reps?.let { "× $it" }
         _lastEvent.value = listOfNotNull(report.exerciseName, weight, reps).joinToString(" ")
     }
@@ -639,10 +641,10 @@ class WatchLinkTransport private constructor(context: Context) {
                 queue(current.acknowledge(LinkAck(MessageType.SESSION_FINISHED, finished.sessionId, finished.revision, outcome)))
             }
             _lastEvent.value = when (outcome) {
-                AckOutcome.INSERTED -> "Saved ${finished.name.ifBlank { "a session" }} from the watch"
-                AckOutcome.ACCEPTED -> "Updated ${finished.name.ifBlank { "a session" }} from the watch"
-                AckOutcome.IDEMPOTENT -> "Already had that session"
-                AckOutcome.IGNORED -> "Kept your edits to ${finished.name.ifBlank { "that session" }}"
+                AckOutcome.INSERTED -> L10n.s(R.string.wl_saved, finished.name.ifBlank { L10n.s(R.string.wl_a_session) })
+                AckOutcome.ACCEPTED -> L10n.s(R.string.wl_updated, finished.name.ifBlank { L10n.s(R.string.wl_a_session) })
+                AckOutcome.IDEMPOTENT -> L10n.s(R.string.wl_already_had)
+                AckOutcome.IGNORED -> L10n.s(R.string.wl_kept_edits, finished.name.ifBlank { L10n.s(R.string.wl_that_session) })
             }
         }
     }
@@ -693,16 +695,16 @@ class WatchLinkTransport private constructor(context: Context) {
 
     /** Why the link cannot run right now, in words for the card, or null when it can. */
     fun unavailableReason(forScan: Boolean): String? {
-        val adapter = manager?.adapter ?: return "This phone has no Bluetooth."
-        if (!adapter.isEnabled) return "Turn Bluetooth on."
-        if (!hasPermission(connectPermission)) return "LIFT needs permission to connect to your watch."
+        val adapter = manager?.adapter ?: return L10n.s(R.string.wl_no_bt)
+        if (!adapter.isEnabled) return L10n.s(R.string.wl_turn_bt_on)
+        if (!hasPermission(connectPermission)) return L10n.s(R.string.wl_need_connect)
         if (forScan) {
-            if (!hasPermission(scanPermission)) return "LIFT needs permission to find your watch."
+            if (!hasPermission(scanPermission)) return L10n.s(R.string.wl_need_scan)
             // Android 11 and older tie BLE scanning to location services being on, even with the
             // permission granted. Android 12+ does not, because the scan permission says
             // neverForLocation.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && !locationOn()) {
-                return "Android 11 and older need Location turned on to find a watch."
+                return L10n.s(R.string.wl_location_off)
             }
         }
         return null

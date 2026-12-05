@@ -6,6 +6,8 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.TimeZone
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
 
 /**
  * The one line a run shows for VO2 max: `VO2 max 46.2 · Nov 8`.
@@ -37,7 +39,7 @@ object VO2MaxText {
         val number = number(value) ?: return null
         val date = DateTimeFormatter.ofPattern(monthDayPattern(locale), locale)
             .format(Instant.ofEpochMilli(dateEpochMs).atZone(timeZone.toZoneId()))
-        return "VO2 max $number · $date"
+        return L10n.s(R.string.vo2_line, number, date)
     }
 
     /**

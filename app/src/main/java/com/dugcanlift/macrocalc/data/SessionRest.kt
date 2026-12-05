@@ -1,5 +1,8 @@
 package com.dugcanlift.macrocalc.data
 
+import com.dugcanlift.macrocalc.R
+import com.dugcanlift.macrocalc.L10n
+
 /**
  * What ticking a set done starts, once the session knows its supersets, drop sets and rest-pause
  * sets (PLAN-FORMAT "Set types", the LIFT superproject's `2026-10-28-set-types-design.md` "The rest
@@ -119,14 +122,14 @@ object SessionRest {
         // The round is not over while another of its sets is still to do.
         if (ticked.grouped) {
             steps.firstOrNull { it.block == ticked.block && it.round == ticked.round && waiting(it) }?.let { other ->
-                return After.NoRest("Next: ${exercises[other.exercise].name}")
+                return After.NoRest(L10n.s(R.string.rest_next, exercises[other.exercise].name))
             }
         }
 
         val next = steps.drop(position + 1).firstOrNull(::waiting)
             ?: return After.Rest(restSeconds, before = exercises[ticked.exercise].restName)
         return when (set(next).kind) {
-            SetKind.DROP -> After.NoRest("Drop set next")
+            SetKind.DROP -> After.NoRest(L10n.s(R.string.rest_drop_next))
             SetKind.REST_PAUSE -> After.Rest(REST_PAUSE_SECONDS, before = exercises[next.exercise].restName)
             null -> {
                 // Back to whatever comes next inside a group; otherwise the exercise just ticked,
