@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.CookMode
 import com.dugcanlift.kit.IngredientParser
 import com.dugcanlift.macrocalc.COOK_BACK
@@ -15,6 +17,7 @@ import org.junit.Test
  * Cook mode as this build feeds it: a [Recipe]'s own steps, servings and ingredients straight into
  * the kit's [CookMode] (plan 2 Task 7). The rules themselves are the kit's and tested there.
  */
+@RunWith(RobolectricTestRunner::class)
 class CookModeIngredientsTest {
 
     private fun recipe(servings: Double, vararg lines: String, steps: List<String> = listOf("Cook.")) =

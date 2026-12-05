@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,6 +18,7 @@ import java.time.ZoneOffset
  * stores pounds; plus what this build does differently -- two workouts on a day kept as two
  * sessions, a zero read as a blank. Warm-ups are kept as warm-ups, as on the iPhone.
  */
+@RunWith(RobolectricTestRunner::class)
 class WorkoutCsvTest {
 
     private fun fixture(name: String): String =

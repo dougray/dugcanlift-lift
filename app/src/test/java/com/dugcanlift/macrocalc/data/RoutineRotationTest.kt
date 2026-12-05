@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -10,6 +12,7 @@ import java.util.UUID
  * record needs: which routine a session came from is its name or a booking's started session id,
  * not an exercise ref, and a tie in when routines were made goes by the order they were saved.
  */
+@RunWith(RobolectricTestRunner::class)
 class RoutineRotationTest {
     private val start = 1_800_000_000_000L
 

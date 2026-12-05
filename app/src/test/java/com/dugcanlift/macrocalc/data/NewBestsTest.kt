@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.kit.DayKey
 import com.dugcanlift.kit.PersonalBests
 import org.json.JSONArray
@@ -12,6 +14,7 @@ import org.junit.Test
  * [NewBests.results]: each case's lifts become a day's logged exercises and each earlier day a
  * session of its own, so the app's pooling, keying and warm-up flag are what is checked.
  */
+@RunWith(RobolectricTestRunner::class)
 class NewBestsTest {
 
     private val day = "2026-12-02"

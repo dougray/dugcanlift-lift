@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -12,6 +14,7 @@ import java.io.File
  * Run against the **shipped assets**, both of them, because the thing most
  * worth proving about a starter split is that it agrees with the library.
  */
+@RunWith(RobolectricTestRunner::class)
 class StarterSplitsTest {
 
     private val splits: List<Routine> by lazy {

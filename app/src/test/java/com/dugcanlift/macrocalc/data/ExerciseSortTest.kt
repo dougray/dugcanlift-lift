@@ -1,9 +1,12 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** The Add Exercise picker's Sort (spec item 26): Recent, Most done, A to Z, by name|equipment. */
+@RunWith(RobolectricTestRunner::class)
 class ExerciseSortTest {
 
     private fun day(date: String, vararg lifts: Pair<String, String>) = WorkoutSession(

@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.HeartRateAccessOffer
 import com.dugcanlift.macrocalc.data.HeartRateHistory
@@ -62,6 +64,7 @@ class FakeVO2History(var estimates: List<VO2MaxEstimate> = emptyList()) : VO2Max
  * radio or a Health Connect store.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class RunHeartRatePipelineTest {
     private val start = 1_000_000L
     private val end = start + 3_600_000L

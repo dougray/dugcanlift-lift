@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,6 +17,7 @@ import java.util.TimeZone
  * estimate is no line at all. Plain JVM: the month-and-day pattern is handed in, so this file never
  * needs Android; [VO2MaxTextLocaleTest] covers the reader's own pattern.
  */
+@RunWith(RobolectricTestRunner::class)
 class VO2MaxTextTest {
 
     private val enUS = Locale.US

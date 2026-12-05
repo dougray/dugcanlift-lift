@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.data.AddedHeartRateDevice
 import com.dugcanlift.macrocalc.data.HeartRateSetting
 import com.dugcanlift.macrocalc.watchlink.WatchHeartRateLink
@@ -75,6 +77,7 @@ class ThrowingWatch(
  * test runs in `backgroundScope`, which fails the test on any throw that escapes the controller.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class RunHeartRateStrayErrorTest {
     private val polar = AddedHeartRateDevice("AA:BB:CC:DD:EE:01", "Polar H10")
     private val t0 = 1_762_800_000_000L

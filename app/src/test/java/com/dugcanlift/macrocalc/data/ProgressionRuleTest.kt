@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,6 +12,7 @@ import java.util.Locale
  * A port of LIFT iPhone's `ProgressionRuleTests`, case for case, then the gates and "Use" as this
  * build's data has them: a routine found by name, no done tick, pounds only.
  */
+@RunWith(RobolectricTestRunner::class)
 class ProgressionRuleTest {
     private val monday = "2027-01-04"
     private val earlier = "2026-12-29"

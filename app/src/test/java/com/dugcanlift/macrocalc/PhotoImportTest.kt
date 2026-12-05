@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +14,7 @@ import org.junit.Test
  * state the editor shows, and what the release build ships. The reading itself is the kit's
  * `:liftocr`, tested there on an emulator against the shared pictures.
  */
+@RunWith(RobolectricTestRunner::class)
 class PhotoImportTest {
 
     @Test

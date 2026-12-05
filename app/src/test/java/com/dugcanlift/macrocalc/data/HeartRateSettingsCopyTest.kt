@@ -1,9 +1,12 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** The Settings rows and words, pinned verbatim: Doug approved this copy. */
+@RunWith(RobolectricTestRunner::class)
 class HeartRateSettingsCopyTest {
     private val a = AddedHeartRateDevice("AA:BB:CC:DD:EE:01", "Polar H10")
     private val b = AddedHeartRateDevice("AA:BB:CC:DD:EE:02", "")

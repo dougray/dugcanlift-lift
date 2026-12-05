@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import com.dugcanlift.macrocalc.MacroResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -10,6 +12,7 @@ import org.junit.Test
  * things only Android has: the total read against [RoadFood.entryFor]'s own
  * entries, and the saved form `rememberSaveable` keeps.
  */
+@RunWith(RobolectricTestRunner::class)
 class RoadFoodMealTest {
     private val sandwich = RoadFoodItem(id = "x-sandwich", name = "Sandwich", kcal = 420.4, proteinG = 31.6, fatG = 12.0, carbsG = 40.0)
     private val milk = RoadFoodItem(id = "x-milk", name = "1% Milk", kcal = 100.0, proteinG = 8.0, fatG = 2.5, carbsG = 12.0)

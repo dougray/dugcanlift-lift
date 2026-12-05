@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -8,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The routine editor and Arrange (spec item 28), as [RoutineEditing]'s rules. */
+@RunWith(RobolectricTestRunner::class)
 class RoutineEditingTest {
 
     private fun ex(name: String, group: Int? = null) = RoutineExercise(name = name, equipment = "Barbell", group = group)

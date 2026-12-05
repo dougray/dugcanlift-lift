@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -9,6 +11,7 @@ import org.junit.Test
  * A port of LIFT iPhone's `RoadFoodAllergensTests`, case for case, plus the
  * Avoid row's sentence, which the iPhone keeps in its view.
  */
+@RunWith(RobolectricTestRunner::class)
 class RoadFoodAllergensTest {
     private fun item(id: String, allergens: List<String>?) =
         RoadFoodItem(id = id, name = id, kcal = 300.0, proteinG = 20.0, fatG = 10.0, carbsG = 30.0, allergens = allergens)

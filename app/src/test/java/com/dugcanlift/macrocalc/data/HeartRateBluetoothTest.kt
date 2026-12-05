@@ -1,5 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,6 +12,7 @@ import org.junit.Test
  * The Bluetooth heart rate path that needs no radio. Twin of lift-ios's HeartRateCentralTests: the
  * radio itself (`HeartRateCentral`) is a thin shell over these. Plain JVM, no framework type.
  */
+@RunWith(RobolectricTestRunner::class)
 class HeartRateBluetoothTest {
     private val a = "AA:BB:CC:DD:EE:01"
     private val b = "AA:BB:CC:DD:EE:02"
