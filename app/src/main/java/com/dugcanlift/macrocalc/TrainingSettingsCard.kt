@@ -48,6 +48,8 @@ import com.dugcanlift.macrocalc.data.SettingsStore
 import com.dugcanlift.macrocalc.ui.theme.dclAccentText
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Home's training settings: "Suggest the next weight" ([ProgressionRule]) and My equipment
@@ -70,9 +72,9 @@ fun TrainingSettingsCard() {
 
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Training settings", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.ts_title), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
             Spacer(modifier = Modifier.height(8.dp))
-            SwitchRow(label = "Suggest the next weight", checked = suggests) {
+            SwitchRow(label = stringResource(R.string.ts_suggest_next), checked = suggests) {
                 suggests = it
                 settings.suggestsNextWeight = it
             }
@@ -86,7 +88,7 @@ fun TrainingSettingsCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            SwitchRow(label = "Suggest warmups", checked = suggestsWarmups) {
+            SwitchRow(label = stringResource(R.string.ts_suggest_warmups), checked = suggestsWarmups) {
                 suggestsWarmups = it
                 settings.suggestsWarmups = it
             }
@@ -96,7 +98,7 @@ fun TrainingSettingsCard() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(12.dp))
-            SwitchRow(label = "Show effort as RIR", checked = rir) {
+            SwitchRow(label = stringResource(R.string.ts_rir), checked = rir) {
                 rir = it
                 settings.showsEffortAsRir = it
             }
@@ -109,7 +111,7 @@ fun TrainingSettingsCard() {
             // The live session: LIFT iPhone's Settings › Training rows, in its order.
             Spacer(modifier = Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "Rest between sets", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(text = stringResource(R.string.ts_rest_between), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 TextButton(
                     onClick = {
                         restSeconds = (restSeconds - RestBetweenSets.STEP).coerceIn(RestBetweenSets.RANGE)
@@ -117,7 +119,7 @@ fun TrainingSettingsCard() {
                     },
                     enabled = restSeconds > RestBetweenSets.RANGE.first,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "Fifteen seconds less" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.rest_less_15) }
                 ) { Text("−") }
                 Text(text = RestCountdown.clock(restSeconds.toDouble()), style = MaterialTheme.typography.bodyLarge)
                 TextButton(
@@ -127,10 +129,10 @@ fun TrainingSettingsCard() {
                     },
                     enabled = restSeconds < RestBetweenSets.RANGE.last,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "Fifteen seconds more" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.rest_more_15) }
                 ) { Text("+") }
             }
-            SwitchRow(label = "Keep the screen on", checked = keepsScreenOn) {
+            SwitchRow(label = stringResource(R.string.ts_keep_screen_on), checked = keepsScreenOn) {
                 keepsScreenOn = it
                 live.setKeepsScreenOn(it)
             }
@@ -160,9 +162,9 @@ internal fun GymsSettings(settings: SettingsStore, startOpen: String? = null) {
         settings.gyms = updated
     }
 
-    Text(text = "Gyms", style = MaterialTheme.typography.bodyLarge)
+    Text(text = stringResource(R.string.gyms_title), style = MaterialTheme.typography.bodyLarge)
     Text(
-        text = "Each gym's equipment narrows exercise search to what you have there.",
+        text = stringResource(R.string.gyms_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -171,19 +173,19 @@ internal fun GymsSettings(settings: SettingsStore, startOpen: String? = null) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = gym.name, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = if (gym.id == gyms.current) "Current" else "",
+                    text = if (gym.id == gyms.current) stringResource(R.string.gyms_current) else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             TextButton(onClick = { open = if (open == gym.id) null else gym.id }, colors = dclTextButtonColors()) {
-                Text(if (open == gym.id) "Done" else "Open", maxLines = 1)
+                Text(stringResource(if (open == gym.id) R.string.common_done else R.string.common_open), maxLines = 1)
             }
         }
         if (open == gym.id) {
             GymEditor(gym, onChange = { changed -> save(gyms.update(gym.id) { changed }) })
             if (gyms.canDelete(gym.id)) {
-                TextButton(onClick = { deleting = gym }, colors = dclTextButtonColors()) { Text("Delete gym") }
+                TextButton(onClick = { deleting = gym }, colors = dclTextButtonColors()) { Text(stringResource(R.string.gyms_delete)) }
             }
         }
     }
@@ -191,7 +193,7 @@ internal fun GymsSettings(settings: SettingsStore, startOpen: String? = null) {
         val updated = gyms.adding("")
         save(updated)
         open = updated.current
-    }, colors = dclTextButtonColors()) { Text("Add a gym") }
+    }, colors = dclTextButtonColors()) { Text(stringResource(R.string.gyms_add)) }
 
     deleting?.let { gym ->
         AlertDialog(
@@ -203,10 +205,10 @@ internal fun GymsSettings(settings: SettingsStore, startOpen: String? = null) {
                     save(gyms.deleting(gym.id))
                     if (open == gym.id) open = null
                     deleting = null
-                }, colors = dclTextButtonColors()) { Text("Delete") }
+                }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }, colors = dclTextButtonColors()) { Text("Cancel") }
+                TextButton(onClick = { deleting = null }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -223,7 +225,7 @@ private fun GymEditor(gym: Gym, onChange: (Gym) -> Unit) {
                 name = input
                 input.trim().takeIf { it.isNotEmpty() }?.let { onChange(gym.copy(name = it)) }
             },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.gyms_name)) },
             singleLine = true,
             colors = dclTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
@@ -231,12 +233,17 @@ private fun GymEditor(gym: Gym, onChange: (Gym) -> Unit) {
         listOf("Equipment", "Plates and bars", "Dumbbells").forEach { section ->
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = section, style = MaterialTheme.typography.bodyLarge)
+                    Text(text = stringResource(gymSectionLabel(section)), style = MaterialTheme.typography.bodyLarge)
                     val detail = when (section) {
-                        "Equipment" -> if (gym.notOwned.isEmpty()) "All of it"
-                            else "${MyEquipment.kinds.count { it.id !in gym.notOwned }} of ${MyEquipment.kinds.size}"
-                        "Dumbbells" -> if (gym.dumbbells.isEmpty()) "None"
-                            else "${PlateMath.text(gym.dumbbells.first())} to ${PlateMath.text(gym.dumbbells.last())} lb, ${gym.dumbbells.size} pairs"
+                        "Equipment" -> if (gym.notOwned.isEmpty()) stringResource(R.string.gyms_all_of_it)
+                            else stringResource(R.string.gyms_n_of_m, MyEquipment.kinds.count { it.id !in gym.notOwned }, MyEquipment.kinds.size)
+                        "Dumbbells" -> if (gym.dumbbells.isEmpty()) stringResource(R.string.gyms_none)
+                            else stringResource(
+                                R.string.gyms_dumbbell_range,
+                                PlateMath.text(gym.dumbbells.first()),
+                                PlateMath.text(gym.dumbbells.last()),
+                                pluralStringResource(R.plurals.count_pairs_always, gym.dumbbells.size, gym.dumbbells.size)
+                            )
                         else -> ""
                     }
                     if (detail.isNotEmpty()) {
@@ -248,7 +255,7 @@ private fun GymEditor(gym: Gym, onChange: (Gym) -> Unit) {
                     }
                 }
                 TextButton(onClick = { showing = if (showing == section) null else section }, colors = dclTextButtonColors()) {
-                    Text(if (showing == section) "Done" else "Choose", maxLines = 1)
+                    Text(stringResource(if (showing == section) R.string.common_done else R.string.gyms_choose), maxLines = 1)
                 }
             }
             if (showing == section) when (section) {
@@ -265,7 +272,7 @@ private fun GymEditor(gym: Gym, onChange: (Gym) -> Unit) {
                     )
                     if (gym.notOwned.isNotEmpty()) {
                         TextButton(onClick = { onChange(gym.copy(notOwned = emptySet())) }, colors = dclTextButtonColors()) {
-                            Text("I have all of it")
+                            Text(stringResource(R.string.gyms_have_all))
                         }
                     }
                 }
@@ -286,30 +293,34 @@ private fun DumbbellSettings(gym: Gym, onChange: (List<Double>) -> Unit) {
             text = input
             onChange(Gyms.sortedWeights(input.split(',', ' ').mapNotNull { it.trim().toDoubleOrNull() }))
         },
-        label = { Text("Dumbbells (lb)") },
+        label = { Text(stringResource(R.string.gyms_dumbbells_lb)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         colors = dclTextFieldColors(),
         modifier = Modifier.fillMaxWidth()
     )
     Text(
-        text = "The weights you have, separated by commas. A dumbbell lift's next weight goes up to the next one you have.",
+        text = stringResource(R.string.gyms_dumbbells_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     TextButton(onClick = {
         text = Gyms.DEFAULT_DUMBBELLS_LB.joinToString(", ") { PlateMath.text(it) }
         onChange(Gyms.DEFAULT_DUMBBELLS_LB)
-    }, colors = dclTextButtonColors()) { Text("5 to 100 lb by 5") }
+    }, colors = dclTextButtonColors()) { Text(stringResource(R.string.gyms_default_dumbbells)) }
 }
 
 /**
  * LIFT iPhone's Settings › Training footer, word for word but for its Apple Watch sentence: this
  * build's watch rests for its own default, not this setting.
  */
-internal const val LIVE_SESSION_SETTINGS_TEXT =
-    "In a live session, tick a set done to start your rest. If you allow notifications, LIFT tells " +
-        "you when it's over, even with your phone locked. While a live session is running, the screen " +
-        "doesn't lock. Plates and bars work out what to load for a set on a bar."
+internal val LIVE_SESSION_SETTINGS_TEXT: String get() = L10n.s(R.string.ts_live_session_text)
+
+/** The words for a gym's section; the section names themselves are keys. */
+private fun gymSectionLabel(section: String): Int = when (section) {
+    "Equipment" -> R.string.gyms_equipment
+    "Plates and bars" -> R.string.gyms_plates_bars
+    else -> R.string.gyms_dumbbells
+}
 
 /**
  * Plates and bars: what each bar weighs and which plates are on the rack, in pounds. LIFT iPhone's
@@ -318,7 +329,7 @@ internal const val LIVE_SESSION_SETTINGS_TEXT =
 @Composable
 private fun PlateSettings(setup: PlateSetup, onChange: (PlateSetup) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(text = "Bars", style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.plates_bars), style = MaterialTheme.typography.labelLarge)
         BarKind.entries.forEach { bar ->
             // Typed into local text, so a half-typed "4" is not stored as a 4 lb bar and re-shown.
             var text by remember(bar) { mutableStateOf(PlateMath.text(setup.barWeight(bar))) }
@@ -331,27 +342,27 @@ private fun PlateSettings(setup: PlateSetup, onChange: (PlateSetup) -> Unit) {
                         text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let { onChange(setup.withBar(bar, it)) }
                     },
                     singleLine = true,
-                    suffix = { Text("lb") },
+                    suffix = { Text(stringResource(R.string.unit_lb)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = dclTextFieldColors(),
-                    modifier = Modifier.width(120.dp).semantics { contentDescription = "${bar.displayName} weight, lb" }
+                    modifier = Modifier.width(120.dp).semantics { contentDescription = L10n.s(R.string.plates_bar_weight_a11y, bar.displayName) }
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
         }
         Text(
-            text = "What the bar weighs on its own. Smith machine bars vary; check yours.",
+            text = stringResource(R.string.plates_bar_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = "Plates", style = MaterialTheme.typography.labelLarge)
+        Text(text = stringResource(R.string.plates_plates), style = MaterialTheme.typography.labelLarge)
         setup.plates.forEach { plate ->
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "${PlateMath.text(plate.weight)} lb", style = MaterialTheme.typography.bodyLarge)
+                    Text(text = stringResource(R.string.plates_weight_lb, PlateMath.text(plate.weight)), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        text = if (plate.pairs == 0) "None" else "${plate.pairs} pair${if (plate.pairs == 1) "" else "s"}",
+                        text = if (plate.pairs == 0) stringResource(R.string.gyms_none) else pluralStringResource(R.plurals.count_pairs, plate.pairs, plate.pairs),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -360,23 +371,23 @@ private fun PlateSettings(setup: PlateSetup, onChange: (PlateSetup) -> Unit) {
                     onClick = { onChange(setup.withPairs(plate.pairs - 1, plate.weight)) },
                     enabled = plate.pairs > 0,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "One pair fewer of ${PlateMath.text(plate.weight)} lb" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.plates_fewer_a11y, PlateMath.text(plate.weight)) }
                 ) { Text("−") }
                 TextButton(
                     onClick = { onChange(setup.withPairs(plate.pairs + 1, plate.weight)) },
                     enabled = plate.pairs < PlateSetup.MOST_PAIRS,
                     colors = dclTextButtonColors(),
-                    modifier = Modifier.semantics { contentDescription = "One pair more of ${PlateMath.text(plate.weight)} lb" }
+                    modifier = Modifier.semantics { contentDescription = L10n.s(R.string.plates_more_a11y, PlateMath.text(plate.weight)) }
                 ) { Text("+") }
             }
         }
         Text(
-            text = "Pairs, because a plate goes on each end. When your plates can't make a set's weight exactly, LIFT shows the closest load under it.",
+            text = stringResource(R.string.plates_pairs_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         TextButton(onClick = { onChange(PlateSetup.standard()) }, colors = dclTextButtonColors()) {
-            Text("Reset to a standard gym")
+            Text(stringResource(R.string.plates_reset))
         }
     }
 }

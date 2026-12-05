@@ -68,7 +68,7 @@ internal fun <T> MenuField(
             OutlinedButton(
                 onClick = { open = true },
                 colors = dclOutlinedButtonColors(),
-                modifier = Modifier.semantics { contentDescription = "$label, ${text(selected)}" }
+                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.a11y_label_value, label, text(selected)) }
             ) { Text("${text(selected)}  ▾") }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { option ->
@@ -146,7 +146,7 @@ internal fun AddAllDialog(
                                 onClick = { servings[recipe.id] = AddIngredients.down(value) },
                                 enabled = value > AddIngredients.STEP,
                                 colors = dclOutlinedButtonColors(),
-                                modifier = Modifier.semantics { contentDescription = "Fewer servings of ${recipe.name}" }
+                                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_fewer_servings_of, recipe.name) }
                             ) { Text("−") }
                             Text(
                                 text = servingsLabel(value),
@@ -156,7 +156,7 @@ internal fun AddAllDialog(
                             OutlinedButton(
                                 onClick = { servings[recipe.id] = AddIngredients.up(value) },
                                 colors = dclOutlinedButtonColors(),
-                                modifier = Modifier.semantics { contentDescription = "More servings of ${recipe.name}" }
+                                modifier = Modifier.semantics { contentDescription = L10n.s(R.string.cook_more_servings_of, recipe.name) }
                             ) { Text("+") }
                         }
                         if (!AddIngredients.canAdd(recipe)) {

@@ -80,7 +80,7 @@ class LocationRecordingService : Service() {
             // Static text for now — updating this notification's text with
             // live distance as the route accumulates remains a nice-to-have,
             // not a requirement.
-            .setContentText("Recording your route")
+            .setContentText(getString(R.string.rec_notification_text))
             .setSmallIcon(R.mipmap.ic_launcher)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -94,10 +94,10 @@ class LocationRecordingService : Service() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Route recording",
+            getString(R.string.rec_channel),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Ongoing notification shown while a Run or Hike is being recorded."
+            description = getString(R.string.rec_channel_desc)
         }
         manager.createNotificationChannel(channel)
     }

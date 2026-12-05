@@ -73,6 +73,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import com.dugcanlift.macrocalc.data.scaleFrom100g
 import com.dugcanlift.macrocalc.data.Per100g
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun TodayScreen(
@@ -127,7 +128,7 @@ fun TodayScreen(
     val summary: @Composable () -> Unit = rememberMovablePart {
         if (goal == null) {
             Text(
-                text = "Set a goal on the Calculator tab and it'll show up here.",
+                text = stringResource(R.string.today_set_goal),
                 style = MaterialTheme.typography.bodyMedium
             )
             // Tracked without a goal, so they have no reason to wait for one.
@@ -193,28 +194,28 @@ fun TodayScreen(
                     },
                     modifier = Modifier.fillMaxWidth(0.5f)
                 ) {
-                    Text("Add food")
+                    Text(stringResource(R.string.today_add_food))
                 }
                 OutlinedButton(
                     onClick = { panel = Panel.SEARCH },
                     modifier = Modifier.fillMaxWidth(),
                     colors = dclOutlinedButtonColors()
                 ) {
-                    Text("Search")
+                    Text(stringResource(R.string.common_search))
                 }
             }
 
             if (hasRoadFood) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(onClick = { showRoadFood = true }, modifier = Modifier.fillMaxWidth(), colors = dclOutlinedButtonColors()) {
-                    Text("Road Food")
+                    Text(stringResource(R.string.today_road_food))
                 }
             }
 
             if (recent.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(20.dp))
 
-                Text(text = "Recent", style = MaterialTheme.typography.labelLarge)
+                Text(text = stringResource(R.string.today_recent), style = MaterialTheme.typography.labelLarge)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -248,7 +249,7 @@ fun TodayScreen(
     val mealList: @Composable () -> Unit = rememberMovablePart {
         if (entries.isEmpty()) {
             Text(
-                text = "Nothing logged on this day.",
+                text = stringResource(R.string.today_nothing_logged),
                 style = MaterialTheme.typography.bodyMedium
             )
         } else {
@@ -271,7 +272,7 @@ fun TodayScreen(
                         color = dclAccentText()
                     )
                     Text(
-                        text = "$mealCalories kcal",
+                        text = stringResource(R.string.kcal_value, "$mealCalories"),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -293,7 +294,7 @@ fun TodayScreen(
                             // Removed now, offered back for the snackbar's lifetime. Undo
                             // puts the same entry back -- same id, meal and time logged.
                             scope.launch { repo.delete(entry.id) }
-                            feedback.showUndo("Deleted ${entry.name}") { repo.add(entry) }
+                            feedback.showUndo(L10n.s(R.string.today_deleted, entry.name)) { repo.add(entry) }
                         }
                     )
                 }
@@ -369,14 +370,14 @@ private fun DateNavigator(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        TextButton(onClick = onPrevious, colors = dclTextButtonColors()) { Text("Previous") }
+        TextButton(onClick = onPrevious, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_previous)) }
 
         Text(
             text = dateLabel(date),
             style = MaterialTheme.typography.headlineSmall
         )
 
-        TextButton(onClick = onNext, enabled = !isToday, colors = dclTextButtonColors()) { Text("Next") }
+        TextButton(onClick = onNext, enabled = !isToday, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_next)) }
     }
 }
 
@@ -387,21 +388,21 @@ private fun SummaryCard(goal: MacroResult, remaining: Remaining, detailRows: Lis
             val eaten = remaining.eaten
             val left = remaining.calories
             Text(
-                text = if (left >= 0) "$left kcal left" else "${-left} kcal over",
+                text = if (left >= 0) stringResource(R.string.today_kcal_left, "$left") else stringResource(R.string.today_kcal_over, "${-left}"),
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = "${eaten.calories} of ${goal.calories}",
+                text = stringResource(R.string.today_of, "${eaten.calories}", "${goal.calories}"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            GoalProgressRow("Protein", eaten.proteinG, goal.proteinG)
-            GoalProgressRow("Fat", eaten.fatG, goal.fatG)
-            GoalProgressRow("Carbs", eaten.carbsG, goal.carbsG)
-            GoalProgressRow("Fiber", eaten.fiberG, goal.fiberG)
+            GoalProgressRow(stringResource(R.string.nutrient_protein), eaten.proteinG, goal.proteinG)
+            GoalProgressRow(stringResource(R.string.nutrient_fat), eaten.fatG, goal.fatG)
+            GoalProgressRow(stringResource(R.string.nutrient_carbs), eaten.carbsG, goal.carbsG)
+            GoalProgressRow(stringResource(R.string.nutrient_fiber), eaten.fiberG, goal.fiberG)
 
             if (detailRows.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -428,7 +429,7 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clickable(onClickLabel = "Edit ${entry.name}", onClick = onEdit)
+                .clickable(onClickLabel = stringResource(R.string.common_edit_named, entry.name), onClick = onEdit)
         ) {
             val amountGrams = entry.amountGrams
             Text(
@@ -439,13 +440,9 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
             Text(
                 text = if (amountGrams != null) {
                     "${formatAmount(amountGrams, settings.servingUnit)} - " +
-                        "${entry.totalCalories} kcal - " +
-                        "P ${entry.totalProteinG} - F ${entry.totalFatG} - " +
-                        "C ${entry.totalCarbsG} - Fib ${entry.totalFiberG}"
+                        stringResource(R.string.food_macro_line_full, "${entry.totalCalories}", "${entry.totalProteinG}", "${entry.totalFatG}", "${entry.totalCarbsG}", "${entry.totalFiberG}")
                 } else {
-                    "${entry.totalCalories} kcal - " +
-                        "P ${entry.totalProteinG} - F ${entry.totalFatG} - " +
-                        "C ${entry.totalCarbsG} - Fib ${entry.totalFiberG}"
+                    stringResource(R.string.food_macro_line_full, "${entry.totalCalories}", "${entry.totalProteinG}", "${entry.totalFatG}", "${entry.totalCarbsG}", "${entry.totalFiberG}")
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -463,7 +460,7 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
         TextButton(
             onClick = onDelete,
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            modifier = Modifier.semantics { contentDescription = "Delete ${entry.name}" },
+            modifier = Modifier.semantics { contentDescription = L10n.s(R.string.common_delete_named, entry.name) },
             colors = dclTextButtonColors()
         ) {
             Text(
@@ -526,11 +523,11 @@ private fun AddFoodForm(
 
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Add food", style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.today_add_food), style = MaterialTheme.typography.titleMedium)
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NameField(value = name, onValueChange = { name = it }, label = "Name")
+            NameField(value = name, onValueChange = { name = it }, label = stringResource(R.string.gyms_name))
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -547,7 +544,7 @@ private fun AddFoodForm(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Log by",
+                text = stringResource(R.string.today_log_by),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -573,7 +570,7 @@ private fun AddFoodForm(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Macros as they read per 100 g, then the amount you actually ate.",
+                text = stringResource(R.string.today_per_100g_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -581,28 +578,28 @@ private fun AddFoodForm(
             Spacer(modifier = Modifier.height(12.dp))
 
             NumberField(value = amount, onValueChange = { amount = it },
-                        label = "Amount (${unit.abbreviation})")
+                        label = stringResource(R.string.food_amount_unit, unit.abbreviation))
 
             Spacer(modifier = Modifier.height(12.dp))
 
             NumberField(value = calories, onValueChange = { calories = it },
-                        label = "Calories (per 100 g)")
+                        label = stringResource(R.string.today_calories_per_100))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = protein, onValueChange = { protein = it }, label = "Protein (g/100g)")
+            NumberField(value = protein, onValueChange = { protein = it }, label = stringResource(R.string.today_protein_per_100))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = fat, onValueChange = { fat = it }, label = "Fat (g/100g)")
+            NumberField(value = fat, onValueChange = { fat = it }, label = stringResource(R.string.today_fat_per_100))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = carbs, onValueChange = { carbs = it }, label = "Carbs (g/100g)")
+            NumberField(value = carbs, onValueChange = { carbs = it }, label = stringResource(R.string.today_carbs_per_100))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = fiber, onValueChange = { fiber = it }, label = "Fiber (g/100g)")
+            NumberField(value = fiber, onValueChange = { fiber = it }, label = stringResource(R.string.today_fiber_per_100))
 
             MoreNutrientsFields(
                 expanded = moreNutrients,
@@ -636,9 +633,8 @@ private fun AddFoodForm(
             if (preview != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "${formatAmount(amountGrams, unit)} = ${preview.calories} kcal - " +
-                        "P ${preview.proteinG} - F ${preview.fatG} - " +
-                        "C ${preview.carbsG} - Fib ${preview.fiberG}",
+                    text = "${formatAmount(amountGrams, unit)} = " +
+                        stringResource(R.string.food_macro_line_full, "${preview.calories}", "${preview.proteinG}", "${preview.fatG}", "${preview.carbsG}", "${preview.fiberG}"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -692,9 +688,9 @@ private fun AddFoodForm(
                     },
                     enabled = valid
                 ) {
-                    Text("Save")
+                    Text(stringResource(R.string.common_save))
                 }
-                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text("Cancel") }
+                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_cancel)) }
             }
         }
     }
@@ -716,18 +712,18 @@ private fun EditFoodForm(
     val settingsStore = remember { SettingsStore.get(context) }
     var form by remember(entry) { mutableStateOf(FoodEntryEdit.from(entry, settingsStore.servingUnit)) }
     val saved = form.applyTo(entry)
-    val per = if (form.byWeight) "for this amount" else "per serving"
+    val per = stringResource(if (form.byWeight) R.string.today_for_this_amount else R.string.food_per_serving)
     // Open already when the entry recorded any, so they are never hidden from
     // someone who is here to change them.
     var moreNutrients by remember(entry) { mutableStateOf(!entry.details.isEmpty) }
 
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Edit food", style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.today_edit_food), style = MaterialTheme.typography.titleMedium)
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NameField(value = form.name, onValueChange = { form = form.withName(it) }, label = "Name")
+            NameField(value = form.name, onValueChange = { form = form.withName(it) }, label = stringResource(R.string.gyms_name))
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -758,30 +754,30 @@ private fun EditFoodForm(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Macros are the totals for the amount. Change the amount and they follow it.",
+                    text = stringResource(R.string.today_totals_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 NumberField(value = form.amount, onValueChange = { form = form.withAmount(it) },
-                            label = "Amount (${form.unit.abbreviation})")
+                            label = stringResource(R.string.food_amount_unit, form.unit.abbreviation))
             } else {
                 Text(
-                    text = "Logged by servings. Macros are per serving.",
+                    text = stringResource(R.string.today_servings_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 NumberField(value = form.amount, onValueChange = { form = form.withAmount(it) },
-                            label = "Servings")
+                            label = stringResource(R.string.field_servings))
             }
 
             listOf(
-                Triple(FoodEntryEdit.Field.CALORIES, form.macros.calories, "Calories (kcal, $per)"),
-                Triple(FoodEntryEdit.Field.PROTEIN, form.macros.proteinG, "Protein (g, $per)"),
-                Triple(FoodEntryEdit.Field.FAT, form.macros.fatG, "Fat (g, $per)"),
-                Triple(FoodEntryEdit.Field.CARBS, form.macros.carbsG, "Carbs (g, $per)"),
-                Triple(FoodEntryEdit.Field.FIBER, form.macros.fiberG, "Fiber (g, $per)"),
+                Triple(FoodEntryEdit.Field.CALORIES, form.macros.calories, stringResource(R.string.today_calories_per, per)),
+                Triple(FoodEntryEdit.Field.PROTEIN, form.macros.proteinG, stringResource(R.string.today_protein_per, per)),
+                Triple(FoodEntryEdit.Field.FAT, form.macros.fatG, stringResource(R.string.today_fat_per, per)),
+                Triple(FoodEntryEdit.Field.CARBS, form.macros.carbsG, stringResource(R.string.today_carbs_per, per)),
+                Triple(FoodEntryEdit.Field.FIBER, form.macros.fiberG, stringResource(R.string.today_fiber_per, per)),
             ).forEach { (field, value, label) ->
                 Spacer(modifier = Modifier.height(12.dp))
                 NumberField(value = value, onValueChange = { form = form.withMacro(field, it) }, label = label)
@@ -804,9 +800,8 @@ private fun EditFoodForm(
                 val amountText = saved.amountGrams?.let { formatAmount(it, form.unit) }
                     ?: "x${formatServings(saved.servings)}"
                 Text(
-                    text = "$amountText = ${saved.totalCalories} kcal - " +
-                        "P ${saved.totalProteinG} - F ${saved.totalFatG} - " +
-                        "C ${saved.totalCarbsG} - Fib ${saved.totalFiberG}",
+                    text = "$amountText = " +
+                        stringResource(R.string.food_macro_line_full, "${saved.totalCalories}", "${saved.totalProteinG}", "${saved.totalFatG}", "${saved.totalCarbsG}", "${saved.totalFiberG}"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -823,9 +818,9 @@ private fun EditFoodForm(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = { saved?.let(onSave) }, enabled = saved != null) {
-                    Text("Save")
+                    Text(stringResource(R.string.common_save))
                 }
-                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text("Cancel") }
+                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_cancel)) }
             }
         }
     }
@@ -852,11 +847,11 @@ private fun shiftDate(key: String, days: Int): String {
 private fun dateLabel(key: String): String {
     val today = todayKey()
     return when (key) {
-        today -> "Today"
-        shiftDate(today, -1) -> "Yesterday"
+        today -> L10n.s(R.string.common_today)
+        shiftDate(today, -1) -> L10n.s(R.string.common_yesterday)
         else -> try {
             val parsed = formatter().parse(key)
-            if (parsed != null) SimpleDateFormat("EEE, MMM d", Locale.US).format(parsed) else key
+            if (parsed != null) L10n.dateFormat("EEE, MMM d", "EEEMMMd").format(parsed) else key
         } catch (e: Exception) {
             key
         }

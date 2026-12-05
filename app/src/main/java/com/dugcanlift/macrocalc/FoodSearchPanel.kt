@@ -39,6 +39,7 @@ import com.dugcanlift.macrocalc.data.SettingsStore
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /**
  * Search panel backed by Open Food Facts. Tapping a result (whether it came
@@ -90,7 +91,7 @@ fun FoodSearchPanel(
             scope.launch {
                 consume(
                     FoodSearch.lookupBarcode(code),
-                    "No product found for that barcode."
+                    L10n.s(R.string.food_no_barcode)
                 )
             }
         }
@@ -101,18 +102,18 @@ fun FoodSearchPanel(
         searching = true
         message = null
         scope.launch {
-            consume(FoodSearch.searchByName(query), "Nothing found for that.")
+            consume(FoodSearch.searchByName(query), L10n.s(R.string.food_nothing_found))
         }
     }
 
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Search food", style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.food_search_title), style = MaterialTheme.typography.titleMedium)
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Searches Open Food Facts. Only your search term or barcode is sent.",
+                text = stringResource(R.string.food_search_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -122,21 +123,21 @@ fun FoodSearchPanel(
             NameField(
                 value = query,
                 onValueChange = { query = it },
-                label = "Food or brand"
+                label = stringResource(R.string.food_or_brand)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = { runSearch() }, enabled = query.isNotBlank() && !searching) {
-                    Text(if (searching) "Searching..." else "Search")
+                    Text(stringResource(if (searching) R.string.food_searching else R.string.common_search))
                 }
                 OutlinedButton(
                     onClick = {
                         scanLauncher.launch(
                             ScanOptions()
                                 .setDesiredBarcodeFormats(ScanOptions.PRODUCT_CODE_TYPES)
-                                .setPrompt("Point the camera at a barcode")
+                                .setPrompt(L10n.s(R.string.food_point_camera))
                                 .setBeepEnabled(false)
                                 .setOrientationLocked(true)
                         )
@@ -144,9 +145,9 @@ fun FoodSearchPanel(
                     enabled = !searching,
                     colors = dclOutlinedButtonColors()
                 ) {
-                    Text("Scan")
+                    Text(stringResource(R.string.food_scan))
                 }
-                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text("Cancel") }
+                OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_cancel)) }
             }
 
             message?.let {
@@ -166,7 +167,7 @@ fun FoodSearchPanel(
             } else if (hasSearched && message == null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Nothing found for that.",
+                    text = stringResource(R.string.food_nothing_found),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -219,7 +220,7 @@ private fun AmountEntryDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "How much are you logging?",
+                    text = stringResource(R.string.food_how_much),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -229,14 +230,13 @@ private fun AmountEntryDialog(
                 NumberField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = "Amount (${unit.abbreviation})"
+                    label = stringResource(R.string.food_amount_unit, unit.abbreviation)
                 )
 
                 nutrition?.let {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "${it.calories} kcal - P ${it.proteinG} - F ${it.fatG} - " +
-                            "C ${it.carbsG} - Fib ${it.fiberG}",
+                        text = stringResource(R.string.food_macro_line_full, "${it.calories}", "${it.proteinG}", "${it.fatG}", "${it.carbsG}", "${it.fiberG}"),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     NutrientDetailsText.line(it.details)?.let { line ->
@@ -265,9 +265,9 @@ private fun AmountEntryDialog(
                 },
                 enabled = valid,
                 colors = dclTextButtonColors()
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.common_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
@@ -276,8 +276,8 @@ private fun SearchResultRow(result: FoodSearchResult, onClick: () -> Unit) {
     val values = result.perServing ?: result.per100g
     val basis = when {
         result.perServing != null && result.servingSize.isNotEmpty() -> result.servingSize
-        result.perServing != null -> "per serving"
-        else -> "per 100 g"
+        result.perServing != null -> L10n.s(R.string.food_per_serving)
+        else -> L10n.s(R.string.food_per_100g)
     }
 
     Column(
@@ -288,8 +288,7 @@ private fun SearchResultRow(result: FoodSearchResult, onClick: () -> Unit) {
     ) {
         Text(text = result.displayName, style = MaterialTheme.typography.bodyLarge)
         Text(
-            text = "${values.calories} kcal, $basis - " +
-                "P ${values.proteinG} - F ${values.fatG} - C ${values.carbsG}",
+            text = stringResource(R.string.food_macro_line_basis, "${values.calories}", basis, "${values.proteinG}", "${values.fatG}", "${values.carbsG}"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

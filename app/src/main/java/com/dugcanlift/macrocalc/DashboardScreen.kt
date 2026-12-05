@@ -81,6 +81,12 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 @Composable
 fun DashboardScreen(
@@ -160,10 +166,10 @@ fun DashboardScreen(
         if (goal == null) {
             Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(text = "No goal set yet.", style = MaterialTheme.typography.bodyLarge)
+                    Text(text = stringResource(R.string.dash_no_goal), style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Work out your daily calories and macros to start tracking against them.",
+                        text = stringResource(R.string.dash_no_goal_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -172,7 +178,7 @@ fun DashboardScreen(
                     // action as a solid accent pill and reserves the outline for
                     // its `.ghost` secondary. This is the call to action on an
                     // empty Home screen -- there is nothing else to do here.
-                    Button(onClick = onOpenCalculator) { Text("Set my goal") }
+                    Button(onClick = onOpenCalculator) { Text(stringResource(R.string.dash_set_goal)) }
                 }
             }
         } else {
@@ -180,22 +186,22 @@ fun DashboardScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     val remaining = remainingFor(goal, allEntries.forDate(today)).calories
                     Text(
-                        text = if (remaining >= 0) "$remaining kcal left"
-                        else "${-remaining} kcal over",
+                        text = if (remaining >= 0) stringResource(R.string.today_kcal_left, "$remaining")
+                        else stringResource(R.string.today_kcal_over, "${-remaining}"),
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
-                        text = "${eaten.calories} of ${goal.calories}",
+                        text = stringResource(R.string.today_of, "${eaten.calories}", "${goal.calories}"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    GoalProgressRow("Protein", eaten.proteinG, goal.proteinG)
-                    GoalProgressRow("Fat", eaten.fatG, goal.fatG)
-                    GoalProgressRow("Carbs", eaten.carbsG, goal.carbsG)
-                    GoalProgressRow("Fiber", eaten.fiberG, goal.fiberG)
+                    GoalProgressRow(stringResource(R.string.nutrient_protein), eaten.proteinG, goal.proteinG)
+                    GoalProgressRow(stringResource(R.string.nutrient_fat), eaten.fatG, goal.fatG)
+                    GoalProgressRow(stringResource(R.string.nutrient_carbs), eaten.carbsG, goal.carbsG)
+                    GoalProgressRow(stringResource(R.string.nutrient_fiber), eaten.fiberG, goal.fiberG)
                 }
             }
         }
@@ -204,16 +210,16 @@ fun DashboardScreen(
     val stepsCard: @Composable () -> Unit = rememberMovablePart {
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Steps", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+                Text(text = stringResource(R.string.dash_steps), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
                 Spacer(modifier = Modifier.height(8.dp))
-                GoalProgressRow("Today", todaySteps.toInt(), stepGoal, unit = "steps")
+                GoalProgressRow(stringResource(R.string.common_today), todaySteps.toInt(), stepGoal, unit = stringResource(R.string.dash_steps_unit))
                 Spacer(modifier = Modifier.height(4.dp))
                 if (!hasStepsAccess && HealthConnectManager.isAvailable(context)) {
                     StepsAccessExplanation(onConnect = {
                         stepsPermissionLauncher.launch(HealthConnectManager.permissionsToRequest)
                     })
                 }
-                TextButton(onClick = { showingStepGoalEditor = true }, colors = dclTextButtonColors()) { Text("Edit goal") }
+                TextButton(onClick = { showingStepGoalEditor = true }, colors = dclTextButtonColors()) { Text(stringResource(R.string.dash_edit_goal)) }
             }
         }
     }
@@ -221,24 +227,28 @@ fun DashboardScreen(
     val trainingCard: @Composable () -> Unit = rememberMovablePart {
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Training", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+                Text(text = stringResource(R.string.dash_training), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
                 Spacer(modifier = Modifier.height(8.dp))
                 if (todaysSessions.isEmpty()) {
                     Text(
-                        text = "Nothing logged today.",
+                        text = stringResource(R.string.dash_nothing_today),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     todaysSessions.forEach { session ->
                         Text(
-                            text = session.name.ifBlank { "Workout" },
+                            text = session.name.ifBlank { stringResource(R.string.dash_workout) },
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = "${session.exercises.size} exercises - ${session.setCount} sets" +
+                            text = stringResource(
+                                R.string.dash_session_line,
+                                pluralStringResource(R.plurals.count_exercises, session.exercises.size, session.exercises.size),
+                                pluralStringResource(R.plurals.count_sets_always, session.setCount, session.setCount)
+                            ) +
                                 if (session.volumeLb > 0)
-                                    " - ${session.volumeLb.roundToInt()} lb" else "",
+                                    stringResource(R.string.dash_volume_suffix, session.volumeLb.roundToInt()) else "",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -255,13 +265,13 @@ fun DashboardScreen(
     val fuelCard: @Composable () -> Unit = rememberMovablePart {
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = "Fuel so far today", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+                Text(text = stringResource(R.string.dash_fuel_today), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
                 Spacer(modifier = Modifier.height(8.dp))
-                StatRow("Calories", "${eaten.calories} kcal")
-                StatRow("Protein", "${eaten.proteinG} g")
-                StatRow("Carbs", "${eaten.carbsG} g")
-                StatRow("Fat", "${eaten.fatG} g")
-                StatRow("Fiber", "${eaten.fiberG} g")
+                StatRow(stringResource(R.string.nutrient_calories), stringResource(R.string.kcal_value, "${eaten.calories}"))
+                StatRow(stringResource(R.string.nutrient_protein), stringResource(R.string.grams_text, "${eaten.proteinG}"))
+                StatRow(stringResource(R.string.nutrient_carbs), stringResource(R.string.grams_text, "${eaten.carbsG}"))
+                StatRow(stringResource(R.string.nutrient_fat), stringResource(R.string.grams_text, "${eaten.fatG}"))
+                StatRow(stringResource(R.string.nutrient_fiber), stringResource(R.string.grams_text, "${eaten.fiberG}"))
                 // No goal and no bar: what was eaten, and how much of the day
                 // each total covers when not every food recorded it.
                 NutrientDetailsText.dayRows(allEntries.forDate(today)).forEach { StatRow(it.label, it.value) }
@@ -271,35 +281,35 @@ fun DashboardScreen(
 
     val workoutsSection: @Composable () -> Unit = rememberMovablePart {
         Column {
-            Text(text = "Last 7 days workouts", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.dash_last7_workouts), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    StatRow("Workouts", "${weekSessions.size}")
+                    StatRow(stringResource(R.string.dash_workouts), "${weekSessions.size}")
                     StatRow(
-                        "Total volume",
-                        if (weekVolume > 0) "${weekVolume.roundToInt()} lb" else "-"
+                        stringResource(R.string.dash_total_volume),
+                        if (weekVolume > 0) stringResource(R.string.lb_value, "${weekVolume.roundToInt()}") else "-"
                     )
-                    StatRow("Total sets", "${weekSessions.sumOf { it.setCount }}")
+                    StatRow(stringResource(R.string.dash_total_sets), "${weekSessions.sumOf { it.setCount }}")
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     LineChart(
                         series = listOf(
                             ChartSeries(
-                                "Top weight",
+                                stringResource(R.string.dash_top_weight),
                                 ChartColors.Weight,
                                 week.map { day -> topWeight(allSessions, day) }
                             ),
                             ChartSeries(
-                                "Reps",
+                                stringResource(R.string.field_reps),
                                 ChartColors.Reps,
                                 week.map { day -> totalReps(allSessions, day) }
                             ),
                             ChartSeries(
-                                "Sets",
+                                stringResource(R.string.field_sets),
                                 ChartColors.Sets,
                                 week.map { day -> totalSets(allSessions, day) }
                             )
@@ -313,7 +323,7 @@ fun DashboardScreen(
 
     val progressionSection: @Composable () -> Unit = rememberMovablePart {
         Column {
-            Text(text = "Exercise progression", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.dash_exercise_progression), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
 
             // Read at composition rather than held in state: the focus is changed on
             // the Train tab, and coming back here recomposes, which is when this card
@@ -326,7 +336,7 @@ fun DashboardScreen(
             if (exerciseOptions.isEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                     Text(
-                        text = "Log a workout and your lifts will chart here.",
+                        text = stringResource(R.string.dash_log_to_chart),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -366,7 +376,7 @@ fun DashboardScreen(
                             val latest = history.lastOrNull()?.second?.topWeightLb()
                             val bestE1rm = history.mapNotNull { it.second.estimatedOneRepMax() }.maxOrNull()
 
-                            StatRow("Sessions", "${history.size}")
+                            StatRow(stringResource(R.string.dash_sessions), "${history.size}")
 
                             /* Which numbers matter depends on what you train for, and
                              * this card used to answer "top weight and estimated 1RM"
@@ -383,12 +393,12 @@ fun DashboardScreen(
                             val series = when (focus.chart) {
                                 FocusChart.VOLUME -> {
                                     val volumes = history.map { it.second.volumeLb }.filter { it > 0 }
-                                    StatRow("Best volume", volumes.maxOrNull()?.let { "${it.roundToInt()} lb" } ?: "-")
-                                    StatRow("Most recent", volumes.lastOrNull()?.let { "${it.roundToInt()} lb" } ?: "-")
-                                    StatRow("Best weight", best?.let { "${it.roundToInt()} lb" } ?: "-")
+                                    StatRow(stringResource(R.string.dash_best_volume), volumes.maxOrNull()?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
+                                    StatRow(stringResource(R.string.dash_most_recent), volumes.lastOrNull()?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
+                                    StatRow(stringResource(R.string.dash_best_weight), best?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
                                     listOf(
                                         ChartSeries(
-                                            "Volume (lb)",
+                                            stringResource(R.string.dash_volume_lb),
                                             ChartColors.Fat,
                                             history.map { it.second.volumeLb.takeIf { v -> v > 0 }?.toFloat() }
                                         )
@@ -397,12 +407,12 @@ fun DashboardScreen(
 
                                 FocusChart.WORK -> {
                                     val times = history.map { it.second.totalSeconds() }.filter { it > 0 }
-                                    StatRow("Longest", times.maxOrNull()?.let { clockLabel(it) } ?: "-")
-                                    StatRow("Most recent", times.lastOrNull()?.let { clockLabel(it) } ?: "-")
-                                    StatRow("Total reps", history.sumOf { it.second.totalReps() }.takeIf { it > 0 }?.toString() ?: "-")
+                                    StatRow(stringResource(R.string.dash_longest), times.maxOrNull()?.let { clockLabel(it) } ?: "-")
+                                    StatRow(stringResource(R.string.dash_most_recent), times.lastOrNull()?.let { clockLabel(it) } ?: "-")
+                                    StatRow(stringResource(R.string.dash_total_reps), history.sumOf { it.second.totalReps() }.takeIf { it > 0 }?.toString() ?: "-")
                                     listOf(
                                         ChartSeries(
-                                            "Working time (min)",
+                                            stringResource(R.string.dash_working_time),
                                             ChartColors.Fiber,
                                             history.map { it.second.totalSeconds().takeIf { v -> v > 0 }?.let { v -> v / 60f } }
                                         )
@@ -412,12 +422,12 @@ fun DashboardScreen(
                                 FocusChart.PACE -> {
                                     val metres = history.map { it.second.totalMetres() }.filter { it > 0 }
                                     val times = history.map { it.second.totalSeconds() }.filter { it > 0 }
-                                    StatRow("Furthest", metres.maxOrNull()?.let { distanceLabel(it) } ?: "-")
-                                    StatRow("Most recent", metres.lastOrNull()?.let { distanceLabel(it) } ?: "-")
-                                    StatRow("Longest", times.maxOrNull()?.let { clockLabel(it) } ?: "-")
+                                    StatRow(stringResource(R.string.dash_furthest), metres.maxOrNull()?.let { distanceLabel(it) } ?: "-")
+                                    StatRow(stringResource(R.string.dash_most_recent), metres.lastOrNull()?.let { distanceLabel(it) } ?: "-")
+                                    StatRow(stringResource(R.string.dash_longest), times.maxOrNull()?.let { clockLabel(it) } ?: "-")
                                     listOf(
                                         ChartSeries(
-                                            "Distance (km)",
+                                            stringResource(R.string.dash_distance_km),
                                             ChartColors.Protein,
                                             history.map { it.second.totalMetres().takeIf { v -> v > 0 }?.let { v -> v.toFloat() / 1000f } }
                                         )
@@ -425,17 +435,17 @@ fun DashboardScreen(
                                 }
 
                                 FocusChart.STRENGTH -> {
-                                    StatRow("Best weight", best?.let { "${it.roundToInt()} lb" } ?: "-")
-                                    StatRow("Most recent", latest?.let { "${it.roundToInt()} lb" } ?: "-")
-                                    StatRow("Best est. 1RM", bestE1rm?.let { "${it.roundToInt()} lb" } ?: "-")
+                                    StatRow(stringResource(R.string.dash_best_weight), best?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
+                                    StatRow(stringResource(R.string.dash_most_recent), latest?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
+                                    StatRow(stringResource(R.string.dash_best_e1rm), bestE1rm?.let { stringResource(R.string.lb_value, "${it.roundToInt()}") } ?: "-")
                                     listOf(
                                         ChartSeries(
-                                            "Top weight",
+                                            stringResource(R.string.dash_top_weight),
                                             ChartColors.Weight,
                                             history.map { it.second.topWeightLb()?.toFloat() }
                                         ),
                                         ChartSeries(
-                                            "Est. 1RM",
+                                            stringResource(R.string.dash_e1rm),
                                             ChartColors.Carbs,
                                             history.map { it.second.estimatedOneRepMax()?.toFloat() }
                                         )
@@ -471,7 +481,7 @@ fun DashboardScreen(
 
                                 Spacer(modifier = Modifier.height(20.dp))
                                 Text(
-                                    text = "Left and right",
+                                    text = stringResource(R.string.dash_left_right),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -480,7 +490,7 @@ fun DashboardScreen(
                                 // three sessions a side the headline is a dash and
                                 // the line below says what is missing, rather than
                                 // print a number one heavy day decided.
-                                StatRow("Imbalance", imbalance.headline)
+                                StatRow(stringResource(R.string.dash_imbalance), imbalance.headline)
                                 Text(
                                     text = imbalance.detail,
                                     style = MaterialTheme.typography.bodySmall,
@@ -491,21 +501,24 @@ fun DashboardScreen(
                                 // so the row would say it twice.
                                 if (SideBalance.imbalance(sideSessions) != null) {
                                     StatRow(
-                                        "Sessions each",
-                                        "L ${sideSessions.count { it.leftE1rm != null }} · " +
-                                            "R ${sideSessions.count { it.rightE1rm != null }}"
+                                        stringResource(R.string.dash_sessions_each),
+                                        stringResource(
+                                            R.string.dash_sessions_each_value,
+                                            sideSessions.count { it.leftE1rm != null },
+                                            sideSessions.count { it.rightE1rm != null }
+                                        )
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                                 LineChart(
                                     series = listOf(
                                         ChartSeries(
-                                            "Left est. 1RM",
+                                            stringResource(R.string.dash_left_e1rm),
                                             ChartColors.Weight,
                                             sideSessions.map { it.leftE1rm?.toFloat() }
                                         ),
                                         ChartSeries(
-                                            "Right est. 1RM",
+                                            stringResource(R.string.dash_right_e1rm),
                                             ChartColors.Carbs,
                                             sideSessions.map { it.rightE1rm?.toFloat() }
                                         )
@@ -522,24 +535,24 @@ fun DashboardScreen(
 
     val fuelingSection: @Composable () -> Unit = rememberMovablePart {
         Column {
-            Text(text = "Last 7 days fueling", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.dash_last7_fueling), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    StatRow("Days logged", "$daysLogged of 7")
+                    StatRow(stringResource(R.string.dash_days_logged), stringResource(R.string.dash_n_of_7, daysLogged))
                     // Averaged over days actually logged, not over seven — otherwise
                     // skipping a day looks like eating less rather than not tracking.
                     StatRow(
-                        "Average calories",
-                        if (daysLogged == 0) "-" else "${weekCalories / daysLogged} kcal"
+                        stringResource(R.string.dash_avg_calories),
+                        if (daysLogged == 0) "-" else stringResource(R.string.kcal_value, "${weekCalories / daysLogged}")
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = "Calories",
+                        text = stringResource(R.string.nutrient_calories),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -547,7 +560,7 @@ fun DashboardScreen(
                     LineChart(
                         series = listOf(
                             ChartSeries(
-                                "Calories",
+                                stringResource(R.string.nutrient_calories),
                                 ChartColors.Calories,
                                 week.map { day -> dayValue(allEntries, day) { it.calories.toFloat() } }
                             )
@@ -560,7 +573,7 @@ fun DashboardScreen(
                     // Macros get their own chart: on a shared axis with calories,
                     // fibre would sit flat on the floor and tell you nothing.
                     Text(
-                        text = "Macros (g)",
+                        text = stringResource(R.string.dash_macros_g),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -568,22 +581,22 @@ fun DashboardScreen(
                     LineChart(
                         series = listOf(
                             ChartSeries(
-                                "Protein",
+                                stringResource(R.string.nutrient_protein),
                                 ChartColors.Protein,
                                 week.map { day -> dayValue(allEntries, day) { it.proteinG.toFloat() } }
                             ),
                             ChartSeries(
-                                "Carbs",
+                                stringResource(R.string.nutrient_carbs),
                                 ChartColors.Carbs,
                                 week.map { day -> dayValue(allEntries, day) { it.carbsG.toFloat() } }
                             ),
                             ChartSeries(
-                                "Fat",
+                                stringResource(R.string.nutrient_fat),
                                 ChartColors.Fat,
                                 week.map { day -> dayValue(allEntries, day) { it.fatG.toFloat() } }
                             ),
                             ChartSeries(
-                                "Fiber",
+                                stringResource(R.string.nutrient_fiber),
                                 ChartColors.Fiber,
                                 week.map { day -> dayValue(allEntries, day) { it.fiberG.toFloat() } }
                             )
@@ -599,7 +612,7 @@ fun DashboardScreen(
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Serving Size",
+                    text = stringResource(R.string.dash_serving_size),
                     style = MaterialTheme.typography.titleMedium,
                     color = dclAccentText()
                 )
@@ -621,7 +634,7 @@ fun DashboardScreen(
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Appearance",
+                    text = stringResource(R.string.dash_appearance),
                     style = MaterialTheme.typography.titleMedium,
                     color = dclAccentText()
                 )
@@ -633,9 +646,10 @@ fun DashboardScreen(
                     onSelect = { appearanceStore.set(it) }
                 )
                 Text(
-                    text = "System follows your phone's light or dark setting.",
+                    text = stringResource(R.string.dash_appearance_note),
                     style = MaterialTheme.typography.bodySmall
                 )
+                LanguageRow()
             }
         }
     }
@@ -692,7 +706,7 @@ fun DashboardScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(text = "Today", style = MaterialTheme.typography.titleMedium, color = dclAccentText())
+            Text(text = stringResource(R.string.common_today), style = MaterialTheme.typography.titleMedium, color = dclAccentText())
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -761,7 +775,7 @@ fun DashboardScreen(
                         .widthIn(max = AdaptiveLayout.MAX_WIDE_BUTTON_DP.dp).fillMaxWidth(),
                     colors = dclOutlinedButtonColors()
                 ) {
-                    Text("Recalculate my goal")
+                    Text(stringResource(R.string.dash_recalculate))
                 }
             }
 
@@ -812,23 +826,23 @@ private fun StepGoalDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: () ->
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Step Goal") },
+        title = { Text(stringResource(R.string.dash_step_goal)) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text("Steps per day") },
+                label = { Text(stringResource(R.string.dash_steps_per_day)) },
                 singleLine = true,
                 colors = dclTextFieldColors()
             )
         },
         confirmButton = {
             TextButton(onClick = { value?.let(onSave) }, enabled = value != null && value > 0, colors = dclTextButtonColors()) {
-                Text("Save")
+                Text(stringResource(R.string.common_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") }
+            TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
         }
     )
 }
@@ -861,7 +875,7 @@ private fun lastSevenDays(): List<String> {
 
 private fun shortLabel(key: String): String = try {
     val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(key)
-    if (parsed != null) SimpleDateFormat("MMM d", Locale.US).format(parsed) else key
+    if (parsed != null) L10n.dateFormat("MMM d", "MMMd").format(parsed) else key
 } catch (e: Exception) {
     key
 }
@@ -881,11 +895,29 @@ internal fun StepsAccessExplanation(onConnect: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(onClick = onConnect, colors = dclOutlinedButtonColors()) { Text("Read steps from Health Connect") }
+        OutlinedButton(onClick = onConnect, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.dash_read_steps)) }
     }
 }
 
-internal const val STEPS_ACCESS_EXPLANATION =
-    "LIFT can show today's steps against your goal. It reads your steps and step history " +
-        "from Health Connect, and they stay on this phone unless you choose to include them " +
-        "when you send your log to a coach."
+internal val STEPS_ACCESS_EXPLANATION: String get() = L10n.s(R.string.dash_steps_explanation)
+
+/**
+ * Language, under Appearance: opens the system's own per-app language screen, where Android 13 and
+ * later let LIFT be in Spanish while the phone stays in English. Not shown before Android 13, which
+ * has no such screen.
+ */
+@Composable
+private fun LanguageRow() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(text = stringResource(R.string.dash_language), style = MaterialTheme.typography.bodyLarge)
+    Text(text = stringResource(R.string.dash_language_note), style = MaterialTheme.typography.bodySmall)
+    TextButton(
+        onClick = {
+            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+            runCatching { context.startActivity(intent) }
+        },
+        colors = dclTextButtonColors()
+    ) { Text(stringResource(R.string.dash_language_choose)) }
+}

@@ -72,6 +72,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
 
 /**
  * "Oct 26, 2026", the reader's way: the locale's medium date, as LIFT iPhone's `PlanDayText.short`
@@ -122,9 +123,9 @@ fun ProgressPhotosDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Done") }
+                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_done)) }
                     Text(
-                        "Progress photos",
+                        stringResource(R.string.photos_title),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center
@@ -134,7 +135,7 @@ fun ProgressPhotosDialog(onDismiss: () -> Unit) {
                             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
                         colors = dclTextButtonColors()
-                    ) { Text("Add photo") }
+                    ) { Text(stringResource(R.string.photos_add)) }
                 }
                 Column(
                     modifier = Modifier
@@ -147,13 +148,12 @@ fun ProgressPhotosDialog(onDismiss: () -> Unit) {
                     val last = photos.lastOrNull()
                     if (photos.size >= 2 && first != null && last != null) {
                         TextButton(onClick = { comparing = first to last }, colors = dclTextButtonColors()) {
-                            Text("Compare ${photoDay(first.date)} with ${photoDay(last.date)}")
+                            Text(stringResource(R.string.photos_compare_dates, photoDay(first.date), photoDay(last.date)))
                         }
                     }
                     PhotoGrid(photos, onDelete = { confirmingDelete = it })
                     Text(
-                        "Photos stay on this phone, in LIFT's own storage. They are not in backup files " +
-                            "and never go to a coach. Deleting LIFT deletes them.",
+                        stringResource(R.string.photos_note),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -167,24 +167,24 @@ fun ProgressPhotosDialog(onDismiss: () -> Unit) {
         if (failed) {
             AlertDialog(
                 onDismissRequest = { failed = false },
-                text = { Text("That photo couldn't be added.") },
-                confirmButton = { TextButton(onClick = { failed = false }, colors = dclTextButtonColors()) { Text("OK") } }
+                text = { Text(stringResource(R.string.photos_add_failed)) },
+                confirmButton = { TextButton(onClick = { failed = false }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_ok)) } }
             )
         }
         confirmingDelete?.let { photo ->
             AlertDialog(
                 onDismissRequest = { confirmingDelete = null },
-                title = { Text("Delete this photo?") },
-                text = { Text("It is only on this phone, so this can't be undone.") },
+                title = { Text(stringResource(R.string.photos_delete_q)) },
+                text = { Text(stringResource(R.string.photos_delete_body)) },
                 confirmButton = {
                     TextButton(onClick = {
                         store.delete(photo)
                         photos = store.photos()
                         confirmingDelete = null
-                    }, colors = dclTextButtonColors()) { Text("Delete") }
+                    }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_delete)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmingDelete = null }, colors = dclTextButtonColors()) { Text("Cancel") }
+                    TextButton(onClick = { confirmingDelete = null }, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
                 }
             )
         }
@@ -213,18 +213,18 @@ private fun PhotoGrid(photos: List<ProgressPhotoStore.Photo>, onDelete: (Progres
 @Composable
 private fun Thumbnail(photo: ProgressPhotoStore.Photo, onDelete: (ProgressPhotoStore.Photo) -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    val label = "Photo from ${photoDay(photo.date)}"
+    val label = stringResource(R.string.photos_from, photoDay(photo.date))
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true }, onClickLabel = "Delete")
+            .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true }, onClickLabel = stringResource(R.string.common_delete))
             .semantics { contentDescription = label }
     ) {
         PhotoImage(photo, longest = 512, modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(8.dp)))
         Spacer(modifier = Modifier.height(4.dp))
         Text(photoDay(photo.date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete(photo) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.common_delete)) }, onClick = { menu = false; onDelete(photo) })
         }
     }
 }
@@ -268,12 +268,12 @@ private fun PhotoCompareDialog(
                 ) {
                     Spacer(modifier = Modifier.width(72.dp))
                     Text(
-                        "Compare",
+                        stringResource(R.string.photos_compare),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center
                     )
-                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Done") }
+                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_done)) }
                 }
                 Column(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -286,8 +286,8 @@ private fun PhotoCompareDialog(
                             .aspectRatio(3f / 4f)
                             .clip(RoundedCornerShape(10.dp))
                             .clearAndSetSemantics {
-                                contentDescription = "Before and after"
-                                stateDescription = "${(split * 100).roundToInt()} percent before"
+                                contentDescription = L10n.s(R.string.photos_before_after)
+                                stateDescription = L10n.s(R.string.photos_percent_before, (split * 100).roundToInt())
                                 setProgress { value -> split = value.coerceIn(0f, 1f); true }
                             }
                             .pointerInput(Unit) {
@@ -316,8 +316,8 @@ private fun PhotoCompareDialog(
                         )
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        PhotoChoice("Before", before, all) { before = it }
-                        PhotoChoice("After", after, all) { after = it }
+                        PhotoChoice(stringResource(R.string.photos_before), before, all) { before = it }
+                        PhotoChoice(stringResource(R.string.photos_after), after, all) { after = it }
                     }
                 }
             }

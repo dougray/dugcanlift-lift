@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.macrocalc.ui.theme.DugCanLiftCalcTheme
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * Health Connect requires an activity that responds to
@@ -50,14 +51,7 @@ class PermissionsRationaleActivity : ComponentActivity() {
     companion object {
         const val PRIVACY_POLICY_URL = "https://www.dugcanlift.com/app/privacy/"
 
-        const val HEALTH_CONNECT_SUMMARY =
-            "LIFT reads your steps and step history from Health Connect to show today's " +
-                "steps against your goal, and to include daily steps in Send to Coach when " +
-                "you choose to. It reads your heart rate and VO2 max from Health Connect, " +
-                "only to show them on a run you recorded, and keeps just the run's average " +
-                "and highest heart rate. It writes a run, walk or hike, with its route, distance and " +
-                "climb, only when you tap Export to Health Connect. LIFT has no servers: " +
-                "your steps leave this phone only in an email you send to your coach yourself."
+        val HEALTH_CONNECT_SUMMARY: String get() = L10n.s(R.string.hc_summary)
     }
 }
 
@@ -70,16 +64,16 @@ private fun RationaleFallback(onClose: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp)
         ) {
-            Text("How LIFT uses Health Connect", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.hc_how_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             Text(PermissionsRationaleActivity.HEALTH_CONNECT_SUMMARY, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(16.dp))
-            Text("The full privacy policy is at:", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.hc_full_policy), style = MaterialTheme.typography.bodyMedium)
             SelectionContainer {
                 Text(PermissionsRationaleActivity.PRIVACY_POLICY_URL, style = MaterialTheme.typography.bodyLarge)
             }
             Spacer(Modifier.height(16.dp))
-            TextButton(onClick = onClose, colors = dclTextButtonColors()) { Text("Close") }
+            TextButton(onClick = onClose, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_close)) }
         }
     }
 }

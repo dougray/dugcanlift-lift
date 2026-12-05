@@ -10,6 +10,8 @@ import com.dugcanlift.macrocalc.data.*
 import com.dugcanlift.kit.PlanDecodeResult
 import kotlinx.coroutines.launch
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.annotation.PluralsRes
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun PlanPreviewDialog(
@@ -44,53 +46,53 @@ fun PlanPreviewDialog(
                             }
                         },
                         colors = dclTextButtonColors()
-                    ) { Text("Accept") }
+                    ) { Text(stringResource(R.string.plan_accept)) }
                 } else {
-                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Done") }
+                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_done)) }
                 }
-                else -> TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("OK") }
+                else -> TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_ok)) }
             }
         },
         dismissButton = {
             if (result is PlanDecodeResult.Success && importResult == null) {
-                TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Decline") }
+                TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.plan_decline)) }
             }
         }
     )
 }
 
 private fun titleFor(result: PlanDecodeResult, importResult: PlanImportResult?): String = when {
-    importResult is PlanImportResult.Imported -> "Imported"
-    importResult is PlanImportResult.AlreadyImported -> "Already imported"
-    result is PlanDecodeResult.Success -> "Plan from ${result.payload.coachName}"
-    result is PlanDecodeResult.NotAddressedToYou -> "Not your plan"
-    result is PlanDecodeResult.UnsupportedVersion -> "Update required"
-    else -> "This plan link couldn't be read"
+    importResult is PlanImportResult.Imported -> L10n.s(R.string.plan_imported)
+    importResult is PlanImportResult.AlreadyImported -> L10n.s(R.string.plan_already_imported)
+    result is PlanDecodeResult.Success -> L10n.s(R.string.plan_from, result.payload.coachName)
+    result is PlanDecodeResult.NotAddressedToYou -> L10n.s(R.string.plan_not_yours)
+    result is PlanDecodeResult.UnsupportedVersion -> L10n.s(R.string.plan_update_required)
+    else -> L10n.s(R.string.plan_unreadable)
 }
 
 private fun bodyFor(result: PlanDecodeResult, importResult: PlanImportResult?): String = when {
     importResult is PlanImportResult.Imported -> {
         val parts = mutableListOf<String>()
-        if (importResult.recipeCount > 0) parts += pluralize(importResult.recipeCount, "recipe")
-        if (importResult.mealCount > 0) parts += pluralize(importResult.mealCount, "meal")
-        if (importResult.routineCount > 0) parts += pluralize(importResult.routineCount, "routine")
-        if (importResult.sessionCount > 0) parts += pluralize(importResult.sessionCount, "session")
-        if (importResult.roadPickCount > 0) parts += pluralize(importResult.roadPickCount, "Road Food pick")
+        if (importResult.recipeCount > 0) parts += pluralize(importResult.recipeCount, R.plurals.plan_count_recipes)
+        if (importResult.mealCount > 0) parts += pluralize(importResult.mealCount, R.plurals.plan_count_meals)
+        if (importResult.routineCount > 0) parts += pluralize(importResult.routineCount, R.plurals.plan_count_routines)
+        if (importResult.sessionCount > 0) parts += pluralize(importResult.sessionCount, R.plurals.plan_count_sessions)
+        if (importResult.roadPickCount > 0) parts += pluralize(importResult.roadPickCount, R.plurals.plan_count_road_picks)
         when {
-            parts.isEmpty() -> "Nothing new was added."
+            parts.isEmpty() -> L10n.s(R.string.plan_nothing_new)
             // Picks on their own belong on the screen that shows them. This
             // dialog has never navigated anywhere -- not for meals, not for
             // training -- so it says where they went rather than going there.
             importResult.roadPickCount > 0 && parts.size == 1 ->
-                "Added ${parts.first()}. They're at the top of each place's list in Food · Road Food."
-            else -> "Added ${parts.joinToString(", ")}."
+                L10n.s(R.string.plan_added_picks, parts.first())
+            else -> L10n.s(R.string.plan_added, parts.joinToString(", "))
         }
     }
-    importResult is PlanImportResult.AlreadyImported -> "You already imported this plan."
+    importResult is PlanImportResult.AlreadyImported -> L10n.s(R.string.plan_already_imported_body)
     result is PlanDecodeResult.Success -> PlanImporter.summarize(result.payload)
-    result is PlanDecodeResult.NotAddressedToYou -> "This plan link isn't addressed to you."
-    result is PlanDecodeResult.UnsupportedVersion -> "This plan needs a newer version of the app."
-    else -> "The link may be corrupted or incomplete."
+    result is PlanDecodeResult.NotAddressedToYou -> L10n.s(R.string.plan_not_addressed)
+    result is PlanDecodeResult.UnsupportedVersion -> L10n.s(R.string.plan_needs_newer)
+    else -> L10n.s(R.string.plan_corrupted)
 }
 
-private fun pluralize(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"
+private fun pluralize(count: Int, @PluralsRes noun: Int): String = L10n.p(noun, count, count)

@@ -35,6 +35,7 @@ import com.dugcanlift.macrocalc.data.formattedElevationGainFeet
 import com.dugcanlift.macrocalc.data.formattedPace
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /**
  * A finished Run/Hike: its stats, its full route on the same bare-Canvas
@@ -97,7 +98,7 @@ fun OutdoorReviewScreen(
                 repository.save(updated)
                 currentActivity = updated
             } else {
-                exportError = "Export to Health Connect failed. Make sure Health Connect is set up and try again."
+                exportError = L10n.s(R.string.hc_export_failed)
             }
         }
     }
@@ -109,7 +110,7 @@ fun OutdoorReviewScreen(
         if (hasWritePermission) {
             exportNow()
         } else {
-            exportError = "Health Connect export needs permission to write exercise sessions and routes."
+            exportError = L10n.s(R.string.hc_export_needs_permission)
         }
     }
 
@@ -127,17 +128,17 @@ fun OutdoorReviewScreen(
             )
         },
         details = {
-            OutdoorStatRow(label = "Time", value = currentActivity.formattedDuration())
-            OutdoorStatRow(label = "Distance", value = currentActivity.formattedDistanceMiles())
-            OutdoorStatRow(label = "Pace", value = currentActivity.formattedPace())
-            OutdoorStatRow(label = "Elevation", value = currentActivity.formattedElevationGainFeet())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_time), value = currentActivity.formattedDuration())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_distance), value = currentActivity.formattedDistanceMiles())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_pace), value = currentActivity.formattedPace())
+            OutdoorStatRow(label = stringResource(R.string.outdoor_elevation), value = currentActivity.formattedElevationGainFeet())
             FinishedRunHeartRate(currentActivity, vo2MaxLine)
 
             Spacer(modifier = Modifier.height(16.dp))
 
             if (currentActivity.healthConnectRecordId != null) {
                 Text(
-                    text = "Exported to Health Connect",
+                    text = stringResource(R.string.hc_exported),
                     style = MaterialTheme.typography.bodyMedium,
                     color = dclAccentText()
                 )
@@ -146,7 +147,7 @@ fun OutdoorReviewScreen(
                     onClick = {
                         when {
                             !HealthConnectManager.isAvailable(context) ->
-                                exportError = "Health Connect isn't available on this device."
+                                exportError = L10n.s(R.string.hc_unavailable)
                             !hasWritePermission ->
                                 healthConnectPermissionLauncher.launch(HealthConnectManager.writePermissions)
                             else -> exportNow()
@@ -155,7 +156,7 @@ fun OutdoorReviewScreen(
                     enabled = !isExporting,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (isExporting) "Exporting…" else "Export to Health Connect")
+                    Text(stringResource(if (isExporting) R.string.hc_exporting else R.string.hc_export))
                 }
             }
 
@@ -180,10 +181,10 @@ fun OutdoorReviewScreen(
                     modifier = Modifier.weight(1f),
                     colors = dclTextButtonColors()
                 ) {
-                    Text("Discard")
+                    Text(stringResource(R.string.common_discard))
                 }
                 Button(onClick = onDone, modifier = Modifier.weight(1f)) {
-                    Text("Done")
+                    Text(stringResource(R.string.common_done))
                 }
             }
         }

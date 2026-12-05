@@ -34,7 +34,7 @@ import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 
 /** The button beside "Paste a recipe" and "Browse the catalogue" (kit `bookmarklet/README.md`). */
-internal const val SEND_FROM_BROWSER = "Send recipes from your browser"
+internal val SEND_FROM_BROWSER: String get() = L10n.s(R.string.bookmarklet_send_from_browser)
 
 /**
  * The words of [BookmarkletDialog], in order, so a test can read them as strings. They are the
@@ -42,18 +42,18 @@ internal const val SEND_FROM_BROWSER = "Send recipes from your browser"
  * every build or in none. Android has no Safari line and none of the web-only ones.
  */
 internal object BookmarkletCopy {
-    const val INTRO = "Save this as a bookmark once. On any recipe page, tap the bookmark and the " +
-        "recipe opens here for you to check. LIFT never visits the page."
+    val INTRO: String get() = L10n.s(R.string.bookmarklet_intro)
     const val LINK_LABEL = "Send to LIFT"
-    const val COPY = "Copy"
-    const val COPIED = "Copied"
-    val STEPS = listOf(
-        "1. Tap Copy.",
-        "2. Bookmark any page.",
-        "3. Edit the bookmark. Name it Send to LIFT, and paste over its address.",
-        "4. On a recipe page, type Send to LIFT in the address bar and tap the bookmark."
-    )
-    const val DONE = "Done"
+    val COPY: String get() = L10n.s(R.string.bookmarklet_copy)
+    val COPIED: String get() = L10n.s(R.string.bookmarklet_copied)
+    val STEPS: List<String>
+        get() = listOf(
+            L10n.s(R.string.bookmarklet_step1),
+            L10n.s(R.string.bookmarklet_step2),
+            L10n.s(R.string.bookmarklet_step3),
+            L10n.s(R.string.bookmarklet_step4)
+        )
+    val DONE: String get() = L10n.s(R.string.common_done)
 }
 
 /**

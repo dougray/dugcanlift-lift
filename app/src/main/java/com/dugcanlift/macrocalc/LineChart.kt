@@ -28,6 +28,7 @@ import com.dugcanlift.macrocalc.ui.theme.LocalDclDark
 import com.dugcanlift.macrocalc.ui.theme.dclAccent2Text
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
 
 /** A named line. Null values mean "no data that day" and leave a gap. */
 data class ChartSeries(
@@ -60,7 +61,7 @@ fun LineChart(
     Column(modifier = modifier.fillMaxWidth()) {
         if (!hasData) {
             Text(
-                text = "Not enough logged yet to chart.",
+                text = stringResource(R.string.chart_not_enough),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -181,17 +182,17 @@ fun LineChart(
  * the span of [labels]. "Calories, Mon to Sun: 1,850 to 2,400, latest 2,100."
  */
 internal fun chartSummary(series: List<ChartSeries>, labels: List<String>): String {
-    val span = if (labels.size >= 2) "${labels.first()} to ${labels.last()}" else labels.firstOrNull().orEmpty()
+    val span = if (labels.size >= 2) L10n.s(R.string.chart_span, labels.first(), labels.last()) else labels.firstOrNull().orEmpty()
     return series.joinToString(" ") { line ->
         val known = line.values.filterNotNull()
-        val head = if (span.isEmpty()) line.label else "${line.label}, $span"
+        val head = if (span.isEmpty()) line.label else L10n.s(R.string.chart_head, line.label, span)
         if (known.isEmpty()) {
-            "$head: nothing logged."
+            L10n.s(R.string.chart_nothing_logged, head)
         } else {
             val min = known.minOrNull()!!
             val max = known.maxOrNull()!!
-            val range = if (min == max) chartNumber(min) else "${chartNumber(min)} to ${chartNumber(max)}"
-            "$head: $range, latest ${chartNumber(known.last())}."
+            val range = if (min == max) chartNumber(min) else L10n.s(R.string.chart_span, chartNumber(min), chartNumber(max))
+            L10n.s(R.string.chart_line, head, range, chartNumber(known.last()))
         }
     }
 }

@@ -45,6 +45,7 @@ import com.dugcanlift.macrocalc.ui.theme.dclAccentText
 import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
+import androidx.compose.ui.res.stringResource
 
 /**
  * The smallest routine editor (LIFT superproject spec
@@ -75,7 +76,7 @@ fun RoutineEditorDialog(
             }
         }
     ) {
-        NameField(value = name, onValueChange = { name = it }, label = "Routine name")
+        NameField(value = name, onValueChange = { name = it }, label = stringResource(R.string.routine_name))
         val labels = SetTypes.labels(draft.exercises.map { it.group })
         draft.exercises.forEachIndexed { index, exercise ->
             Spacer(modifier = Modifier.height(12.dp))
@@ -90,7 +91,7 @@ fun RoutineEditorDialog(
                         TextButton(
                             onClick = { draft = RoutineEditing.removing(draft, exercise.id) },
                             colors = dclTextButtonColors()
-                        ) { Text("Remove") }
+                        ) { Text(stringResource(R.string.common_remove)) }
                     }
                     TargetFields(exercise) { draft = RoutineEditing.replacing(draft, it) }
                     SetTypeControls(draft, index) { draft = it }
@@ -109,7 +110,7 @@ fun RoutineEditorDialog(
                 onCancel = { adding = false }
             )
         } else {
-            OutlinedButton(onClick = { adding = true }, colors = dclOutlinedButtonColors()) { Text("Add exercise") }
+            OutlinedButton(onClick = { adding = true }, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.train_add_exercise)) }
         }
     }
 }
@@ -132,13 +133,13 @@ private fun TargetFields(exercise: RoutineExercise, onChange: (RoutineExercise) 
                 NumberField(value = sets, onValueChange = { text ->
                     sets = text
                     RoutineEditing.wholeOrNull(text)?.let { onChange(current.withTargetSets(it)) }
-                }, label = "Sets")
+                }, label = stringResource(R.string.field_sets))
             }
             Box(modifier = Modifier.weight(1f)) {
                 NumberField(value = reps, onValueChange = { text ->
                     reps = text
                     onChange(current.copy(targetReps = RoutineEditing.wholeOrNull(text)))
-                }, label = "Reps")
+                }, label = stringResource(R.string.field_reps))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,7 +147,7 @@ private fun TargetFields(exercise: RoutineExercise, onChange: (RoutineExercise) 
                 NumberField(value = weight, onValueChange = { text ->
                     weight = text
                     onChange(current.copy(targetWeightLb = RoutineEditing.decimalOrNull(text)))
-                }, label = "Weight (lb)")
+                }, label = stringResource(R.string.field_weight_lb))
             }
             Box(modifier = Modifier.weight(1f)) {
                 NumberField(value = rpe, onValueChange = { text ->
@@ -160,13 +161,13 @@ private fun TargetFields(exercise: RoutineExercise, onChange: (RoutineExercise) 
                 NumberField(value = time, onValueChange = { text ->
                     time = text
                     onChange(current.copy(targetDurationSec = RoutineEditing.wholeOrNull(text)))
-                }, label = "Time (s)")
+                }, label = stringResource(R.string.field_time_s))
             }
             Box(modifier = Modifier.weight(1f)) {
                 NumberField(value = distance, onValueChange = { text ->
                     distance = text
                     onChange(current.copy(targetDistanceMeters = RoutineEditing.decimalOrNull(text)))
-                }, label = "Distance (m)")
+                }, label = stringResource(R.string.field_distance_m))
             }
         }
     }
@@ -194,7 +195,7 @@ fun ArrangeDialog(
     var copying by rememberSaveable(folder) { mutableStateOf(false) }
 
     FullScreen(
-        title = folder.ifBlank { "Routines" },
+        title = folder.ifBlank { stringResource(R.string.train_routines) },
         onDismiss = onDismiss,
         trailing = {
             TextButton(
@@ -217,19 +218,19 @@ fun ArrangeDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !coach, onClickLabel = "Move") { menu = true }
+                            .clickable(enabled = !coach, onClickLabel = stringResource(R.string.routine_move)) { menu = true }
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(exercise.displayName, modifier = Modifier.weight(1f))
-                        if (!coach) Text("Move", color = dclAccentText(), style = MaterialTheme.typography.labelLarge)
+                        if (!coach) Text(stringResource(R.string.routine_move), color = dclAccentText(), style = MaterialTheme.typography.labelLarge)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (index > 0) DropdownMenuItem(text = { Text("Move up") }, onClick = {
+                        if (index > 0) DropdownMenuItem(text = { Text(stringResource(R.string.routine_move_up)) }, onClick = {
                             menu = false
                             routines = routines.map { if (it.id == routine.id) RoutineEditing.moving(it, exercise.id, -1) else it }
                         })
-                        if (index < routine.exercises.size - 1) DropdownMenuItem(text = { Text("Move down") }, onClick = {
+                        if (index < routine.exercises.size - 1) DropdownMenuItem(text = { Text(stringResource(R.string.routine_move_down)) }, onClick = {
                             menu = false
                             routines = routines.map { if (it.id == routine.id) RoutineEditing.moving(it, exercise.id, 1) else it }
                         })
@@ -263,7 +264,7 @@ fun ArrangeDialog(
                     ) {
                         Text(source.name, modifier = Modifier.weight(1f))
                         Text(
-                            source.folder.ifBlank { "No folder" },
+                            source.folder.ifBlank { stringResource(R.string.routine_no_folder) },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -290,7 +291,7 @@ private fun FullScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text("Cancel") }
+                    TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) }
                     Text(
                         title,
                         style = MaterialTheme.typography.titleMedium,

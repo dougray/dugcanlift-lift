@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun NumberField(
@@ -80,14 +81,14 @@ fun ResultCard(result: MacroResult) {
     Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "${result.calories} kcal / day",
+                text = stringResource(R.string.macro_kcal_per_day, result.calories),
                 style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.height(12.dp))
-            MacroRow("Protein", result.proteinG)
-            MacroRow("Fat", result.fatG)
-            MacroRow("Carbs", result.carbsG)
-            MacroRow("Fiber", result.fiberG)
+            MacroRow(stringResource(R.string.nutrient_protein), result.proteinG)
+            MacroRow(stringResource(R.string.nutrient_fat), result.fatG)
+            MacroRow(stringResource(R.string.nutrient_carbs), result.carbsG)
+            MacroRow(stringResource(R.string.nutrient_fiber), result.fiberG)
         }
     }
 }
@@ -101,7 +102,7 @@ fun MacroRow(name: String, grams: Int) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(text = name, style = MaterialTheme.typography.bodyLarge)
-        Text(text = "$grams g", style = MaterialTheme.typography.bodyLarge)
+        Text(text = stringResource(R.string.grams_value, grams), style = MaterialTheme.typography.bodyLarge)
     }
 }@Composable
 fun NameField(
@@ -137,7 +138,7 @@ fun GoalProgressRow(name: String, eaten: Int, goal: Int, unit: String = "g") {
             .padding(vertical = 6.dp)
             .semantics(mergeDescendants = true) {
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-                if (over) stateDescription = "Over goal"
+                if (over) stateDescription = L10n.s(R.string.goal_over)
             }
     ) {
         Row(
@@ -146,7 +147,7 @@ fun GoalProgressRow(name: String, eaten: Int, goal: Int, unit: String = "g") {
         ) {
             Text(text = name, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = "$eaten / $goal $unit",
+                text = stringResource(R.string.goal_eaten_of, eaten, goal, unit),
                 style = MaterialTheme.typography.bodyLarge,
                 // The bar keeps the brand rust; the number is text, so it takes
                 // the accent that reads at 4.5:1 on a dark card.
@@ -219,19 +220,19 @@ fun MoreNutrientsFields(
 ) {
     Spacer(modifier = Modifier.height(4.dp))
     TextButton(onClick = onToggle, colors = dclTextButtonColors()) {
-        Text(if (expanded) "Fewer nutrients" else "More nutrients")
+        Text(stringResource(if (expanded) R.string.nutrients_fewer else R.string.nutrients_more))
     }
     if (expanded) {
         Text(
-            text = "Saturated fat, sugar and sodium. Optional \u2014 leave blank if the label doesn't say.",
+            text = stringResource(R.string.nutrients_optional_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
-        NumberField(value = saturatedFat, onValueChange = onSaturatedFat, label = label("Saturated fat", "g"))
+        NumberField(value = saturatedFat, onValueChange = onSaturatedFat, label = label(stringResource(R.string.nutrient_saturated_fat), "g"))
         Spacer(modifier = Modifier.height(12.dp))
-        NumberField(value = sugar, onValueChange = onSugar, label = label("Sugar", "g"))
+        NumberField(value = sugar, onValueChange = onSugar, label = label(stringResource(R.string.nutrient_sugar), "g"))
         Spacer(modifier = Modifier.height(12.dp))
-        NumberField(value = sodium, onValueChange = onSodium, label = label("Sodium", "mg"))
+        NumberField(value = sodium, onValueChange = onSodium, label = label(stringResource(R.string.nutrient_sodium), "mg"))
     }
 }

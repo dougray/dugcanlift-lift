@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.macrocalc.data.LifterProfile
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun MacroCalculatorScreen(
@@ -70,7 +71,7 @@ fun MacroCalculatorScreen(
                 )
         ) {
             Text(
-                text = "Macro Calculator",
+                text = stringResource(R.string.macro_title),
                 style = MaterialTheme.typography.headlineMedium
             )
 
@@ -85,23 +86,23 @@ fun MacroCalculatorScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            NumberField(value = age, onValueChange = { age = it }, label = "Age")
+            NumberField(value = age, onValueChange = { age = it }, label = stringResource(R.string.macro_age))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = weight, onValueChange = { weight = it }, label = "Weight (lb)")
+            NumberField(value = weight, onValueChange = { weight = it }, label = stringResource(R.string.field_weight_lb))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = heightFt, onValueChange = { heightFt = it }, label = "Height (ft)")
+            NumberField(value = heightFt, onValueChange = { heightFt = it }, label = stringResource(R.string.macro_height_ft))
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            NumberField(value = heightIn, onValueChange = { heightIn = it }, label = "Height (in)")
+            NumberField(value = heightIn, onValueChange = { heightIn = it }, label = stringResource(R.string.macro_height_in))
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(text = "Activity", style = MaterialTheme.typography.labelLarge)
+            Text(text = stringResource(R.string.macro_activity), style = MaterialTheme.typography.labelLarge)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -114,7 +115,7 @@ fun MacroCalculatorScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(text = "Goal", style = MaterialTheme.typography.labelLarge)
+            Text(text = stringResource(R.string.macro_goal), style = MaterialTheme.typography.labelLarge)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -149,10 +150,10 @@ fun MacroCalculatorScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Save as my goal") }
+                ) { Text(stringResource(R.string.macro_save_goal)) }
             } else {
                 Text(
-                    text = "Enter age, weight, and height to see your numbers.",
+                    text = stringResource(R.string.macro_enter_numbers),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

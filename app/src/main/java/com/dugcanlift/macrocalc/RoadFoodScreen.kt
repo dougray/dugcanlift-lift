@@ -75,6 +75,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Calendar
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * Road Food, reached from Food: pick a chain (or the gas station), and see what
@@ -158,7 +160,7 @@ fun RoadFoodScreen(goal: MacroResult?, onClose: (loggedAny: Boolean) -> Unit, mo
                 .padding(horizontal = gutter, vertical = 8.dp)
         ) {
             TextButton(onClick = { if (view == "picker") onClose(loggedAny) else backToPicker() }, colors = dclTextButtonColors()) {
-                Text(if (view == "picker") "Back to Food" else "All chains")
+                Text(stringResource(if (view == "picker") R.string.rf_back_to_food else R.string.rf_all_chains))
             }
 
             val loaded = data
@@ -166,7 +168,7 @@ fun RoadFoodScreen(goal: MacroResult?, onClose: (loggedAny: Boolean) -> Unit, mo
                 Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         if (loadError != null) {
-                            Text("Road Food could not load its list.", style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(R.string.rf_load_failed), style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 "($loadError)",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -174,7 +176,7 @@ fun RoadFoodScreen(goal: MacroResult?, onClose: (loggedAny: Boolean) -> Unit, mo
                             )
                         } else {
                             Text(
-                                "Loading the menus...",
+                                stringResource(R.string.rf_loading),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -237,10 +239,10 @@ fun RoadFoodScreen(goal: MacroResult?, onClose: (loggedAny: Boolean) -> Unit, mo
                         scope.launch { repo.add(entry) }
                         loggedAny = true
                         val after = remainingFor(goal, allEntries.forDate(today) + entry)
-                        note = "Logged ${item.name} to ${meal.label}." + when {
+                        note = L10n.s(R.string.rf_logged_item, item.name, meal.label) + when {
                             after == null -> ""
-                            after.calories >= 0 -> " ${after.calories} kcal left today."
-                            else -> " ${-after.calories} kcal over today."
+                            after.calories >= 0 -> L10n.s(R.string.rf_kcal_left, "${after.calories}")
+                            else -> L10n.s(R.string.rf_kcal_over, "${-after.calories}")
                         }
                     }
                 )
@@ -265,10 +267,10 @@ fun RoadFoodScreen(goal: MacroResult?, onClose: (loggedAny: Boolean) -> Unit, mo
                         scope.launch { entries.forEach { repo.add(it) } }
                         loggedAny = true
                         val after = remainingFor(goal, allEntries.forDate(today) + entries)
-                        note = "Logged ${if (entries.size == 1) "1 item" else "${entries.size} items"} to ${meal.label}." + when {
+                        note = L10n.s(R.string.rf_logged_item, L10n.p(R.plurals.count_items, entries.size, entries.size), meal.label) + when {
                             after == null -> ""
-                            after.calories >= 0 -> " ${after.calories} kcal left today."
-                            else -> " ${-after.calories} kcal over today."
+                            after.calories >= 0 -> L10n.s(R.string.rf_kcal_left, "${after.calories}")
+                            else -> L10n.s(R.string.rf_kcal_over, "${-after.calories}")
                         }
                     }
                     plate = RoadFoodMeal()
@@ -285,12 +287,12 @@ private fun PlateTray(line: String, modifier: Modifier, onClear: () -> Unit, onL
     Card(modifier = modifier.fillMaxWidth(), border = dclCardBorder()) {
         Row(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text("Your meal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.rf_your_meal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(line, style = MaterialTheme.typography.bodyMedium)
             }
-            TextButton(onClick = onClear, colors = dclTextButtonColors()) { Text("Clear") }
+            TextButton(onClick = onClear, colors = dclTextButtonColors()) { Text(stringResource(R.string.rf_clear)) }
             Button(onClick = onLog, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                Text("Log meal")
+                Text(stringResource(R.string.rf_log_meal))
             }
         }
     }
@@ -334,8 +336,7 @@ private fun Picker(
     Text("Road Food", style = MaterialTheme.typography.headlineSmall)
     Spacer(modifier = Modifier.height(4.dp))
     Text(
-        "Pick where you are stopping. The list is ranked against what is left of today, " +
-            "and it is in the app, so it works with no signal.",
+        stringResource(R.string.rf_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -351,12 +352,14 @@ private fun Picker(
             (if (RoadFood.pickCount(data.snacks, pickIds) > 0) 1 else 0)
         Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(picks.label("picks"), style = MaterialTheme.typography.titleMedium)
+                Text(picks.label(stringResource(R.string.picks_word)), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    "$pickedTotal ${if (pickedTotal == 1) "item" else "items"} at " +
-                        "$places ${if (places == 1) "place" else "places"}, at the top of those " +
-                        "lists. The ranking underneath them is unchanged.",
+                    stringResource(
+                        R.string.rf_picks_summary,
+                        pluralStringResource(R.plurals.count_items, pickedTotal, pickedTotal),
+                        pluralStringResource(R.plurals.count_places, places, places)
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -364,7 +367,7 @@ private fun Picker(
                 // Retracting is this phone's job: a plan with no picks in it is
                 // silent about them, not a retraction (see RoadPicks).
                 OutlinedButton(onClick = onClearPicks, modifier = Modifier.fillMaxWidth(), colors = dclOutlinedButtonColors()) {
-                    Text("Clear these picks")
+                    Text(stringResource(R.string.rf_clear_picks))
                 }
             }
         }
@@ -391,9 +394,9 @@ private fun Picker(
         cards(listOf { m ->
             val gasPicked = RoadFood.pickCount(data.snacks, pickIds)
             PlaceCard(
-                title = "Gas station",
-                subtitle = (if (categories.isEmpty()) "Snacks" else titleCase(categories.joinToString(", "))) +
-                    (if (gasPicked > 0) " \u00b7 $gasPicked picked for you" else ""),
+                title = stringResource(R.string.rf_gas_station),
+                subtitle = (if (categories.isEmpty()) stringResource(R.string.rf_snacks) else titleCase(categories.joinToString(", "))) +
+                    (if (gasPicked > 0) stringResource(R.string.rf_picked_for_you, gasPicked) else ""),
                 modifier = m,
                 onClick = onSnacks
             )
@@ -406,10 +409,10 @@ private fun Picker(
             val picked = RoadFood.pickCount(c.items, pickIds)
             PlaceCard(
                 title = c.name,
-                subtitle = "$count ${if (count == 1) "item" else "items"}" +
-                    (if (picked > 0) " · $picked picked for you" else "") +
-                    (publishedLabel(c.publishedOn)?.let { " · published $it" } ?: "") +
-                    (checkedLabel(c.checkedOn)?.let { " · checked $it" } ?: ""),
+                subtitle = pluralStringResource(R.plurals.count_items, count, count) +
+                    (if (picked > 0) stringResource(R.string.rf_picked_for_you, picked) else "") +
+                    (publishedLabel(c.publishedOn)?.let { stringResource(R.string.rf_published_clause, it) } ?: "") +
+                    (checkedLabel(c.checkedOn)?.let { stringResource(R.string.rf_checked_clause, it) } ?: ""),
                 modifier = m,
                 onClick = { onChain(c.id) }
             )
@@ -417,17 +420,15 @@ private fun Picker(
     }
 
     if (ordered.recent.isNotEmpty()) {
-        SectionHeading("Recent")
+        SectionHeading(stringResource(R.string.rf_recent))
         cards(chainTiles(ordered.recent))
     }
     if (ordered.rest.isNotEmpty()) {
-        SectionHeading(if (ordered.recent.isNotEmpty()) "All chains" else "Chains")
+        SectionHeading(stringResource(if (ordered.recent.isNotEmpty()) R.string.rf_all_chains else R.string.rf_chains))
         cards(chainTiles(ordered.rest))
     }
     Text(
-        "Numbers come from each chain's own published nutrition, checked by hand, and each place " +
-            "shows when the chain published them and when they were checked. LIFT never asks " +
-            "where you are.",
+        stringResource(R.string.rf_numbers_note),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -478,7 +479,7 @@ private fun Place(
     val covered = chain?.allergensCovered.orEmpty()
     val allergenFiltered = RoadFoodAllergens.filter(items, covered, avoiding)
 
-    Text(chain?.name ?: "Gas station", style = MaterialTheme.typography.headlineSmall)
+    Text(chain?.name ?: stringResource(R.string.rf_gas_station), style = MaterialTheme.typography.headlineSmall)
 
     // What the chain published, and when a person last read it: two different
     // facts, both on screen. A gas-station view mixes products, so it shows the
@@ -491,17 +492,17 @@ private fun Place(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             when {
-                published != null && checked != null -> "Published $published · checked $checked"
-                published != null -> "Published $published"
-                checked != null -> "Checked on $checked"
-                else -> "No check date on file for these numbers."
+                published != null && checked != null -> stringResource(R.string.rf_published_checked, published, checked)
+                published != null -> stringResource(R.string.rf_published, published)
+                checked != null -> stringResource(R.string.rf_checked_on, checked)
+                else -> stringResource(R.string.rf_no_check_date)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         val source = chain?.source
         if (source != null && source.startsWith("https://")) {
-            TextButton(onClick = { uriHandler.openUri(source) }, colors = dclTextButtonColors()) { Text("Source") }
+            TextButton(onClick = { uriHandler.openUri(source) }, colors = dclTextButtonColors()) { Text(stringResource(R.string.catalog_source)) }
         }
     }
     // The warning keys off the chain's own document date when it states one, and
@@ -511,11 +512,9 @@ private fun Place(
     if (RoadFood.isStale(aged, today) == true) {
         Text(
             if (published != null) {
-                "These numbers are from the chain's chart dated $published. Menus change, so " +
-                    "check them against the board before you count on them."
+                stringResource(R.string.rf_stale_dated, published)
             } else {
-                "These numbers are more than six months old. Menus change, so check them against " +
-                    "the board before you count on them."
+                stringResource(R.string.rf_stale)
             },
             style = MaterialTheme.typography.bodyMedium
         )
@@ -531,7 +530,7 @@ private fun Place(
                 FilterChip(
                     selected = (snackCategory ?: "") == c,
                     onClick = { onCategory(c) },
-                    label = { Text(if (c.isEmpty()) "All" else titleCase(c)) }
+                    label = { Text(if (c.isEmpty()) stringResource(R.string.rf_all) else titleCase(c)) }
                 )
             }
         }
@@ -540,7 +539,7 @@ private fun Place(
     // Avoid: what the chain's own chart says an item contains hides it, and is
     // counted. An item the chart is silent on stays, and says so on its row.
     Spacer(modifier = Modifier.height(8.dp))
-    Text("Avoid", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.rf_avoid), style = MaterialTheme.typography.labelLarge)
     Spacer(modifier = Modifier.height(4.dp))
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -572,18 +571,16 @@ private fun Place(
         Column(modifier = Modifier.padding(16.dp)) {
             val headline = RoadFood.fitHeadline(remaining)
             if (headline == null) {
-                Text("No goal set", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.rf_no_goal), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "So this is ranked by protein per 100 kcal alone, with nothing left out. Set a goal " +
-                        "on Home and it will rank against what is left of your day.",
+                    stringResource(R.string.rf_no_goal_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Text(headline, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Most protein per 100 kcal first; lower sodium breaks a tie. Anything more than 10% " +
-                        "over what is left is not shown.",
+                    stringResource(R.string.rf_ranking_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -591,8 +588,8 @@ private fun Place(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         if (remaining != null && remaining.calories <= 0)
-                            "Today's calories are used, so nothing here fits what is left."
-                        else "Nothing here fits what is left today.",
+                            stringResource(R.string.rf_calories_used)
+                        else stringResource(R.string.rf_nothing_fits),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -600,8 +597,7 @@ private fun Place(
             if (picks != null && ranked.count > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "${picks.label("picks")} are first, marked. Nothing else is moved, and " +
-                        "nothing that fits is hidden.",
+                    stringResource(R.string.rf_picks_first, picks.label(stringResource(R.string.picks_word))),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -622,7 +618,7 @@ private fun Place(
     val rules = if (chain != null) RoadFood.rulesFor(data.rules, chain.kind) else RoadFood.snackRules(data.rules)
     // "Doug's pick", or nothing at all on an item nobody picked.
     val pickLabel: (RoadFoodItem) -> String? =
-        { item -> picks?.takeIf { item in ranked }?.label("pick") }
+        { item -> picks?.takeIf { item in ranked }?.label(L10n.s(R.string.pick_word)) }
     val row: @Composable (RoadFoodItem) -> Unit = { item ->
         ItemRow(
             item = item,
@@ -636,7 +632,7 @@ private fun Place(
     }
     val list: @Composable () -> Unit = {
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Log to", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.rf_log_to), style = MaterialTheme.typography.labelLarge)
         Spacer(modifier = Modifier.height(4.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -651,9 +647,9 @@ private fun Place(
             ItemList(ranked.fits, row)
         }
         if (ranked.over.isNotEmpty()) {
-            SectionHeading("A little over")
+            SectionHeading(stringResource(R.string.rf_little_over))
             Text(
-                "Within 10% of what is left.",
+                stringResource(R.string.rf_within_10),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -665,7 +661,7 @@ private fun Place(
     }
     val ordering: @Composable () -> Unit = {
         if (rules.isNotEmpty()) {
-            SectionHeading("Ordering")
+            SectionHeading(stringResource(R.string.rf_ordering))
             Card(modifier = Modifier.fillMaxWidth(), border = dclCardBorder()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     rules.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
@@ -736,21 +732,21 @@ private fun ItemRow(
             // In the body colour, not muted: this is the line someone avoiding
             // an allergen needs to read before ordering.
             notStated?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            item.barcode?.let { Text("Barcode $it", style = MaterialTheme.typography.bodySmall, color = muted) }
+            item.barcode?.let { Text(stringResource(R.string.rf_barcode, it), style = MaterialTheme.typography.bodySmall, color = muted) }
         }
         // "+" adds one to the meal being put together; once there is one, the
         // count and "−" show beside it. Only what can be logged can be added.
         if (inPlate > 0) {
             IconButton(
                 onClick = { onPlateRemove(item) },
-                modifier = Modifier.size(40.dp).semantics { contentDescription = "One less ${item.name} in the meal" }
+                modifier = Modifier.size(40.dp).semantics { contentDescription = L10n.s(R.string.rf_one_less, item.name) }
             ) { Text("\u2212", style = MaterialTheme.typography.titleLarge, color = dclAccentText()) }
             Text("$inPlate", style = MaterialTheme.typography.titleSmall)
         }
         IconButton(
             onClick = { onPlateAdd(item) },
             enabled = RoadFood.canLog(item),
-            modifier = Modifier.size(40.dp).semantics { contentDescription = "Add ${item.name} to the meal" }
+            modifier = Modifier.size(40.dp).semantics { contentDescription = L10n.s(R.string.rf_add_to_meal, item.name) }
         ) {
             Text(
                 "+",
@@ -763,10 +759,10 @@ private fun ItemRow(
             onClick = { onLog(item) },
             enabled = RoadFood.canLog(item),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-            modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "Log ${item.name}" },
+            modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = L10n.s(R.string.rf_log_named, item.name) },
             colors = dclOutlinedButtonColors()
         ) {
-            Text("Log it")
+            Text(stringResource(R.string.rf_log_it))
         }
     }
 }

@@ -44,6 +44,7 @@ import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
 
 /**
  * Picking an exercise: search over the bundled 873, or type one that isn't
@@ -107,7 +108,7 @@ fun ExercisePickerPanel(
     val results = search?.shown.orEmpty()
     val leftOut = search?.leftOut ?: 0
 
-    NameField(value = query, onValueChange = { query = it }, label = "Exercise")
+    NameField(value = query, onValueChange = { query = it }, label = stringResource(R.string.picker_exercise))
 
     Spacer(modifier = Modifier.height(8.dp))
     Row(
@@ -148,14 +149,13 @@ fun ExercisePickerPanel(
 
     when {
         loading -> Text(
-            text = "Loading the exercise library...",
+            text = stringResource(R.string.picker_loading),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         loadError != null -> Text(
-            text = "Could not load the exercise library ($loadError). " +
-                "You can still add an exercise by typing it.",
+            text = stringResource(R.string.picker_load_failed, loadError.toString()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -168,7 +168,7 @@ fun ExercisePickerPanel(
                 FilterChip(
                     selected = filter.isEmpty(),
                     onClick = { filter = "" },
-                    label = { Text("All") }
+                    label = { Text(stringResource(R.string.picker_all)) }
                 )
                 EQUIPMENT_FILTERS.forEach { option ->
                     FilterChip(
@@ -191,13 +191,13 @@ fun ExercisePickerPanel(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = { showsEverything = !showsEverything }, colors = dclTextButtonColors()) {
-                        Text(if (filtering) "Show all" else "Only mine", maxLines = 1)
+                        Text(stringResource(if (filtering) R.string.picker_show_all else R.string.picker_only_mine), maxLines = 1)
                     }
                 }
             }
 
             if (results.isEmpty() && leftOut > 0) {
-                Text(text = "Nothing with your equipment", style = MaterialTheme.typography.bodyMedium)
+                Text(text = stringResource(R.string.picker_nothing_equipment), style = MaterialTheme.typography.bodyMedium)
                 Text(
                     text = MyEquipment.leftOutText(leftOut),
                     style = MaterialTheme.typography.bodySmall,
@@ -205,7 +205,7 @@ fun ExercisePickerPanel(
                 )
             } else if (results.isEmpty()) {
                 Text(
-                    text = "Nothing matches that.",
+                    text = stringResource(R.string.picker_nothing_matches),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -234,7 +234,7 @@ fun ExercisePickerPanel(
     NameField(
         value = equipment,
         onValueChange = { equipment = it },
-        label = "Equipment (optional)"
+        label = stringResource(R.string.picker_equipment_optional)
     )
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -255,9 +255,9 @@ fun ExercisePickerPanel(
             onClick = { onAdd(query.trim(), equipment.trim()) },
             enabled = query.isNotBlank()
         ) {
-            Text("Add as typed")
+            Text(stringResource(R.string.picker_add_as_typed))
         }
-        OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text("Cancel") }
+        OutlinedButton(onClick = onCancel, colors = dclOutlinedButtonColors()) { Text(stringResource(R.string.common_cancel)) }
     }
 }
 
@@ -271,7 +271,7 @@ private fun ExerciseResultRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .semantics { if (logged) stateDescription = "Logged before" }
+            .semantics { if (logged) stateDescription = L10n.s(R.string.picker_logged_before) }
             .padding(vertical = 8.dp)
     ) {
         Text(
