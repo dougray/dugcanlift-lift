@@ -31,6 +31,7 @@ object BackupStore {
 
     fun build(context: Context): String {
         adoptPreservedOutdoor(context)
+        val remembered = RememberedFoodStore.get(context).all()
         val food = FoodRepository.get(context).entries.value
         val workouts = WorkoutRepository.get(context).sessions.value
         val routines = RoutineRepository.get(context).routines.value
@@ -60,6 +61,9 @@ object BackupStore {
         }
 
         data.put("food", JSONArray().apply { food.forEach { put(it.toJson()) } })
+        // Foods entered once against a barcode, left out when there are none. Backups only:
+        // a coach's link never carries them.
+        if (remembered.isNotEmpty()) data.put("rememberedBarcodes", RememberedBarcodes.toJson(remembered))
         data.put("workouts", JSONArray().apply { workouts.forEach { put(it.toJson()) } })
         data.put("routines", JSONArray().apply { routines.forEach { put(it.toJson()) } })
         data.put("outdoor", JSONArray().apply {
@@ -244,6 +248,12 @@ object BackupStore {
                     coach.recordBodyweight(lb, date)
                 }
             }
+        }
+
+        // Remembered barcodes merge by code, newest correction winning, so an older file
+        // never undoes one made since.
+        data.optJSONArray("rememberedBarcodes")?.let {
+            added += RememberedFoodStore.get(context).restore(RememberedBarcodes.fromJson(it))
         }
 
         // Tape: additive by (day, site), this phone's reading winning; junk skipped, never fatal.
@@ -461,6 +471,22 @@ object BackupStore {
         }.apply()
     }
 
+    /**
+     * Remembered barcodes an earlier version preserved as a section it did not store (a restored
+     * iPhone backup) become this app's own. Called by [RememberedFoodStore.get], so the first
+     * scan finds them, and the held copy is removed, so a forgotten code stays forgotten.
+     */
+    internal fun adoptPreservedBarcodes(context: Context, store: RememberedFoodStore) {
+        val preserved = foreignData(context) ?: return
+        if (!preserved.has("rememberedBarcodes")) return
+        preserved.optJSONArray("rememberedBarcodes")?.let { store.restore(RememberedBarcodes.fromJson(it)) }
+        preserved.remove("rememberedBarcodes")
+        prefs(context).edit().apply {
+            if (preserved.length() == 0) remove(KEY_FOREIGN_DATA)
+            else putString(KEY_FOREIGN_DATA, preserved.toString())
+        }.apply()
+    }
+
     private fun prefs(context: Context) = context.applicationContext
         .getSharedPreferences("dcl_backup", Context.MODE_PRIVATE)
 
@@ -483,7 +509,7 @@ object BackupStore {
      *  not stored. */
     internal val STORED = setOf(
         "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights", "tape",
-        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes"
+        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes", "rememberedBarcodes"
     )
 
     /** Never written and never preserved, by the format: ticks mark one week's

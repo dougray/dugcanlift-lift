@@ -155,5 +155,6 @@ class RememberedFoodStore private constructor(context: Context) {
     companion object {
         private const val KEY = "remembered"
         fun get(context: Context) = RememberedFoodStore(context)
+            .also { BackupStore.adoptPreservedBarcodes(context.applicationContext, it) }
     }
 }
