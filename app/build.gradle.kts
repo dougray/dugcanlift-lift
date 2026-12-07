@@ -1,5 +1,9 @@
 import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.GZIPInputStream
 
 plugins {
     alias(libs.plugins.android.application)
@@ -136,6 +140,78 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("src/main/assets") { include("road-food*", "recipes*", "bookmarklets*", "splits*", "exercises*") }, fileTree("src/debug/assets"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// The barcode database: USDA's branded foods, about 47 MB, in no git repository. `branded-foods.json`
+// is a verbatim copy of dugcanlift-kit's manifest; this task fetches the release asset it names,
+// checks the gzip's and then the database's sha256, and fails rather than ship anything else. The
+// download is cached by file name, which carries the release, so a cache never serves a stale one.
+// This is build infrastructure: the app itself asks nobody for anything.
+abstract class FetchBrandedFoods : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Internal
+    abstract val cacheDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun fetch() {
+        val named = manifest.get().asFile
+        val json = JsonSlurper().parse(named) as Map<*, *>
+        val gz = json["gz"] as Map<*, *>
+        val db = json["db"] as Map<*, *>
+        val cached = cacheDirectory.get().asFile.resolve(gz["file"] as String)
+        if (!cached.isFile || sha256(cached) != gz["sha256"]) {
+            cached.parentFile.mkdirs()
+            val partial = File.createTempFile("download", ".part", cached.parentFile)
+            try {
+                URI(json["url"] as String).toURL().openStream().use { input ->
+                    partial.outputStream().use { input.copyTo(it) }
+                }
+                check(sha256(partial) == gz["sha256"]) {
+                    "The download does not match gz.sha256 in ${named.path}"
+                }
+                partial.copyTo(cached, overwrite = true)
+            } finally {
+                partial.delete()
+            }
+        }
+        val out = outputDirectory.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        val database = out.resolve("branded-foods.db")
+        GZIPInputStream(cached.inputStream()).use { input -> database.outputStream().use { input.copyTo(it) } }
+        check(sha256(database) == db["sha256"]) { "The database does not match db.sha256 in ${named.path}" }
+        named.copyTo(out.resolve("branded-foods.json"))
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+val fetchBrandedFoods = tasks.register<FetchBrandedFoods>("fetchBrandedFoods") {
+    manifest.set(layout.projectDirectory.file("branded-foods.json"))
+    cacheDirectory.set(File(gradle.gradleUserHomeDir, "caches/branded-foods"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(fetchBrandedFoods, FetchBrandedFoods::outputDirectory)
+    }
 }
 
 // PermissionsPinTest pins the release APK's permissions to the privacy page. It reads the release

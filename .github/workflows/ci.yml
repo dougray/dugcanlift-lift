@@ -43,6 +43,14 @@ jobs:
           key: robolectric-${{ runner.os }}-${{ hashFiles('**/libs.versions.toml') }}
           restore-keys: robolectric-${{ runner.os }}-
 
+      # The barcode database (app/branded-foods.json names it): a 21 MB release asset of
+      # dugcanlift-kit, fetched and hash-checked by the build. Keep it between runs.
+      - name: Cache the barcode database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.gradle/caches/branded-foods
+          key: branded-foods-${{ hashFiles('app/branded-foods.json') }}
+
       # :link is LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app;
       # its LinkWireFixtureTest is what catches the two copies drifting apart.
       - name: Unit tests
