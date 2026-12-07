@@ -176,7 +176,7 @@ fun FoodSearchPanel(
             onSave = {
                 val per100 = current.per100() ?: return@BarcodeFoodForm
                 val name = current.name.trim()
-                remembered.remember(current.barcode.normalised, name, per100)
+                remembered.remember(current.barcode.normalised, name, per100, servingGrams = current.servingGrams)
                 draft = null
                 val grams = current.amountGrams(unit)
                 if (current.logs && grams != null) {
@@ -283,7 +283,7 @@ fun FoodSearchPanel(
             // A remembered food is per 100 g, so a drink's per 100 ml figures cannot be kept.
             onEdit = if (food.perMilliliter) null else {
                 {
-                    draft = BarcodeFoodDraft.editing(food.barcode, food.name, food.per100)
+                    draft = BarcodeFoodDraft.editing(food.barcode, food.name, food.per100, food.serving)
                     found = null
                 }
             },

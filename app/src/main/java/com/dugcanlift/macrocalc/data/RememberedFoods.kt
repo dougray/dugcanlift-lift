@@ -110,12 +110,14 @@ object RememberedBarcodes {
         return byCode.values.toList()
     }
 
+    /** [servingGrams] is the database's, kept when a product is corrected; a held one wins. */
     fun remember(
-        foods: List<RememberedFood>, code: String, name: String, per100g: Per100, now: Long
+        foods: List<RememberedFood>, code: String, name: String, per100g: Per100, now: Long,
+        servingGrams: Double? = null
     ): List<RememberedFood> {
         val held = foods.firstOrNull { it.code == code }
         val food = RememberedFood(
-            code, name, held?.brand, per100g, held?.servingGrams,
+            code, name, held?.brand, per100g, held?.servingGrams ?: servingGrams,
             rememberedAt = held?.rememberedAt ?: now, updatedAt = now
         )
         return foods.filterNot { it.code == code } + food
@@ -134,8 +136,10 @@ class RememberedFoodStore private constructor(context: Context) {
 
     fun find(code: String): RememberedFood? = all().firstOrNull { it.code == code }
 
-    fun remember(code: String, name: String, per100g: Per100, now: Long = System.currentTimeMillis()) =
-        save(RememberedBarcodes.remember(all(), code, name, per100g, now))
+    fun remember(
+        code: String, name: String, per100g: Per100, now: Long = System.currentTimeMillis(),
+        servingGrams: Double? = null
+    ) = save(RememberedBarcodes.remember(all(), code, name, per100g, now, servingGrams))
 
     /** Foods already logged keep their name and figures: they are stored on the entry itself. */
     fun forget(code: String) = save(all().filterNot { it.code == code })

@@ -72,7 +72,9 @@ data class BarcodeFoodDraft(
     val sugar: String = "",
     val sodium: String = "",
     val amount: String = "",
-    val logs: Boolean = true
+    val logs: Boolean = true,
+    /** The serving of the food being corrected, kept with it. Not typed in this form. */
+    val servingGrams: Double? = null
 ) {
     fun per100(): Per100? {
         if (name.isBlank()) return null
@@ -99,7 +101,7 @@ data class BarcodeFoodDraft(
             return BarcodeFoodDraft(barcode, amount = NutrientDetailsText.field(hundred))
         }
 
-        fun editing(barcode: Barcode, name: String, per100: Per100) = BarcodeFoodDraft(
+        fun editing(barcode: Barcode, name: String, per100: Per100, servingGrams: Double? = null) = BarcodeFoodDraft(
             barcode = barcode,
             name = name,
             calories = NutrientDetailsText.field(per100.calories),
@@ -110,7 +112,8 @@ data class BarcodeFoodDraft(
             saturatedFat = NutrientDetailsText.field(per100.saturatedFatG),
             sugar = NutrientDetailsText.field(per100.sugarG),
             sodium = NutrientDetailsText.field(per100.sodiumMg),
-            logs = false
+            logs = false,
+            servingGrams = servingGrams
         )
     }
 }

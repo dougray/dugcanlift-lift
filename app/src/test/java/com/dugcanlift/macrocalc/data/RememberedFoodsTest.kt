@@ -61,6 +61,13 @@ class RememberedFoodsTest {
         assertEquals(2, RememberedBarcodes.merge(device, listOf(food(code = "4006381333931"))).size)
     }
 
+    @Test fun `correcting a product keeps its serving size`() {
+        val first = RememberedBarcodes.remember(emptyList(), "36000291452", "A", flakes, now = 100, servingGrams = 19.0)
+        assertEquals(19.0, first.single().servingGrams!!, 0.0)
+        val again = RememberedBarcodes.remember(first, "36000291452", "B", flakes, now = 200)
+        assertEquals(19.0, again.single().servingGrams!!, 0.0)
+    }
+
     @Test fun `a correction keeps when it was first remembered`() {
         val first = RememberedBarcodes.remember(emptyList(), "36000291452", "A", flakes, now = 100)
         val second = RememberedBarcodes.remember(first, "36000291452", "B", flakes, now = 200)
