@@ -828,10 +828,10 @@ view in them, pinned by `ShoppingAdditionsTest`.
   "name, amounts" plus any unparsed text after " + "; with no amounts, the name alone, so "salt to
   taste" is never written twice. Adding twice adds twice.
 - **Scan** beside Add: the food log's ZXing scanner, read against the **bundled Road Food snacks**
-  (`ShoppingScan`), the only offline data this build has with barcodes -- never Open Food Facts,
-  which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
+  (`ShoppingScan`) -- never Open Food Facts, which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
   adds "{name}, {brand}"; a miss says "Not in the offline food list. Type it instead." and adds
-  nothing. Twenty-two products today; a branded-foods bundle in the kit would widen it.
+  nothing. Twenty-two products today; the food log's barcode database (see "Barcodes") would
+  widen it and is not used here yet.
 - **Share and Print** are the kit's `ShoppingListText`, in the screen's order, notes included, and
   grouped as the screen is (see "Aisles, Cook mode, tags and photo import"). Nothing here reaches a
   link.
@@ -1013,6 +1013,25 @@ Checked on the `dcl_pixel` emulator (API 36): the location dialog offers only
 Home then `KEYCODE_SLEEP` for 60 s, `dumpsys location` showed the GPS
 registration still delivering (18 to 31 fixes while asleep) and the live
 distance went from 0.06 to 0.28 mi, the route drawn unbroken.
+
+## Barcodes
+
+A scanned or typed barcode is answered on the phone, never sent: remembered foods first
+(`RememberedFoodStore`), then USDA's branded foods (`BrandedFoods`), then the per-100 g form,
+which remembers it (`BarcodeLookup`). Name search is still Open Food Facts (`FoodSearch.kt`):
+the database's search table is FTS5, which Android's SQLite does not have.
+
+- **The reading rules and the wording are shared with LIFT iPhone** (LIFT superproject,
+  `2026-10-11-lift-ios-barcode-scanner-design.md`). `fixtures/barcodes.json` is the kit's bytes.
+- **The database is never committed.** `app/branded-foods.json` is dugcanlift-kit's manifest,
+  verbatim; `fetchBrandedFoods` downloads the release it names and checks both hashes. A refresh
+  is copying the new manifest over, never editing it.
+- It is copied to `noBackupFilesDir` on first use (about 47 MB), renamed into place only when
+  whole, so no backup or phone transfer takes it and a half copy is never read.
+- **A drink is per 100 ml**: asked in ml or fl oz, logged with no `amountGrams`, and offered no
+  Edit, because a remembered food is per 100 g and the backup format has no volume field.
+- Remembered foods are `data.rememberedBarcodes` in backups (coach/BACKUP-FORMAT.md) and are
+  never in a coach's link.
 
 ## Releases
 
