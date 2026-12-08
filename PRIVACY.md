@@ -8,8 +8,8 @@ Last updated: 16 September 2026
 
 Everything you enter stays on your phone. There are no accounts, no analytics,
 no advertising, and no cloud sync. Nothing leaves your device unless you choose
-to send it: a food search term or barcode when you search, and your log when you
-use Send to Coach (see below).
+to send it: a food search term when you search by name, and your log when you
+use Send to Coach (see below). Barcodes are looked up on your phone.
 
 ## What the app stores, and where
 
@@ -54,15 +54,17 @@ including back to Health Connect.
 
 ## What leaves your device
 
-**Food search and barcode scanning only.**
+**Food search by name.**
 
-When you search for a food or scan a barcode, the app sends that search term or
-barcode number to Open Food Facts, an open, volunteer-maintained food database:
+When you search for a food by name, the app sends that search term to Open Food
+Facts, an open, volunteer-maintained food database, at
+`https://search.openfoodfacts.org`.
 
-- Name search: `https://search.openfoodfacts.org`
-- Barcode lookup: `https://world.openfoodfacts.org`
+What is sent: the text you typed.
 
-What is sent: the text you typed, or the barcode you scanned.
+A barcode, scanned or typed, is **not** sent anywhere. It is looked up in a copy
+of USDA's branded foods that ships inside the app, and in the foods you entered
+yourself.
 
 What is **not** sent: your food log, your workouts, your goal, your weight, any
 identifier for you or your device, or anything else at all.
@@ -76,7 +78,8 @@ requests whatsoever.
 
 ## Permissions
 
-- **Internet** — used solely for the food lookups described above.
+- **Internet** — food search by name, described above, and a street map you
+  choose to download.
 - **Camera** — used solely to read a barcode when you tap Scan. No image or
   video is stored or transmitted; the camera feed is decoded on the device and
   discarded.
