@@ -141,18 +141,22 @@ object BackupStore {
 
         var added = 0
 
-        // An older iPhone file carries sugar and sodium only here, keyed by
-        // record id; read them when the common field is missing.
+        // What an iPhone keeps beside the common shape, keyed by record id.
         val ios = root.optJSONObject("ext")?.optJSONObject("ios")
 
         data.optJSONArray("food")?.let { array ->
+            val repository = FoodRepository.get(context)
+            val held = repository.stored().associateBy { backupIdKey(it.id) }
+            val repaired = mutableListOf<FoodEntry>()
             val incoming = (0 until array.length()).mapNotNull {
                 runCatching {
                     val entry = foodEntryFromJson(array.getJSONObject(it))
-                    withIosDetails(entry, iosExtras(ios?.optJSONObject("food"), entry.id))
+                    val extras = iosExtras(ios?.optJSONObject("food"), entry.id)
+                    foodFromIos(withIosDetails(entry, extras), extras, held[backupIdKey(entry.id)], repaired)
                 }.getOrNull()
             }
-            added += FoodRepository.get(context).restoreMissing(incoming)
+            repository.restoreRepaired(repaired)
+            added += repository.restoreMissing(incoming)
         }
 
         data.optJSONArray("workouts")?.let { array ->
@@ -328,6 +332,36 @@ object BackupStore {
         return session.copy(exercises = session.exercises.map { e ->
             e.copy(sets = e.sets.map { if (!it.isWarmup && warm(it.id)) it.copy(isWarmup = true) else it })
         })
+    }
+
+    /**
+     * BACKUP-FORMAT `food[]`: the figures are for one serving and `servings`
+     * multiplies them. An `ext.ios.food` record with no `quantity` is from an
+     * iPhone build that wrote its typed amount as `servings` (140 for 140 g)
+     * beside figures that were already totals, so it is read as one serving.
+     *
+     * [extras] then gains the `quantity` a newer iPhone writes, so the `ext`
+     * this app keeps no longer claims the old meaning for an entry whose
+     * servings may be changed here later. An untouched copy [held] from a
+     * restore made before this rule goes to [repaired]; one changed since is
+     * the person's, and is left alone.
+     */
+    internal fun foodFromIos(
+        entry: FoodEntry,
+        extras: JSONObject?,
+        held: FoodEntry?,
+        repaired: MutableList<FoodEntry>
+    ): FoodEntry {
+        if (extras == null || extras.has("quantity")) return entry
+        var mine = held
+        if (mine != null && mine.servings == entry.servings && mine.calories == entry.calories) {
+            mine = mine.copy(servings = 1.0)
+            repaired.add(mine)
+        }
+        if (mine == null || mine.servings == 1.0) {
+            extras.put("quantity", entry.servings.takeIf { it > 0 } ?: 1.0)
+        }
+        return entry.copy(servings = 1.0)
     }
 
     internal fun withIosDetails(entry: FoodEntry, extras: JSONObject?): FoodEntry =
