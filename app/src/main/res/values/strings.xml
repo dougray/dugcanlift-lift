@@ -167,7 +167,7 @@
     <string name="planweek_meals">Meals</string>
     <string name="food_nothing_found">Nothing found for that.</string>
     <string name="food_search_title">Search food</string>
-    <string name="food_search_note">Names are searched on Open Food Facts, and only the words you type are sent. Barcodes are looked up on your phone.</string>
+    <string name="food_search_note">Names are searched on your phone, in the foods you entered and USDA\'s branded foods, and on Open Food Facts, which is sent only the words you type. Barcodes are looked up on your phone.</string>
     <string name="food_or_brand">Food, brand, or barcode number</string>
     <string name="food_searching">Searching...</string>
     <string name="food_point_camera">Point the camera at a barcode</string>
@@ -177,6 +177,7 @@
     <string name="food_macro_line_full">%1$s kcal - P %2$s - F %3$s - C %4$s - Fib %5$s</string>
     <string name="food_per_serving">per serving</string>
     <string name="food_per_100g">per 100 g</string>
+    <string name="food_per_100ml">per 100 ml</string>
     <string name="food_macro_line_basis">%1$s kcal, %2$s - P %3$s - F %4$s - C %5$s</string>
     <string name="food_barcode_unclean">That barcode didn\'t scan cleanly. Try again.</string>
     <string name="food_barcode_unknown">LIFT doesn\'t know this barcode yet. Enter it once and LIFT will remember it.</string>
@@ -1009,6 +1010,8 @@
     <string name="appearance_dark">Dark</string>
     <string name="unit_grams">Grams</string>
     <string name="unit_ounces">Ounces</string>
+    <string name="unit_milliliters">Milliliters</string>
+    <string name="unit_fluid_ounces">Fluid ounces</string>
     <string name="picks_named">%1$s’s %2$s</string>
     <string name="picks_your_coach">Your coach’s %1$s</string>
     <string name="picks_word">picks</string>

@@ -200,4 +200,77 @@ class FoodEntryEditTest {
         assertEquals(9.0, saved.sugarG!!, 0.0)
         assertEquals(450.0, listOf(saved).nutrientTotals()!!.sodiumMg!!, 0.0)
     }
+
+    // MARK: - A drink's amount (BACKUP-FORMAT food[].amountMl)
+
+    /** 355 ml of a 42 kcal / 10.6 g carb per 100 ml cola, as the barcode path logs it. */
+    private val cola = FoodEntry(
+        id = "8E1C4C2A-0000-4000-8000-0000000000C0",
+        name = "Cola, 355 ml",
+        servings = 1.0,
+        amountMl = 355.0,
+        calories = 149, proteinG = 0, fatG = 0, carbsG = 38, fiberG = 0,
+        sugarG = 37.6, sodiumMg = 14.2,
+        date = "2026-12-11",
+        loggedAt = 1_789_000_000_000L,
+        meal = "SNACK"
+    )
+
+    @Test fun `a drink opens by volume, in milliliters or fluid ounces`() {
+        val ml = edit(cola)
+        assertTrue(ml.byWeight)
+        assertTrue(ml.perMilliliter)
+        assertEquals("355", ml.amount)
+        assertEquals("ml", ml.amountUnit.abbreviation)
+        val ounces = edit(cola, ServingUnit.OUNCES)
+        assertEquals("12", ounces.amount)
+        assertEquals("fl oz", ounces.amountUnit.abbreviation)
+    }
+
+    @Test fun `saving a drink untouched gives back the same entry, in either unit`() {
+        assertEquals(cola, edit(cola).applyTo(cola))
+        // 12 fl oz is shown, but the exact 355 ml is what is kept.
+        assertEquals(cola, edit(cola, ServingUnit.OUNCES).applyTo(cola))
+    }
+
+    @Test fun `correcting a drink's amount rescales its figures by new over old, and stays a drink`() {
+        val saved = edit(cola).withAmount("250").applyTo(cola)!!
+        assertEquals(250.0, saved.amountMl!!, 0.0)
+        assertNull(saved.amountGrams)
+        assertEquals(1.0, saved.servings, 0.0)
+        assertEquals(Math.round(149 * 250 / 355.0).toInt(), saved.calories)
+        assertEquals(Math.round(38 * 250 / 355.0).toInt(), saved.carbsG)
+        // Sugar to a tenth, sodium whole, as a weighed entry's are.
+        assertEquals(26.5, saved.sugarG!!, 1e-9)
+        assertEquals(10.0, saved.sodiumMg!!, 1e-9)
+        assertEquals(saved.calories, listOf(saved).totals().calories)
+    }
+
+    @Test fun `fluid ounces convert to milliliters, and going back and forth never drifts`() {
+        val saved = edit(cola, ServingUnit.OUNCES).withAmount("8").applyTo(cola)!!
+        assertEquals(8 * 29.5735295625, saved.amountMl!!, 1e-9)
+        val form = edit(cola).withAmount("1").withAmount("100").withAmount("355")
+        assertEquals("149", form.macros.calories)
+        assertEquals(cola.carbsG.toString(), form.macros.carbsG)
+    }
+
+    @Test fun `switching a drink's unit keeps the volume and the figures`() {
+        val form = edit(cola).withUnit(ServingUnit.OUNCES)
+        assertEquals("12", form.amount)
+        assertEquals("149", form.macros.calories)
+        assertEquals(355.0, form.applyTo(cola)!!.amountMl!!, 0.0)
+    }
+
+    @Test fun `a drink logged before the field stays a servings entry`() {
+        val old = cola.copy(amountMl = null, name = "Cola, 355 ml")
+        val form = edit(old)
+        assertTrue(!form.byWeight && !form.perMilliliter)
+        assertEquals(old, form.applyTo(old))
+        assertNull(form.withAmount("2").applyTo(old)!!.amountMl)
+    }
+
+    @Test fun `a blank or zero volume refuses the save rather than writing a zero`() {
+        assertNull(edit(cola).withAmount("").applyTo(cola))
+        assertNull(edit(cola).withAmount("0").applyTo(cola))
+    }
 }

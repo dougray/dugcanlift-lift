@@ -96,6 +96,9 @@ import com.dugcanlift.macrocalc.data.RoadFoodStore
 import com.dugcanlift.macrocalc.data.ShoppingRow
 import com.dugcanlift.macrocalc.data.ShoppingRows
 import com.dugcanlift.macrocalc.data.ShoppingScan
+import com.dugcanlift.macrocalc.data.Barcode
+import com.dugcanlift.macrocalc.data.BrandedFoods
+import com.dugcanlift.macrocalc.data.RememberedFoodStore
 import com.dugcanlift.macrocalc.watchlink.ShoppingWatchSync
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.text.KeyboardActions
@@ -112,7 +115,9 @@ import com.dugcanlift.macrocalc.data.planBetween
 import com.dugcanlift.macrocalc.data.cookDisplay
 import com.dugcanlift.macrocalc.data.estimatedMark
 import com.dugcanlift.macrocalc.data.todayKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -1419,13 +1424,22 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
         scope.launch { repo.addItems(listOf(text)) }
     }
 
-    // Scan: the food log's own scanner, read against the bundled offline data only (ShoppingScan).
-    // ZXing asks for the camera permission itself when it opens. A miss adds nothing.
+    // Scan: the food log's own scanner, read against what is on the phone and nothing else
+    // (ShoppingScan): foods remembered, the bundled USDA database, then Road Food snacks. ZXing asks
+    // for the camera permission itself when it opens. A miss adds nothing.
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { scan ->
         val code = scan.contents ?: return@rememberLauncherForActivityResult
+        val symbology = Barcode.symbology(scan.formatName)
         scope.launch {
             val snacks = RoadFoodStore.load(context)?.snacks.orEmpty()
-            if (!ShoppingScan.add(repo, snacks, code)) feedback.show(ShoppingRows.SCAN_MISS)
+            // Off the main thread: the first lookup copies the database out of the app.
+            val text = withContext(Dispatchers.IO) {
+                val remembered = RememberedFoodStore.get(context)
+                ShoppingScan.lookup(code, snacks, symbology, remembered::find) { barcode ->
+                    BrandedFoods.installed(context)?.find(barcode)
+                }
+            }
+            if (text == null) feedback.show(ShoppingRows.SCAN_MISS) else repo.addItems(listOf(text))
         }
     }
 

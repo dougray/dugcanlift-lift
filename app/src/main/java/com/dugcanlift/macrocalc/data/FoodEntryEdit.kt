@@ -21,6 +21,9 @@ import kotlin.math.roundToInt
  *   the servings count multiplies them, as [FoodEntry.totalCalories] does.
  *   Changing servings leaves the per-serving numbers alone.
  *
+ * A drink logged from a per-100 ml product is the first shape with milliliters for its weight
+ * ([FoodEntry.amountMl], [perMilliliter]): the same rescaling, by new over old volume.
+ *
  * There is no switching between the two. A serving has no weight, and inventing
  * one to convert would put a number in someone's log that nobody measured.
  *
@@ -51,6 +54,12 @@ data class FoodEntryEdit(
      * Cleared the moment the amount is typed.
      */
     val exactGrams: Double? = null,
+    /**
+     * A drink logged from a per-100 ml product: [byWeight] is still true (it means "by amount"),
+     * but the amount is milliliters or fluid ounces, and [grams], [exactGrams] and [basisGrams]
+     * hold milliliters. Saved as [FoodEntry.amountMl], never [FoodEntry.amountGrams].
+     */
+    val perMilliliter: Boolean = false,
 ) {
     data class MacroText(
         val calories: String,
@@ -75,10 +84,13 @@ data class FoodEntryEdit(
 
     enum class Field { CALORIES, PROTEIN, FAT, CARBS, FIBER, SATURATED_FAT, SUGAR, SODIUM }
 
-    /** The weight the amount field currently reads as, in grams. */
+    /** What the amount field is typed in: grams or ounces, or milliliters or fluid ounces for a drink. */
+    val amountUnit: AmountUnit get() = AmountUnit.of(unit, perMilliliter)
+
+    /** The weight the amount field currently reads as, in grams (milliliters for a drink). */
     val grams: Double?
         get() = if (!byWeight) null
-            else exactGrams ?: amount.toDoubleOrNull()?.let(unit::toGrams)?.takeIf(::positive)
+            else exactGrams ?: amount.toDoubleOrNull()?.let(amountUnit::toBase)?.takeIf(::positive)
 
     val servings: Double?
         get() = if (byWeight) null else amount.toDoubleOrNull()?.takeIf(::positive)
@@ -103,7 +115,10 @@ data class FoodEntryEdit(
         if (!byWeight || newUnit == unit) return copy(unit = newUnit)
         val g = grams
         return if (g == null) copy(unit = newUnit)
-            else copy(unit = newUnit, amount = trimOneDecimal(newUnit.fromGrams(g)), exactGrams = g)
+            else copy(
+                unit = newUnit, exactGrams = g,
+                amount = trimOneDecimal(AmountUnit.of(newUnit, perMilliliter).fromBase(g))
+            )
     }
 
     /** A macro typed by hand. It becomes the basis for any later weight change. */
@@ -141,9 +156,11 @@ data class FoodEntryEdit(
             sodiumMg = NutrientDetailsText.parse(macros.sodiumMg),
         )
         return if (byWeight) {
-            common.copy(servings = 1.0, amountGrams = grams ?: return null)
+            val amount = grams ?: return null
+            if (perMilliliter) common.copy(servings = 1.0, amountGrams = null, amountMl = amount)
+            else common.copy(servings = 1.0, amountGrams = amount, amountMl = null)
         } else {
-            common.copy(servings = servings ?: return null, amountGrams = null)
+            common.copy(servings = servings ?: return null, amountGrams = null, amountMl = null)
         }
     }
 
@@ -155,18 +172,22 @@ data class FoodEntryEdit(
                 NutrientDetailsText.field(entry.saturatedFatG), NutrientDetailsText.field(entry.sugarG),
                 NutrientDetailsText.field(entry.sodiumMg),
             )
-            val grams = entry.amountGrams
+            // A weight wins over a volume, as when a backup is read; neither is a servings entry.
+            val milliliters = entry.amountMl.takeIf { entry.amountGrams == null }
+            val grams = entry.amountGrams ?: milliliters
+            val perMilliliter = milliliters != null
             return FoodEntryEdit(
                 name = entry.name,
                 meal = entry.mealOrDefault,
                 byWeight = grams != null,
-                amount = if (grams != null) trimOneDecimal(unit.fromGrams(grams))
+                amount = if (grams != null) trimOneDecimal(AmountUnit.of(unit, perMilliliter).fromBase(grams))
                     else trimOneDecimal(entry.servings, places = 2),
                 unit = unit,
                 macros = macros,
                 basisGrams = grams,
                 basisMacros = macros,
                 exactGrams = grams,
+                perMilliliter = perMilliliter,
             )
         }
 

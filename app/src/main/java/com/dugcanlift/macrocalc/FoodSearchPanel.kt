@@ -39,6 +39,8 @@ import com.dugcanlift.macrocalc.data.BrandedFoods
 import com.dugcanlift.macrocalc.data.FoodEntry
 import com.dugcanlift.macrocalc.data.FoodSearch
 import com.dugcanlift.macrocalc.data.FoodSearchResult
+import com.dugcanlift.macrocalc.data.NameHit
+import com.dugcanlift.macrocalc.data.NameSearch
 import com.dugcanlift.macrocalc.data.Nutriments
 import com.dugcanlift.macrocalc.data.NutrientDetailsText
 import com.dugcanlift.macrocalc.data.Per100
@@ -53,6 +55,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 
 /** A code that was found, ready for the amount step. */
@@ -69,7 +72,8 @@ private data class BarcodeFound(
 )
 
 /**
- * Finding a food by name or barcode. A name is searched on Open Food Facts. A barcode, scanned or
+ * Finding a food by name or barcode. A name is searched on the phone (what the person entered, then
+ * USDA's branded foods, [NameSearch]) and on Open Food Facts. A barcode, scanned or
  * typed, is answered on the phone: what the person entered before, then the bundled USDA database
  * ([BarcodeLookup]), and failing both the per-100 g form, which remembers it. Either way the amount
  * step hands a finished [FoodEntry] to [onConfirm].
@@ -85,6 +89,8 @@ fun FoodSearchPanel(
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
     var results by remember { mutableStateOf<List<FoodSearchResult>>(emptyList()) }
+    // Found on the phone by name, above Open Food Facts' results.
+    var phoneResults by remember { mutableStateOf<List<NameHit>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
     var hasSearched by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<FoodSearchResult?>(null) }
@@ -96,15 +102,25 @@ fun FoodSearchPanel(
     val remembered = remember { RememberedFoodStore.get(context) }
     val unit = remember { SettingsStore.get(context).servingUnit }
 
+    // A name hit logs exactly like the same product found by its barcode.
+    fun openHit(hit: NameHit) {
+        found = BarcodeFound(
+            hit.barcode, hit.displayName, hit.per100, hit.perMilliliter, hit.serving, hit.remembered,
+            source = hit.released?.let { L10n.s(R.string.food_barcode_source, readersMonthYear(it)) }
+                ?: L10n.s(R.string.food_barcode_yours)
+        )
+    }
+
     // Shared by both the text search and the barcode scanner.
     fun consume(outcome: FoodSearch.Outcome, emptyMessage: String) {
         when (outcome) {
             is FoodSearch.Outcome.Success -> {
                 results = outcome.results
-                if (outcome.results.isEmpty()) message = emptyMessage
+                if (outcome.results.isEmpty() && phoneResults.isEmpty()) message = emptyMessage
             }
             is FoodSearch.Outcome.Failure -> {
                 results = emptyList()
+                // What the phone found stays; the failure is still said, in case more was expected.
                 message = outcome.message
             }
         }
@@ -116,6 +132,7 @@ fun FoodSearchPanel(
         searching = true
         message = null
         results = emptyList()
+        phoneResults = emptyList()
         hasSearched = false
         scope.launch {
             // Off the main thread: the first lookup copies the database out of the app.
@@ -163,7 +180,13 @@ fun FoodSearchPanel(
         }
         searching = true
         message = null
+        phoneResults = emptyList()
         scope.launch {
+            // The phone first, and shown as soon as it is ready: it needs no network. The first
+            // search copies the database out of the app, so none of this is on the main thread.
+            phoneResults = withContext(Dispatchers.IO) {
+                NameSearch.search(query, remembered.all(), BrandedFoods.installed(context))
+            }
             consume(FoodSearch.searchByName(query), L10n.s(R.string.food_nothing_found))
         }
     }
@@ -243,8 +266,11 @@ fun FoodSearchPanel(
                 )
             }
 
-            if (results.isNotEmpty()) {
+            if (phoneResults.isNotEmpty() || results.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
+                phoneResults.forEach { hit ->
+                    PhoneResultRow(hit = hit, onClick = { openHit(hit) })
+                }
                 results.forEach { result ->
                     SearchResultRow(result = result, onClick = { picked = result })
                 }
@@ -280,7 +306,8 @@ fun FoodSearchPanel(
             serving = food.serving,
             nutritionFor = food.per100::nutriments,
             source = food.source,
-            // A remembered food is per 100 g, so a drink's per 100 ml figures cannot be kept.
+            // A remembered food is per 100 g, so a drink's per 100 ml figures cannot be kept. (A
+            // drink already logged is another matter: its amount can be corrected in the log.)
             onEdit = if (food.perMilliliter) null else {
                 {
                     draft = BarcodeFoodDraft.editing(food.barcode, food.name, food.per100, food.serving)
@@ -429,6 +456,34 @@ private fun AmountEntryDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss, colors = dclTextButtonColors()) { Text(stringResource(R.string.common_cancel)) } }
     )
+}
+
+@Composable
+private fun PhoneResultRow(hit: NameHit, onClick: () -> Unit) {
+    val per = hit.per100
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp)
+    ) {
+        Text(text = hit.displayName, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(
+                R.string.food_macro_line_basis, "${per.calories.roundToInt()}",
+                stringResource(if (hit.perMilliliter) R.string.food_per_100ml else R.string.food_per_100g),
+                "${per.proteinG.roundToInt()}", "${per.fatG.roundToInt()}", "${per.carbsG.roundToInt()}"
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = hit.released?.let { stringResource(R.string.food_barcode_source, readersMonthYear(it)) }
+                ?: stringResource(R.string.food_barcode_yours),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @Composable
