@@ -34,8 +34,9 @@ data class AmountUnit(val abbreviation: String, private val base: Double) {
 }
 
 /**
- * A logged food from a barcode. A drink has no weight to record, so [FoodEntry.amountGrams] stays
- * null and the macros are the totals for one serving of what was poured.
+ * A logged food from a barcode or a name. A drink has no weight to record, so [FoodEntry.amountGrams]
+ * stays null: its volume is [FoodEntry.amountMl] (milliliters, whatever the person sees) and the
+ * macros are the totals for that volume, with servings 1.
  */
 fun barcodeFoodEntry(
     date: String, displayName: String, amount: Double, perMilliliter: Boolean,
@@ -44,6 +45,7 @@ fun barcodeFoodEntry(
     name = "$displayName, $amountLabel",
     servings = 1.0,
     amountGrams = amount.takeUnless { perMilliliter },
+    amountMl = amount.takeIf { perMilliliter },
     calories = nutrition.calories,
     proteinG = nutrition.proteinG,
     fatG = nutrition.fatG,

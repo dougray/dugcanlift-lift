@@ -203,9 +203,10 @@ internal fun shoppingNoteFromJson(o: JSONObject): ShoppingNote? {
 /* ---------- Scan ---------- */
 
 /**
- * Scan beside Add: the existing barcode scanner (ZXing, on the device) read against the bundled
- * Road Food snacks -- the offline food data this build carries that has barcodes. **Never Open Food
- * Facts**: the food log's barcode lookup is a request, and nothing in the shopping list makes one.
+ * Scan beside Add: the existing barcode scanner (ZXing, on the device) read the way the food log's
+ * scan reads a code: foods the person remembered, then the bundled USDA branded foods, then the
+ * bundled Road Food snacks, which have barcodes of their own. **Never Open Food Facts**: nothing
+ * in the shopping list makes a request. A hit adds "{name}, {brand}"; a miss adds nothing.
  */
 object ShoppingScan {
 
@@ -220,15 +221,46 @@ object ShoppingScan {
     }
 
     /** "{name}, {brand}", or the name alone when there is no brand. */
-    fun itemText(item: RoadFoodItem): String {
-        val brand = item.brand?.trim().orEmpty()
-        return if (brand.isEmpty()) item.name.trim() else "${item.name.trim()}, $brand"
+    fun itemText(item: RoadFoodItem): String = itemText(item.name, item.brand)
+
+    /** "{name}, {brand}", or the name alone when there is no brand. */
+    fun itemText(name: String, brand: String?): String {
+        val brandText = brand?.trim().orEmpty()
+        return if (brandText.isEmpty()) name.trim() else "${name.trim()}, $brandText"
+    }
+
+    /**
+     * The line [code] adds, or null on a miss. The three sources in order, and the first to know
+     * the code answers, as in [BarcodeLookup]. A code that does not pass the barcode check digit
+     * (a misread, or a snack file's own spelling) is only looked for among the snacks, as it
+     * always was, so it can never match a remembered food or a database row by accident.
+     * [branded] opens the database, so call this off the main thread.
+     */
+    fun lookup(
+        code: String,
+        snacks: List<RoadFoodItem>,
+        symbology: Symbology? = null,
+        remembered: (String) -> RememberedFood? = { null },
+        branded: (Barcode) -> BrandedProduct? = { null }
+    ): String? {
+        Barcode.read(code, symbology)?.let { barcode ->
+            remembered(barcode.normalised)?.let { return itemText(it.name, it.brand) }
+            branded(barcode)?.let { return itemText(it.name, it.brand) }
+        }
+        return find(snacks, code)?.let(::itemText)
     }
 
     /** Adds the scanned product, or nothing at all on a miss. Returns whether it added a line. */
-    suspend fun add(repo: RecipeRepository, snacks: List<RoadFoodItem>, code: String): Boolean {
-        val item = find(snacks, code) ?: return false
-        repo.addItems(listOf(itemText(item)))
+    suspend fun add(
+        repo: RecipeRepository,
+        snacks: List<RoadFoodItem>,
+        code: String,
+        symbology: Symbology? = null,
+        remembered: (String) -> RememberedFood? = { null },
+        branded: (Barcode) -> BrandedProduct? = { null }
+    ): Boolean {
+        val text = lookup(code, snacks, symbology, remembered, branded) ?: return false
+        repo.addItems(listOf(text))
         return true
     }
 }

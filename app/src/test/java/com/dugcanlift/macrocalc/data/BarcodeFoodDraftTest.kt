@@ -62,9 +62,12 @@ class BarcodeFoodDraftTest {
         val nutrition = Per100(42.0, 0.0, 10.6, 0.0).nutriments(355.0)
         val drink = barcodeFoodEntry("2026-12-07", "Cola", 355.0, true, nutrition, "355 ml")
         assertNull(drink.amountGrams)
+        assertEquals(355.0, drink.amountMl!!, 0.0)
         assertEquals(1.0, drink.servings, 0.0)
         assertEquals(149, drink.calories)
         assertEquals("Cola, 355 ml", drink.name)
-        assertEquals(355.0, barcodeFoodEntry("2026-12-07", "Oats", 355.0, false, nutrition, "355 g").amountGrams!!, 0.0)
+        val oats = barcodeFoodEntry("2026-12-07", "Oats", 355.0, false, nutrition, "355 g")
+        assertEquals(355.0, oats.amountGrams!!, 0.0)
+        assertNull(oats.amountMl)
     }
 }

@@ -173,7 +173,7 @@
     <string name="planweek_meals">Comidas</string>
     <string name="food_nothing_found">No se encontró nada.</string>
     <string name="food_search_title">Buscar comida</string>
-    <string name="food_search_note">Los nombres se buscan en Open Food Facts y solo se envían las palabras que escribes. Los códigos de barras se buscan en tu teléfono.</string>
+    <string name="food_search_note">Los nombres se buscan en tu teléfono, en las comidas que ingresaste y en los alimentos de marca del USDA, y en Open Food Facts, que solo recibe las palabras que escribes. Los códigos de barras se buscan en tu teléfono.</string>
     <string name="food_or_brand">Comida, marca o código de barras</string>
     <string name="food_searching">Buscando...</string>
     <string name="food_point_camera">Apunta la cámara a un código de barras</string>
@@ -183,6 +183,7 @@
     <string name="food_macro_line_full">%1$s kcal - P %2$s - G %3$s - C %4$s - Fib %5$s</string>
     <string name="food_per_serving">por porción</string>
     <string name="food_per_100g">por 100 g</string>
+    <string name="food_per_100ml">por 100 ml</string>
     <string name="food_macro_line_basis">%1$s kcal, %2$s - P %3$s - G %4$s - C %5$s</string>
     <string name="food_barcode_unclean">Ese código de barras no se escaneó bien. Inténtalo otra vez.</string>
     <string name="food_barcode_unknown">LIFT todavía no conoce este código de barras. Ingrésalo una vez y LIFT lo recordará.</string>
@@ -1050,6 +1051,8 @@
     <string name="appearance_dark">Oscuro</string>
     <string name="unit_grams">Gramos</string>
     <string name="unit_ounces">Onzas</string>
+    <string name="unit_milliliters">Mililitros</string>
+    <string name="unit_fluid_ounces">Onzas líquidas</string>
     <string name="picks_named">%2$s de %1$s</string>
     <string name="picks_your_coach">%1$s de tu entrenador</string>
     <string name="picks_word">elecciones</string>

@@ -1,5 +1,6 @@
 package com.dugcanlift.macrocalc.data
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -66,5 +67,34 @@ class FoodEntryTest {
         assertEquals(1, entry.totalFatG)
         assertEquals(56, entry.totalCarbsG)
         assertEquals(2, entry.totalFiberG)
+    }
+
+    @Test
+    fun `a drink's amountMl round-trips, and is left out when there is none`() {
+        val drink = FoodEntry(name = "Cola", amountMl = 355.0, calories = 149, proteinG = 0, fatG = 0, carbsG = 38)
+        assertEquals(355.0, drink.toJson().getDouble("amountMl"), 0.0)
+        assertEquals(drink, foodEntryFromJson(drink.toJson()))
+        val plain = FoodEntry(name = "Old row", calories = 50, proteinG = 1, fatG = 1, carbsG = 1)
+        assertTrue(!plain.toJson().has("amountMl"))
+        assertNull(foodEntryFromJson(plain.toJson()).amountMl)
+    }
+
+    @Test
+    fun `amountMl is never written beside amountGrams, and never as zero`() {
+        val both = FoodEntry(name = "Odd", amountGrams = 100.0, amountMl = 355.0, calories = 1, proteinG = 0, fatG = 0, carbsG = 0)
+        assertTrue(!both.toJson().has("amountMl"))
+        assertTrue(!FoodEntry(name = "Zero", amountMl = 0.0, calories = 1, proteinG = 0, fatG = 0, carbsG = 0).toJson().has("amountMl"))
+    }
+
+    @Test
+    fun `amountMl reads leniently, and junk or zero or negative or null or beside a weight is no volume`() {
+        fun read(raw: String) = foodEntryFromJson(JSONObject("""{"name":"x","calories":1,$raw}""")).amountMl
+        assertEquals(250.0, read(""""amountMl":250""")!!, 0.0)
+        assertNull(read(""""amountMl":0"""))
+        assertNull(read(""""amountMl":-5"""))
+        assertNull(read(""""amountMl":null"""))
+        assertNull(read(""""amountMl":"250""""))
+        assertNull(read(""""amountMl":"NaN""""))
+        assertNull(read(""""amountGrams":100,"amountMl":250"""))
     }
 }
