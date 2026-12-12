@@ -138,19 +138,21 @@ data class FoodEntryEdit(
     }
 
     /**
-     * The name to save. A drink is logged with its volume at the end ("Cola, 355 ml"), so when its
-     * amount is corrected that tail follows it, in the unit the person sees. Only a changed amount
-     * rewrites it, and only a tail of that exact shape: a name the person wrote is left alone, and
-     * saving untouched gives the same name back.
+     * The name to save. A food added by weight or a drink by volume is logged with its amount at
+     * the end ("Oats, 40 g", "Cola, 355 ml"), and that tail is the only place a share link to a
+     * coach carries it, so when the amount is corrected the tail follows, in the unit the person
+     * sees. Only a changed amount rewrites it, and only a tail of that exact shape for this kind
+     * of entry (grams or ounces by weight, milliliters or fluid ounces by volume): a name the
+     * person wrote is left alone, and saving untouched gives the same name back.
      */
     private fun titled(original: FoodEntry): String {
         val trimmed = name.trim()
-        val volume = grams?.takeIf { byWeight && perMilliliter } ?: return trimmed
-        if (original.amountMl != null && abs(original.amountMl - volume) < 1e-9) return trimmed
-        val tail = VOLUME_TAIL.find(trimmed) ?: return trimmed
-        val typedIn = AmountUnit.of(unit, perMilliliter = true)
+        val amount = grams?.takeIf { byWeight } ?: return trimmed
+        val before = if (perMilliliter) original.amountMl else original.amountGrams
+        if (before != null && abs(before - amount) < 1e-9) return trimmed
+        val tail = (if (perMilliliter) VOLUME_TAIL else WEIGHT_TAIL).find(trimmed) ?: return trimmed
         return trimmed.substring(0, tail.range.first) +
-            ", ${trimOneDecimal(typedIn.fromBase(volume))} ${typedIn.abbreviation}"
+            ", ${trimOneDecimal(amountUnit.fromBase(amount))} ${amountUnit.abbreviation}"
     }
 
     /**
@@ -238,6 +240,9 @@ data class FoodEntryEdit(
 
         /** The volume a drink's name ends with: ", 355 ml" or ", 12 fl oz". */
         private val VOLUME_TAIL = Regex(""",\s*\d+(?:\.\d+)?\s*(?:ml|fl oz)\s*$""", RegexOption.IGNORE_CASE)
+
+        /** The weight a food's name ends with: ", 40 g" or ", 1.4 oz". Not ", 12 fl oz". */
+        private val WEIGHT_TAIL = Regex(""",\s*\d+(?:\.\d+)?\s*(?:g|oz)\s*$""", RegexOption.IGNORE_CASE)
 
         private fun trimOneDecimal(value: Double, places: Int = 1): String {
             val factor = if (places == 2) 100.0 else 10.0

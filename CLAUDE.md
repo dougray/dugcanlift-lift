@@ -1054,11 +1054,12 @@ and whether to drop the Open Food Facts request is Doug's call, not made here. T
 - **A drink's amount can be corrected** in the log's Edit (`FoodEntryEdit.perMilliliter`): the same
   rescale by new over old as a weighed entry, from the typed basis so it never drifts; the unit chips
   say Milliliters / Fluid ounces. **A drink logged before the field has none and stays as it was** (a
-  servings entry, "Cola, 355 ml" in its name only). **The name's volume tail follows a corrected
-  amount** (`FoodEntryEdit.titled`): a name ending ", 355 ml" or ", 12 fl oz" is rewritten to the new
-  volume in the unit the person sees, only when the amount actually changed, and only for a tail of
-  exactly that shape, so a name the person wrote, or an untouched save, comes back as it was. A weighed
-  entry's name ("Oats, 40 g") is still not rewritten. A *remembered food* is still per 100 g, so
+  servings entry, "Cola, 355 ml" in its name only). **The name's amount tail follows a corrected
+  amount** (`FoodEntryEdit.titled`), for drinks and weighed entries alike: a drink ending ", 355 ml"
+  or ", 12 fl oz", or a weighed food ending ", 40 g" or ", 1.4 oz", is rewritten to the new amount in
+  the unit the person sees, only when the amount actually changed, and only for a tail of exactly that
+  shape for that kind, so a name the person wrote, or an untouched save, comes back as it was. The tail
+  is also the only place a share link to a coach carries the amount. A *remembered food* is still per 100 g, so
   a drink offered from a barcode or a name has no Edit/remember form.
 - Remembered foods are `data.rememberedBarcodes` in backups (coach/BACKUP-FORMAT.md) and are
   never in a coach's link.
