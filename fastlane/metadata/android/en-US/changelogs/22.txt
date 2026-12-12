@@ -1,5 +1,7 @@
-Recipes: Cook mode a step at a time, tags, and import from a photo, read on your phone. The shopping list groups by aisle and shows on your Wear OS watch.
+Barcodes are looked up on your phone, and food search also finds USDA branded foods with no connection. LIFT is now in Spanish.
+
+Recipes: Cook mode, tags, and import from a photo, read on your phone. The shopping list groups by aisle and shows on your Wear OS watch.
 
 Meal plan: Fill my week from your own recipes, move or drag meals, add a tag's recipes to the list, and duplicate recipes and routines.
 
-Train: warm-up sets, a lighter week, more than one gym, new bests, tape measurements, effort as RIR, a routine editor and ready-made splits.
+Train: warm-ups, a lighter week, more gyms, new bests, tape, RIR, a routine editor and splits.
