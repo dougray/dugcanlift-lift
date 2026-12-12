@@ -269,6 +269,33 @@ class FoodEntryEditTest {
         assertNull(form.withAmount("2").applyTo(old)!!.amountMl)
     }
 
+    @Test fun `correcting a drink's amount carries the new volume into its title`() {
+        assertEquals("Cola, 500 ml", edit(cola).withAmount("500").applyTo(cola)!!.name)
+        // In fluid ounces it is written in fluid ounces, as the add path writes it.
+        assertEquals("Cola, 8 fl oz", edit(cola, ServingUnit.OUNCES).withAmount("8").applyTo(cola)!!.name)
+        // Only the tail changes: a brand in parentheses and a size in the product's own name stay.
+        val sized = cola.copy(name = "Coca-Cola Can, 12 fl oz (Coca-Cola), 355 ml")
+        assertEquals("Coca-Cola Can, 12 fl oz (Coca-Cola), 500 ml", edit(sized).withAmount("500").applyTo(sized)!!.name)
+    }
+
+    @Test fun `a drink's title is left alone when the amount is not changed or the name has no volume`() {
+        assertEquals(cola.name, edit(cola, ServingUnit.OUNCES).applyTo(cola)!!.name)
+        assertEquals("Cola, 355 ml", edit(cola).withName("Cola, 355 ml").applyTo(cola)!!.name)
+        val renamed = edit(cola).withName("My shake").withAmount("250").applyTo(cola)!!
+        assertEquals("My shake", renamed.name)
+        assertEquals(250.0, renamed.amountMl!!, 0.0)
+        assertEquals("Cola 355 ml (diet)", edit(cola).withName("Cola 355 ml (diet)").withAmount("250").applyTo(cola)!!.name)
+    }
+
+    @Test fun `a weighed entry's title is not touched by the drink rule`() {
+        val oats = FoodEntry(
+            id = "8E1C4C2A-0000-4000-8000-0000000000C1", name = "Oats, 40 g", servings = 1.0,
+            amountGrams = 40.0, calories = 150, proteinG = 5, fatG = 3, carbsG = 27, fiberG = 4,
+            date = "2026-12-11", loggedAt = 1_789_000_000_000L, meal = "BREAKFAST"
+        )
+        assertEquals("Oats, 40 g", edit(oats).withAmount("80").applyTo(oats)!!.name)
+    }
+
     @Test fun `a blank or zero volume refuses the save rather than writing a zero`() {
         assertNull(edit(cola).withAmount("").applyTo(cola))
         assertNull(edit(cola).withAmount("0").applyTo(cola))

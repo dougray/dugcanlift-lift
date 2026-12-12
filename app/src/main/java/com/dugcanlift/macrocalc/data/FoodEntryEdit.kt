@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.ShareNutrients
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -137,6 +138,22 @@ data class FoodEntryEdit(
     }
 
     /**
+     * The name to save. A drink is logged with its volume at the end ("Cola, 355 ml"), so when its
+     * amount is corrected that tail follows it, in the unit the person sees. Only a changed amount
+     * rewrites it, and only a tail of that exact shape: a name the person wrote is left alone, and
+     * saving untouched gives the same name back.
+     */
+    private fun titled(original: FoodEntry): String {
+        val trimmed = name.trim()
+        val volume = grams?.takeIf { byWeight && perMilliliter } ?: return trimmed
+        if (original.amountMl != null && abs(original.amountMl - volume) < 1e-9) return trimmed
+        val tail = VOLUME_TAIL.find(trimmed) ?: return trimmed
+        val typedIn = AmountUnit.of(unit, perMilliliter = true)
+        return trimmed.substring(0, tail.range.first) +
+            ", ${trimOneDecimal(typedIn.fromBase(volume))} ${typedIn.abbreviation}"
+    }
+
+    /**
      * The edited entry, keeping the original's id, date and logged time so it
      * stays the same record in the same place. Null when it cannot be saved.
      */
@@ -144,7 +161,7 @@ data class FoodEntryEdit(
         if (name.isBlank()) return null
         val calories = whole(macros.calories) ?: return null
         val common = original.copy(
-            name = name.trim(),
+            name = titled(original),
             meal = meal.name,
             calories = calories,
             proteinG = whole(macros.proteinG) ?: 0,
@@ -218,6 +235,9 @@ data class FoodEntryEdit(
             text.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }?.roundToInt()
 
         private fun positive(value: Double) = value.isFinite() && value > 0.0
+
+        /** The volume a drink's name ends with: ", 355 ml" or ", 12 fl oz". */
+        private val VOLUME_TAIL = Regex(""",\s*\d+(?:\.\d+)?\s*(?:ml|fl oz)\s*$""", RegexOption.IGNORE_CASE)
 
         private fun trimOneDecimal(value: Double, places: Int = 1): String {
             val factor = if (places == 2) 100.0 else 10.0
