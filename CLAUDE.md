@@ -1069,8 +1069,14 @@ and whether to drop the Open Food Facts request is Doug's call, not made here. T
 A pushed `v*` tag runs `.github/workflows/release.yml`. Tests and lint run on a
 GitHub-hosted runner; the `sign` job then waits for approval on the `release`
 environment and runs on the self-hosted signer, where the keystore lives. It
-builds `:app:assembleRelease :app:bundleRelease` in one Gradle run with the one
-signing config, and publishes both to the tag's GitHub Release:
+builds `:app:assembleRelease`, then `:app:bundleRelease` in a second Gradle
+run, with the one signing config, and publishes both to the tag's GitHub
+Release. **They cannot be one run**: AGP will not split APKs beside R8's
+resource shrinking in an App Bundle (issuetracker 402800800), so a run that
+names a bundle task turns the APK splits off (`app/build.gradle.kts`, which
+refuses both in one run). CI builds both, unsigned, on every pull request.
+
+The two files:
 
 - **`lift-android.apk`** — the sideload download the website links to. Keep its
   name; checked with `apksigner verify --print-certs`.

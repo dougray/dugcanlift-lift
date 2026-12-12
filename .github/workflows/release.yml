@@ -85,10 +85,12 @@ jobs:
       - name: Bring in the signing config
         run: cp "$KEYSTORE_PROPERTIES" keystore.properties
 
-      # One Gradle run, one signing config: the bundle is signed with the same
-      # key as the APK.
-      - name: Build the signed release APK and App Bundle
-        run: ./gradlew :app:assembleRelease :app:bundleRelease
+      # Two Gradle runs, one signing config, so the bundle is signed with the
+      # same key as the APKs. A bundle cannot be built beside the APK splits.
+      - name: Build the signed release APKs and App Bundle
+        run: |
+          ./gradlew :app:assembleRelease
+          ./gradlew :app:bundleRelease
 
       # Runs even if the build failed: the passwords do not stay in the
       # checkout between jobs.
