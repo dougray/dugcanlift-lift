@@ -1057,8 +1057,8 @@ and whether to drop the Open Food Facts request is Doug's call, not made here. T
   servings entry, "Cola, 355 ml" in its name only). **The name's amount tail follows a corrected
   amount** (`FoodEntryEdit.titled`), for drinks and weighed entries alike: a drink ending ", 355 ml"
   or ", 12 fl oz", or a weighed food ending ", 40 g" or ", 1.4 oz", is rewritten to the new amount in
-  the unit the person sees, only when the amount actually changed, and only for a tail of exactly that
-  shape for that kind, so a name the person wrote, or an untouched save, comes back as it was. The tail
+  the unit the person sees, only when the amount actually changed, and only for a tail that states the
+  amount the entry held (so a product's size, "Bar, 60 g" eaten as 30 g, is left), in that kind's units, so a name the person wrote, or an untouched save, comes back as it was. The tail
   is also the only place a share link to a coach carries the amount. A *remembered food* is still per 100 g, so
   a drink offered from a barcode or a name has no Edit/remember form.
 - Remembered foods are `data.rememberedBarcodes` in backups (coach/BACKUP-FORMAT.md) and are

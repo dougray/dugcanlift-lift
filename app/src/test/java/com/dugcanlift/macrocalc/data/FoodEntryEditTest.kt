@@ -310,6 +310,14 @@ class FoodEntryEditTest {
         assertEquals("Ice pop, 12 fl oz", edit(weighedOats).withName("Ice pop, 12 fl oz").withAmount("80").applyTo(weighedOats)!!.name)
     }
 
+    @Test fun `a size in the name that is not the amount eaten is left alone`() {
+        // "Bar, 60 g" is the product; 30 g of it was logged.
+        val half = weighedOats.copy(name = "Bar, 60 g", amountGrams = 30.0)
+        assertEquals("Bar, 60 g", edit(half).withAmount("45").applyTo(half)!!.name)
+        val can = cola.copy(name = "Cola can, 355 ml", amountMl = 200.0)
+        assertEquals("Cola can, 355 ml", edit(can).withAmount("250").applyTo(can)!!.name)
+    }
+
     @Test fun `a blank or zero volume refuses the save rather than writing a zero`() {
         assertNull(edit(cola).withAmount("").applyTo(cola))
         assertNull(edit(cola).withAmount("0").applyTo(cola))
