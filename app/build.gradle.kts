@@ -81,9 +81,17 @@ android {
     // x86 Chromebooks keep working. No ndk abiFilters anywhere: beside these splits AGP still
     // builds the x86 APKs, but strips x86 from the universal one, which is the APK the website
     // links to (checked on AGP 9.5, 2026-12-03). PhotoImportTest pins it.
+    // Not for an App Bundle: AGP will not split APKs beside R8's resource shrinking there
+    // (issuetracker 402800800), and Play splits a bundle by CPU type itself. So a run that names a
+    // bundle task builds without splits, and the APKs and the bundle are two Gradle runs.
+    val taskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+    val buildingBundle = taskNames.any { it.startsWith("bundle") }
+    check(!buildingBundle || taskNames.none { it.startsWith("assemble") }) {
+        "Build the APKs and the App Bundle in two Gradle runs, not one (see splits in app/build.gradle.kts)."
+    }
     splits {
         abi {
-            isEnable = true
+            isEnable = !buildingBundle
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = true
