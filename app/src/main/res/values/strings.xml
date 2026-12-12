@@ -1095,4 +1095,118 @@
         <item quantity="one">Sent %1$s · %2$d exercise</item>
         <item quantity="other">Sent %1$s · %2$d exercises</item>
     </plurals>
+    <!-- The kit's words (LiftKit Android's Words classes and enum names). The English here is
+         exactly the kit's own, which its shared fixtures pin; KitWordsTest holds them equal. -->
+    <string name="kit_cook_no_steps">This recipe has no steps yet.</string>
+    <string name="kit_cook_step">Step %1$d of %2$d</string>
+    <string name="kit_recipe_one_serving">1 serving</string>
+    <string name="kit_recipe_servings">%1$s servings</string>
+    <string name="kit_recipe_ingredients">Ingredients</string>
+    <string name="kit_recipe_steps">Steps</string>
+    <string name="kit_recipe_per_serving">Per serving: %1$s kcal, %2$s g protein, %3$s g carbs, %4$s g fat</string>
+    <string name="kit_shopping_title">Shopping list</string>
+    <string name="kit_shopping_note">note: %1$s</string>
+    <string name="kit_day_of">%1$s of %2$s</string>
+    <string name="kit_day_from_meals">from %1$d of %2$d meals</string>
+    <string name="kit_day_macros">Protein %1$s · Carbs %2$s · Fat %3$s</string>
+    <string name="kit_fill_suggested">Suggested %1$s for %2$s.</string>
+    <string name="kit_fill_all_planned">Nothing to suggest: every meal you picked is already planned.</string>
+    <string name="kit_fill_nothing">Nothing to suggest.</string>
+    <string name="kit_dough_style_neapolitan">Neapolitan</string>
+    <string name="kit_dough_style_new_york">New York</string>
+    <string name="kit_dough_style_thin_crispy">Thin and crispy</string>
+    <string name="kit_dough_style_pan">Pan / Sicilian</string>
+    <string name="kit_dough_style_loaf">Sandwich loaf</string>
+    <string name="kit_dough_yeast_instant">Instant dry yeast</string>
+    <string name="kit_dough_yeast_active">Active dry yeast</string>
+    <string name="kit_dough_yeast_fresh">Fresh yeast</string>
+    <string name="kit_dough_ferment_same">Same day</string>
+    <string name="kit_dough_ferment_overnight">Overnight</string>
+    <string name="kit_dough_ferment_cold">Two to three days</string>
+    <string name="kit_dough_line_same">Fermentation: same day, about 8 hours</string>
+    <string name="kit_dough_line_overnight">Fermentation: overnight in the fridge, about 24 hours</string>
+    <string name="kit_dough_line_cold">Fermentation: in the fridge for two to three days</string>
+    <string name="kit_dough_step_same">Cover and leave at room temperature for about 8 hours.</string>
+    <string name="kit_dough_step_overnight">Cover and refrigerate for about 24 hours, then let it come to room temperature.</string>
+    <string name="kit_dough_step_cold">Cover and refrigerate for two to three days, then let it come to room temperature.</string>
+    <string name="kit_dough_flour">Flour</string>
+    <string name="kit_dough_water">Water</string>
+    <string name="kit_dough_salt">Salt</string>
+    <string name="kit_dough_olive_oil">Olive oil</string>
+    <string name="kit_dough_sugar">Sugar</string>
+    <string name="kit_dough_summary">%1$s · %2$s each · %3$s of dough</string>
+    <string name="kit_dough_title">%1$s dough, %2$d × %3$s</string>
+    <string name="kit_dough_mix">Mix the flour and water until no dry flour is left, then rest for 20 minutes.</string>
+    <string name="kit_dough_knead">Add the rest of the ingredients and knead until smooth.</string>
+    <string name="kit_dough_divide">Divide into %1$d pieces and shape each one.</string>
+    <string name="kit_dough_shape_one">Shape the dough.</string>
+    <string name="kit_dough_bake">Shape and bake.</string>
+    <string name="kit_aisle_produce">Produce</string>
+    <string name="kit_aisle_meat">Meat &amp; seafood</string>
+    <string name="kit_aisle_dairy">Dairy &amp; eggs</string>
+    <string name="kit_aisle_bakery">Bakery</string>
+    <string name="kit_aisle_frozen">Frozen</string>
+    <string name="kit_aisle_canned">Canned &amp; jarred</string>
+    <string name="kit_aisle_pantry">Pantry</string>
+    <string name="kit_aisle_spices">Spices</string>
+    <string name="kit_aisle_drinks">Drinks</string>
+    <string name="kit_aisle_other">Other</string>
+    <string name="kit_tape_neck">Neck</string>
+    <string name="kit_tape_shoulders">Shoulders</string>
+    <string name="kit_tape_chest">Chest</string>
+    <string name="kit_tape_waist">Waist</string>
+    <string name="kit_tape_hips">Hips</string>
+    <string name="kit_tape_left_arm">Left arm</string>
+    <string name="kit_tape_right_arm">Right arm</string>
+    <string name="kit_tape_left_forearm">Left forearm</string>
+    <string name="kit_tape_right_forearm">Right forearm</string>
+    <string name="kit_tape_left_thigh">Left thigh</string>
+    <string name="kit_tape_right_thigh">Right thigh</string>
+    <string name="kit_tape_left_calf">Left calf</string>
+    <string name="kit_tape_right_calf">Right calf</string>
+    <string name="kit_deload_title">A lighter week?</string>
+    <string name="kit_deload_two_names">%1$s and %2$s</string>
+    <string name="kit_deload_three_names">%1$s, %2$s and %3$s</string>
+    <string name="kit_deload_more_names">%1$s, %2$s and %3$d more</string>
+    <string name="kit_deload_stalled">%1$s haven\'t beaten their best in %2$d sessions.</string>
+    <string name="kit_deload_explainer" formatted="false">A lighter week is about 10% less weight and half the sets, for 7 days.</string>
+    <string name="kit_deload_line">Lighter week: %1$s, %2$s of %3$d. About 10%% under %4$s.</string>
+    <string name="kit_best_heaviest">Heaviest: %1$s (was %2$s)</string>
+    <string name="kit_best_reps">Most reps: %1$d (was %2$d)</string>
+    <string name="kit_best_reps_at">Most reps at %1$s: %2$d (was %3$d)</string>
+    <string name="kit_best_volume">Most volume: %1$s (was %2$s)</string>
+    <string name="kit_warmup_line">Warmups for %1$s: %2$s</string>
+    <string name="kit_your_coach">Your coach</string>
+    <plurals name="kit_fill_meals">
+        <item quantity="one">%1$d meal</item>
+        <item quantity="other">%1$d meals</item>
+    </plurals>
+    <plurals name="kit_fill_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="kit_fill_no_recipe">
+        <item quantity="one">%1$d meal left empty: no recipe was left for it.</item>
+        <item quantity="other">%1$d meals left empty: no recipe was left for them.</item>
+    </plurals>
+    <plurals name="kit_fill_goal_reached">
+        <item quantity="one">%1$d meal left empty: its day already reaches the calorie goal.</item>
+        <item quantity="other">%1$d meals left empty: their days already reach the calorie goal.</item>
+    </plurals>
+    <plurals name="kit_fill_no_macros">
+        <item quantity="one">%1$d recipe has no macros, so it was not used.</item>
+        <item quantity="other">%1$d recipes have no macros, so they were not used.</item>
+    </plurals>
+    <plurals name="kit_fill_days_skipped">
+        <item quantity="one">%1$d day before today was skipped.</item>
+        <item quantity="other">%1$d days before today were skipped.</item>
+    </plurals>
+    <plurals name="kit_dough_pieces">
+        <item quantity="one">%1$d piece</item>
+        <item quantity="other">%1$d pieces</item>
+    </plurals>
+    <plurals name="kit_deload_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
 </resources>

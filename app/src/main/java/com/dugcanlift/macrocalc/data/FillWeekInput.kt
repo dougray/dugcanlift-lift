@@ -2,6 +2,7 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.FillWeek
 import com.dugcanlift.kit.PlanDayTotals
+import com.dugcanlift.macrocalc.KitWords
 import com.dugcanlift.macrocalc.MacroResult
 import java.util.UUID
 import com.dugcanlift.macrocalc.R
@@ -163,7 +164,7 @@ data class FillWeekReview(
         fun of(result: FillWeek.Result, recipes: List<Recipe>): FillWeekReview {
             val known = recipes.map { it.id }.toSet()
             return FillWeekReview(
-                summary = FillWeek.summary(result),
+                summary = FillWeek.summary(result, KitWords.fillWeek),
                 days = result.picks.map { it.day }.distinct(),
                 suggestions = result.picks.filter { it.recipeId in known }.mapNotNull { pick ->
                     FillWeekInput.meal(pick.slot)?.let { meal ->

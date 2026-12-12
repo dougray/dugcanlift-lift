@@ -428,7 +428,8 @@ internal fun recipeText(recipe: Recipe): String = RecipeText.text(
     servings = recipe.servings,
     ingredients = recipe.ingredients.map { it.rawText },
     steps = recipe.steps,
-    perServing = recipe.nutritionPerServing
+    perServing = recipe.nutritionPerServing,
+    words = KitWords.recipeText
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1555,7 +1556,7 @@ private fun ShoppingSection(repo: RecipeRepository, contentWidth: Float) {
             ShoppingRows.grouped(rows).forEach { (aisle, inAisle) ->
                 key(aisle.id) {
                     Text(
-                        text = aisle.title,
+                        text = KitWords.aisle(aisle),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier
                             .padding(top = 8.dp, bottom = 6.dp)

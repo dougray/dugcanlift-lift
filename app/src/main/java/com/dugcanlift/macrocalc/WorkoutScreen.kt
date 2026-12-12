@@ -2274,7 +2274,7 @@ private fun LighterWeekCard(
                 Text(text = LighterWeek.untilLine(active), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = onEnd, colors = dclTextButtonColors()) { Text(LighterWeek.END) }
             } else {
-                Text(text = DeloadRule.TITLE, style = MaterialTheme.typography.titleMedium)
+                Text(text = stringResource(R.string.kit_deload_title), style = MaterialTheme.typography.titleMedium)
                 lines.forEach { line ->
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
