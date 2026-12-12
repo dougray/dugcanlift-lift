@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dugcanlift.macrocalc.data.*
 import com.dugcanlift.kit.PlanDecodeResult
+import com.dugcanlift.macrocalc.data.PlanImporter
 import kotlinx.coroutines.launch
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import androidx.annotation.PluralsRes
@@ -64,7 +65,11 @@ fun PlanPreviewDialog(
 private fun titleFor(result: PlanDecodeResult, importResult: PlanImportResult?): String = when {
     importResult is PlanImportResult.Imported -> L10n.s(R.string.plan_imported)
     importResult is PlanImportResult.AlreadyImported -> L10n.s(R.string.plan_already_imported)
-    result is PlanDecodeResult.Success -> L10n.s(R.string.plan_from, result.payload.coachName)
+    result is PlanDecodeResult.Success -> L10n.s(
+        R.string.plan_from,
+        // The kit's decoder fills an unnamed sender with English; read the name as sent.
+        PlanImporter.coachName(result.payload.rawJson) ?: L10n.s(R.string.kit_your_coach)
+    )
     result is PlanDecodeResult.NotAddressedToYou -> L10n.s(R.string.plan_not_yours)
     result is PlanDecodeResult.UnsupportedVersion -> L10n.s(R.string.plan_update_required)
     else -> L10n.s(R.string.plan_unreadable)

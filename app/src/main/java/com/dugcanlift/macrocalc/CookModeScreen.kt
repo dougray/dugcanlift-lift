@@ -100,7 +100,7 @@ fun CookModeScreen(recipe: Recipe, onEdit: () -> Unit, onClose: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = CookMode.NO_STEPS,
+                            text = stringResource(R.string.kit_cook_no_steps),
                             style = MaterialTheme.typography.headlineSmall,
                             textAlign = TextAlign.Center
                         )
@@ -163,7 +163,7 @@ private fun CookSteps(mode: CookMode, onIndex: (Int) -> Unit, modifier: Modifier
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = mode.stepLabel,
+            text = mode.stepLabel(KitWords.cookMode),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)

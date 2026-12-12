@@ -265,11 +265,13 @@ dependencies {
     // person downloaded; see CLAUDE.md "Street maps".
     // An exact release tag, never a branch or SNAPSHOT. 1.16.0 is the release that puts liftmap's
     // own words (the Maps card, the streets sheet) in Spanish, read from its values-es.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.16.0")
+    // TEMPORARY, not to be merged: ac81af26b1 is a commit on the kit's kit-words-es branch (the
+    // words seam), not a release. Re-pin all three to the released tag before merge.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:ac81af26b1")
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.16.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.16.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:ac81af26b1")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:ac81af26b1")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))

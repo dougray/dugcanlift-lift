@@ -6,6 +6,7 @@ import com.dugcanlift.liftkit.link.LinkSession
 import com.dugcanlift.liftkit.link.LinkState
 import com.dugcanlift.liftkit.link.ShoppingSnapshot
 import com.dugcanlift.liftkit.link.ShoppingTick
+import com.dugcanlift.macrocalc.KitWords
 import com.dugcanlift.macrocalc.data.AddedShoppingItem
 import com.dugcanlift.macrocalc.data.PlannedMeal
 import com.dugcanlift.macrocalc.data.Recipe
@@ -104,7 +105,7 @@ object ShoppingWatchSync {
             sections = ShoppingRows.grouped(rows).map { (aisle, inAisle) ->
                 ShoppingSnapshot.Section(
                     aisle = aisle.id,
-                    heading = aisle.title,
+                    heading = KitWords.aisle(aisle),
                     lines = inAisle.map { row ->
                         ShoppingSnapshot.Line(
                             key = row.tickKey,

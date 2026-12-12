@@ -112,7 +112,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                                 OutlinedTextField(
                                     value = fields[site] ?: "",
                                     onValueChange = { fields[site] = normalizeDecimalInput(it) },
-                                    label = { Text(stringResource(R.string.tape_field, site.label)) },
+                                    label = { Text(stringResource(R.string.tape_field, KitWords.tapeSite(site))) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     colors = dclTextFieldColors(),
@@ -134,7 +134,7 @@ fun TapeDialog(onDismiss: () -> Unit) {
                                     .padding(vertical = 8.dp)
                             ) {
                                 Row(modifier = Modifier.fillMaxWidth()) {
-                                    Text(reading.site.label, modifier = Modifier.weight(1f))
+                                    Text(KitWords.tapeSite(reading.site), modifier = Modifier.weight(1f))
                                     Text(Tape.text(reading.inches))
                                     Text(
                                         " · " + shortDay(LocalDate.parse(reading.day)),
@@ -187,7 +187,7 @@ private fun TapeChart(site: TapeSite, points: List<Pair<String, Double>>, today:
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .semantics { contentDescription = L10n.s(R.string.tape_over_last_days, site.label, Tape.HISTORY_DAYS) }
+                .semantics { contentDescription = L10n.s(R.string.tape_over_last_days, KitWords.tapeSite(site), Tape.HISTORY_DAYS) }
         ) {
             val w = size.width
             val h = size.height

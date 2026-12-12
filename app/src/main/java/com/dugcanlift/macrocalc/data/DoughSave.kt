@@ -7,6 +7,7 @@ import com.dugcanlift.kit.DoughPercents
 import com.dugcanlift.kit.DoughStyle
 import com.dugcanlift.kit.DoughStyles
 import com.dugcanlift.kit.DoughYeastType
+import com.dugcanlift.macrocalc.KitWords
 import java.math.BigDecimal
 import java.math.RoundingMode
 import androidx.annotation.StringRes
@@ -185,17 +186,19 @@ enum class DoughPercentField(@StringRes private val labelRes: Int) {
  *   flour") -- through [ingredientsFromLines], the editor's own path, so each line is parsed
  *   exactly as a typed one is and reads back the table's grams
  * - steps from `steps`
+ * - title and steps in the app's language ([KitWords.dough]); the ingredient lines stay English,
+ *   because the parser reads them back
  * - `totalWeightGrams` = `T`
  * - nutrition left unknown. No flour is assumed: macros come only if the person costs it later.
  */
 object DoughSave {
 
     fun recipe(input: DoughInput, unit: RecipeWeightUnit): Recipe = Recipe(
-        name = DoughFormula.recipeTitle(input, unit.doughUnit),
+        name = DoughFormula.recipeTitle(input, unit.doughUnit, KitWords.dough),
         servings = input.pieces.toDouble(),
         totalWeightGrams = input.totalGrams,
         ingredients = ingredientsFromLines(DoughFormula.recipeLines(input)),
-        steps = DoughFormula.steps(input),
+        steps = DoughFormula.steps(input, KitWords.dough),
         nutritionPerServing = null
     )
 
