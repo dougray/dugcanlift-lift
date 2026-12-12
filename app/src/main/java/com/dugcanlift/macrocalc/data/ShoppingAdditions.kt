@@ -3,6 +3,7 @@ package com.dugcanlift.macrocalc.data
 import com.dugcanlift.kit.ShoppingAisle
 import com.dugcanlift.kit.ShoppingAmountFormat
 import com.dugcanlift.kit.ShoppingListText
+import com.dugcanlift.macrocalc.KitWords
 import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
@@ -109,14 +110,16 @@ object ShoppingRows {
         if (groupByAisle) {
             ShoppingListText.text(
                 grouped(rows).map { (aisle, inAisle) ->
-                    ShoppingListText.Section(aisle.title, inAisle.map { line(it, checked) })
+                    ShoppingListText.Section(KitWords.aisle(aisle), inAisle.map { line(it, checked) })
                 },
-                grouped = true
+                grouped = true,
+                words = KitWords.shoppingText
             )
         } else {
             ShoppingListText.text(
                 listOf(ShoppingListText.Section(null, rows.map { line(it, checked) })),
-                grouped = false
+                grouped = false,
+                words = KitWords.shoppingText
             )
         }
 

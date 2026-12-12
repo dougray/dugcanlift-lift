@@ -2,6 +2,7 @@ package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.DayKey
 import com.dugcanlift.kit.DeloadRule
+import com.dugcanlift.macrocalc.KitWords
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -127,7 +128,9 @@ object LighterWeek {
         state: State
     ): DeloadRule.Suggestion? {
         if (!enabled || state.active(today) != null) return null
-        return DeloadRule.suggestion(lifts(sessions, routines, bookings, state), today, state.lastEnd, state.snoozedUntil)
+        return DeloadRule.suggestion(
+            lifts(sessions, routines, bookings, state), today, state.lastEnd, state.snoozedUntil, KitWords.deload
+        )
     }
 
     /** "Lighter week until Tue, Dec 9". */

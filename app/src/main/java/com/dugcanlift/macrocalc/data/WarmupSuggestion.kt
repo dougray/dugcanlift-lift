@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.WarmupRamp
+import com.dugcanlift.macrocalc.KitWords
 import com.dugcanlift.macrocalc.R
 import com.dugcanlift.macrocalc.L10n
 
@@ -36,7 +37,7 @@ object WarmupSuggestion {
             barWeight = bar?.let { gym.plates.barWeight(it) },
             roundDown = { Gyms.roundDown(it, bar, exercise.equipment, gym) }
         )
-        val text = WarmupRamp.line(steps, w, "lb") ?: return null
+        val text = WarmupRamp.line(steps, w, "lb", KitWords.warmup) ?: return null
         return Line(w, steps, text)
     }
 

@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.PlanDayTotals
+import com.dugcanlift.macrocalc.KitWords
 import com.dugcanlift.macrocalc.MacroResult
 
 /**
@@ -42,5 +43,5 @@ object PlanTotals {
 
     /** Zero or two lines for [day]. */
     fun lines(plan: List<PlannedMeal>, day: String, saved: MacroResult?): List<String> =
-        PlanDayTotals.lines(meals(plan, day), goal(saved))
+        PlanDayTotals.lines(meals(plan, day), goal(saved), KitWords.planDayTotals)
 }

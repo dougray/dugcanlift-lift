@@ -100,7 +100,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                 ChipRow(
                     options = DoughStyles.all.map { it.id },
                     selected = state.styleId,
-                    label = { id -> DoughStyles.style(id)?.name ?: id },
+                    label = { id -> DoughStyles.style(id)?.let(KitWords.dough.styleName) ?: id },
                     onSelect = { replace(state.withStyle(it)) }
                 )
 
@@ -167,7 +167,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                 ChipRow(
                     options = DoughYeastType.entries,
                     selected = state.yeastType,
-                    label = { it.displayName },
+                    label = KitWords.dough.yeastName,
                     onSelect = { replace(state.withYeast(it, state.fermentation)) }
                 )
 
@@ -176,7 +176,7 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                 ChipRow(
                     options = DoughFermentation.entries,
                     selected = state.fermentation,
-                    label = { it.displayName },
+                    label = KitWords.dough.fermentationName,
                     onSelect = { replace(state.withYeast(state.yeastType, it)) }
                 )
 
@@ -229,17 +229,18 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
     val result: @Composable (Modifier) -> Unit = { modifier ->
         val input = state.input
         val doughUnit = unit.doughUnit
+        val words = KitWords.dough
         Card(modifier = modifier, border = dclCardBorder()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = DoughFormula.summary(input, doughUnit),
+                    text = DoughFormula.summary(input, doughUnit, words),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
                 DoughTableRow(stringResource(R.string.dough_col_ingredient), stringResource(R.string.dough_col_amount), stringResource(R.string.dough_col_bakers), header = true)
                 HorizontalDivider()
-                DoughFormula.rows(input).forEach { row ->
+                DoughFormula.rows(input, words).forEach { row ->
                     DoughTableRow(
                         row.name,
                         DoughFormula.amountText(row.grams, doughUnit, row.isYeast),
@@ -247,12 +248,12 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(input.fermentation.line, style = MaterialTheme.typography.bodySmall)
+                Text(words.fermentationLine(input.fermentation), style = MaterialTheme.typography.bodySmall)
 
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
-                        onClick = { shareText(context, DoughFormula.text(input, doughUnit)) },
+                        onClick = { shareText(context, DoughFormula.text(input, doughUnit, words)) },
                         modifier = Modifier.weight(1f),
                         colors = dclOutlinedButtonColors()
                     ) { Text(stringResource(R.string.common_share)) }
@@ -260,8 +261,8 @@ internal fun DoughSection(repo: RecipeRepository, contentWidth: Float, onSaved: 
                         onClick = {
                             TextPrintDocument.print(
                                 context,
-                                DoughFormula.recipeTitle(input, doughUnit),
-                                DoughFormula.text(input, doughUnit)
+                                DoughFormula.recipeTitle(input, doughUnit, words),
+                                DoughFormula.text(input, doughUnit, words)
                             )
                         },
                         modifier = Modifier.weight(1f),

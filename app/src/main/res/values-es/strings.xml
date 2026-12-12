@@ -1139,4 +1139,126 @@
         <item quantity="many">Se envió %1$s · %2$d ejercicios</item>
         <item quantity="other">Se envió %1$s · %2$d ejercicios</item>
     </plurals>
+    <!-- Las palabras del kit. Added 2026-12-12: first pass, needs review, as the whole file.
+         Wording is LIFT iPhone's (dugcanlift-kit's String Catalog). -->
+    <string name="kit_cook_no_steps">Esta receta todavía no tiene pasos.</string>
+    <string name="kit_cook_step">Paso %1$d de %2$d</string>
+    <string name="kit_recipe_one_serving">1 porción</string>
+    <string name="kit_recipe_servings">%1$s porciones</string>
+    <string name="kit_recipe_ingredients">Ingredientes</string>
+    <string name="kit_recipe_steps">Pasos</string>
+    <string name="kit_recipe_per_serving">Por porción: %1$s kcal, %2$s g de proteína, %3$s g de carbohidratos, %4$s g de grasa</string>
+    <string name="kit_shopping_title">Lista de compras</string>
+    <string name="kit_shopping_note">nota: %1$s</string>
+    <string name="kit_day_of">%1$s de %2$s</string>
+    <string name="kit_day_from_meals">de %1$d de %2$d comidas</string>
+    <string name="kit_day_macros">Proteína %1$s · Carbohidratos %2$s · Grasa %3$s</string>
+    <string name="kit_fill_suggested">Sugerencias: %1$s para %2$s.</string>
+    <string name="kit_fill_all_planned">Nada que sugerir: cada comida que elegiste ya está planificada.</string>
+    <string name="kit_fill_nothing">Nada que sugerir.</string>
+    <string name="kit_dough_style_neapolitan">Napolitana</string>
+    <string name="kit_dough_style_new_york">Nueva York</string>
+    <string name="kit_dough_style_thin_crispy">Delgada y crujiente</string>
+    <string name="kit_dough_style_pan">En bandeja / siciliana</string>
+    <string name="kit_dough_style_loaf">Pan de molde</string>
+    <string name="kit_dough_yeast_instant">Levadura seca instantánea</string>
+    <string name="kit_dough_yeast_active">Levadura seca activa</string>
+    <string name="kit_dough_yeast_fresh">Levadura fresca</string>
+    <string name="kit_dough_ferment_same">El mismo día</string>
+    <string name="kit_dough_ferment_overnight">De un día para otro</string>
+    <string name="kit_dough_ferment_cold">De dos a tres días</string>
+    <string name="kit_dough_line_same">Fermentación: el mismo día, unas 8 horas</string>
+    <string name="kit_dough_line_overnight">Fermentación: de un día para otro en el refrigerador, unas 24 horas</string>
+    <string name="kit_dough_line_cold">Fermentación: en el refrigerador de dos a tres días</string>
+    <string name="kit_dough_step_same">Cubre y deja a temperatura ambiente unas 8 horas.</string>
+    <string name="kit_dough_step_overnight">Cubre y refrigera unas 24 horas; luego deja que llegue a temperatura ambiente.</string>
+    <string name="kit_dough_step_cold">Cubre y refrigera de dos a tres días; luego deja que llegue a temperatura ambiente.</string>
+    <string name="kit_dough_flour">Harina</string>
+    <string name="kit_dough_water">Agua</string>
+    <string name="kit_dough_salt">Sal</string>
+    <string name="kit_dough_olive_oil">Aceite de oliva</string>
+    <string name="kit_dough_sugar">Azúcar</string>
+    <string name="kit_dough_summary">%1$s · %2$s cada una · %3$s de masa</string>
+    <string name="kit_dough_title">Masa %1$s, %2$d × %3$s</string>
+    <string name="kit_dough_mix">Mezcla la harina y el agua hasta que no quede harina seca; luego deja reposar 20 minutos.</string>
+    <string name="kit_dough_knead">Agrega el resto de los ingredientes y amasa hasta que quede lisa.</string>
+    <string name="kit_dough_divide">Divide en %1$d piezas y forma cada una.</string>
+    <string name="kit_dough_shape_one">Forma la masa.</string>
+    <string name="kit_dough_bake">Forma y hornea.</string>
+    <string name="kit_aisle_produce">Frutas y verduras</string>
+    <string name="kit_aisle_meat">Carnes y mariscos</string>
+    <string name="kit_aisle_dairy">Lácteos y huevos</string>
+    <string name="kit_aisle_bakery">Panadería</string>
+    <string name="kit_aisle_frozen">Congelados</string>
+    <string name="kit_aisle_canned">Enlatados y en frasco</string>
+    <string name="kit_aisle_pantry">Despensa</string>
+    <string name="kit_aisle_spices">Especias</string>
+    <string name="kit_aisle_drinks">Bebidas</string>
+    <string name="kit_aisle_other">Otro</string>
+    <string name="kit_tape_neck">Cuello</string>
+    <string name="kit_tape_shoulders">Hombros</string>
+    <string name="kit_tape_chest">Pecho</string>
+    <string name="kit_tape_waist">Cintura</string>
+    <string name="kit_tape_hips">Cadera</string>
+    <string name="kit_tape_left_arm">Brazo izquierdo</string>
+    <string name="kit_tape_right_arm">Brazo derecho</string>
+    <string name="kit_tape_left_forearm">Antebrazo izquierdo</string>
+    <string name="kit_tape_right_forearm">Antebrazo derecho</string>
+    <string name="kit_tape_left_thigh">Muslo izquierdo</string>
+    <string name="kit_tape_right_thigh">Muslo derecho</string>
+    <string name="kit_tape_left_calf">Pantorrilla izquierda</string>
+    <string name="kit_tape_right_calf">Pantorrilla derecha</string>
+    <string name="kit_deload_title">¿Una semana más ligera?</string>
+    <string name="kit_deload_two_names">%1$s y %2$s</string>
+    <string name="kit_deload_three_names">%1$s, %2$s y %3$s</string>
+    <string name="kit_deload_more_names">%1$s, %2$s y %3$d más</string>
+    <string name="kit_deload_stalled">%1$s no han superado su mejor marca en %2$d sesiones.</string>
+    <string name="kit_deload_explainer" formatted="false">Una semana más ligera es cerca de un 10% menos de peso y la mitad de las series, durante 7 días.</string>
+    <string name="kit_deload_line">Semana más ligera: %1$s, %2$s de %3$d. Cerca de un 10%% menos que %4$s.</string>
+    <string name="kit_best_heaviest">Más pesado: %1$s (antes %2$s)</string>
+    <string name="kit_best_reps">Más repeticiones: %1$d (antes %2$d)</string>
+    <string name="kit_best_reps_at">Más repeticiones con %1$s: %2$d (antes %3$d)</string>
+    <string name="kit_best_volume">Mayor volumen: %1$s (antes %2$s)</string>
+    <string name="kit_warmup_line">Series de calentamiento para %1$s: %2$s</string>
+    <string name="kit_your_coach">Tu entrenador</string>
+    <plurals name="kit_fill_meals">
+        <item quantity="one">%1$d comida</item>
+        <item quantity="many">%1$d comidas</item>
+        <item quantity="other">%1$d comidas</item>
+    </plurals>
+    <plurals name="kit_fill_days">
+        <item quantity="one">%1$d día</item>
+        <item quantity="many">%1$d días</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <plurals name="kit_fill_no_recipe">
+        <item quantity="one">%1$d comida quedó vacía: no quedaba ninguna receta para ella.</item>
+        <item quantity="many">%1$d comidas quedaron vacías: no quedaba ninguna receta para ellas.</item>
+        <item quantity="other">%1$d comidas quedaron vacías: no quedaba ninguna receta para ellas.</item>
+    </plurals>
+    <plurals name="kit_fill_goal_reached">
+        <item quantity="one">%1$d comida quedó vacía: su día ya alcanza el objetivo de calorías.</item>
+        <item quantity="many">%1$d comidas quedaron vacías: sus días ya alcanzan el objetivo de calorías.</item>
+        <item quantity="other">%1$d comidas quedaron vacías: sus días ya alcanzan el objetivo de calorías.</item>
+    </plurals>
+    <plurals name="kit_fill_no_macros">
+        <item quantity="one">%1$d receta no tiene macros, así que no se usó.</item>
+        <item quantity="many">%1$d recetas no tienen macros, así que no se usaron.</item>
+        <item quantity="other">%1$d recetas no tienen macros, así que no se usaron.</item>
+    </plurals>
+    <plurals name="kit_fill_days_skipped">
+        <item quantity="one">Se omitió %1$d día anterior a hoy.</item>
+        <item quantity="many">Se omitieron %1$d días anteriores a hoy.</item>
+        <item quantity="other">Se omitieron %1$d días anteriores a hoy.</item>
+    </plurals>
+    <plurals name="kit_dough_pieces">
+        <item quantity="one">%1$d pieza</item>
+        <item quantity="many">%1$d piezas</item>
+        <item quantity="other">%1$d piezas</item>
+    </plurals>
+    <plurals name="kit_deload_sets">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="many">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
 </resources>
