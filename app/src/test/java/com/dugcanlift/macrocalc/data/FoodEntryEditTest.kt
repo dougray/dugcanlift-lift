@@ -287,13 +287,27 @@ class FoodEntryEditTest {
         assertEquals("Cola 355 ml (diet)", edit(cola).withName("Cola 355 ml (diet)").withAmount("250").applyTo(cola)!!.name)
     }
 
-    @Test fun `a weighed entry's title is not touched by the drink rule`() {
-        val oats = FoodEntry(
-            id = "8E1C4C2A-0000-4000-8000-0000000000C1", name = "Oats, 40 g", servings = 1.0,
-            amountGrams = 40.0, calories = 150, proteinG = 5, fatG = 3, carbsG = 27, fiberG = 4,
-            date = "2026-12-11", loggedAt = 1_789_000_000_000L, meal = "BREAKFAST"
-        )
-        assertEquals("Oats, 40 g", edit(oats).withAmount("80").applyTo(oats)!!.name)
+    private val weighedOats = FoodEntry(
+        id = "8E1C4C2A-0000-4000-8000-0000000000C1", name = "Oats, 40 g", servings = 1.0,
+        amountGrams = 40.0, calories = 150, proteinG = 5, fatG = 3, carbsG = 27, fiberG = 4,
+        date = "2026-12-11", loggedAt = 1_789_000_000_000L, meal = "BREAKFAST"
+    )
+
+    @Test fun `correcting a weighed entry's amount carries the new weight into its title`() {
+        assertEquals("Oats, 80 g", edit(weighedOats).withAmount("80").applyTo(weighedOats)!!.name)
+        // In ounces it is written in ounces, as the add path writes it.
+        assertEquals("Oats, 2 oz", edit(weighedOats, ServingUnit.OUNCES).withAmount("2").applyTo(weighedOats)!!.name)
+        // A tail written in ounces follows too, in the unit now shown.
+        val inOunces = weighedOats.copy(name = "Oats, 1.4 oz")
+        assertEquals("Oats, 80 g", edit(inOunces).withAmount("80").applyTo(inOunces)!!.name)
+    }
+
+    @Test fun `a weighed entry's title is left alone when the amount is not changed or the name has no weight`() {
+        assertEquals("Oats, 40 g", edit(weighedOats, ServingUnit.OUNCES).applyTo(weighedOats)!!.name)
+        assertEquals("Porridge", edit(weighedOats).withName("Porridge").withAmount("80").applyTo(weighedOats)!!.name)
+        assertEquals("Oats 40 g (rolled)", edit(weighedOats).withName("Oats 40 g (rolled)").withAmount("80").applyTo(weighedOats)!!.name)
+        // A volume is not a weight: "12 fl oz" in a weighed food's name is part of its name.
+        assertEquals("Ice pop, 12 fl oz", edit(weighedOats).withName("Ice pop, 12 fl oz").withAmount("80").applyTo(weighedOats)!!.name)
     }
 
     @Test fun `a blank or zero volume refuses the save rather than writing a zero`() {
