@@ -11,6 +11,8 @@ import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -473,6 +475,7 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddFoodForm(
     onAdd: (FoodEntry) -> Unit,
@@ -532,7 +535,7 @@ private fun AddFoodForm(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Meal.entries.forEach { option ->
                     FilterChip(
                         selected = option == meal,
@@ -703,6 +706,7 @@ private fun AddFoodForm(
  * macros -- because those numbers mean different things; the rules live in
  * [FoodEntryEdit], where they are tested.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditFoodForm(
     entry: FoodEntry,
@@ -728,7 +732,7 @@ private fun EditFoodForm(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Meal.entries.forEach { option ->
                     FilterChip(
                         selected = option == form.meal,
