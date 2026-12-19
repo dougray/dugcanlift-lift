@@ -1,5 +1,6 @@
 package com.dugcanlift.macrocalc
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -476,7 +477,9 @@ fun WorkoutScreen(modifier: Modifier = Modifier) {
                     },
                     // One run at a time: the card above says which one is recording.
                     enabled = RecordingScreenState.runButtonsEnabled(isTrackerRecording),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    // Three across: the default side padding broke "Senderismo" mid-word.
+                    contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Text(type.displayName)
                 }
