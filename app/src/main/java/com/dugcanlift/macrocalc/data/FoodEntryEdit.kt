@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.ShareNutrients
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -20,6 +21,9 @@ import kotlin.math.roundToInt
  * - **By servings** (legacy, `amountGrams` null): the macros are per serving and
  *   the servings count multiplies them, as [FoodEntry.totalCalories] does.
  *   Changing servings leaves the per-serving numbers alone.
+ *
+ * A drink logged from a per-100 ml product is the first shape with milliliters for its weight
+ * ([FoodEntry.amountMl], [perMilliliter]): the same rescaling, by new over old volume.
  *
  * There is no switching between the two. A serving has no weight, and inventing
  * one to convert would put a number in someone's log that nobody measured.
@@ -51,6 +55,12 @@ data class FoodEntryEdit(
      * Cleared the moment the amount is typed.
      */
     val exactGrams: Double? = null,
+    /**
+     * A drink logged from a per-100 ml product: [byWeight] is still true (it means "by amount"),
+     * but the amount is milliliters or fluid ounces, and [grams], [exactGrams] and [basisGrams]
+     * hold milliliters. Saved as [FoodEntry.amountMl], never [FoodEntry.amountGrams].
+     */
+    val perMilliliter: Boolean = false,
 ) {
     data class MacroText(
         val calories: String,
@@ -75,10 +85,13 @@ data class FoodEntryEdit(
 
     enum class Field { CALORIES, PROTEIN, FAT, CARBS, FIBER, SATURATED_FAT, SUGAR, SODIUM }
 
-    /** The weight the amount field currently reads as, in grams. */
+    /** What the amount field is typed in: grams or ounces, or milliliters or fluid ounces for a drink. */
+    val amountUnit: AmountUnit get() = AmountUnit.of(unit, perMilliliter)
+
+    /** The weight the amount field currently reads as, in grams (milliliters for a drink). */
     val grams: Double?
         get() = if (!byWeight) null
-            else exactGrams ?: amount.toDoubleOrNull()?.let(unit::toGrams)?.takeIf(::positive)
+            else exactGrams ?: amount.toDoubleOrNull()?.let(amountUnit::toBase)?.takeIf(::positive)
 
     val servings: Double?
         get() = if (byWeight) null else amount.toDoubleOrNull()?.takeIf(::positive)
@@ -103,7 +116,10 @@ data class FoodEntryEdit(
         if (!byWeight || newUnit == unit) return copy(unit = newUnit)
         val g = grams
         return if (g == null) copy(unit = newUnit)
-            else copy(unit = newUnit, amount = trimOneDecimal(newUnit.fromGrams(g)), exactGrams = g)
+            else copy(
+                unit = newUnit, exactGrams = g,
+                amount = trimOneDecimal(AmountUnit.of(newUnit, perMilliliter).fromBase(g))
+            )
     }
 
     /** A macro typed by hand. It becomes the basis for any later weight change. */
@@ -122,6 +138,30 @@ data class FoodEntryEdit(
     }
 
     /**
+     * The name to save. A food added by weight or a drink by volume is logged with its amount at
+     * the end ("Oats, 40 g", "Cola, 355 ml"), and that tail is the only place a share link to a
+     * coach carries it, so when the amount is corrected the tail follows, in the unit the person
+     * sees. Only a changed amount rewrites it, and only a tail that states the amount the entry
+     * held, in grams or ounces by weight, milliliters or fluid ounces by volume: "Bar, 60 g" eaten
+     * as 30 g is the product's size, and a name the person wrote is theirs. Saving untouched gives
+     * the same name back.
+     */
+    private fun titled(original: FoodEntry): String {
+        val trimmed = name.trim()
+        val amount = grams?.takeIf { byWeight } ?: return trimmed
+        val before = (if (perMilliliter) original.amountMl else original.amountGrams) ?: return trimmed
+        if (abs(before - amount) < 1e-9) return trimmed
+        val tail = (if (perMilliliter) VOLUME_TAIL else WEIGHT_TAIL).find(trimmed) ?: return trimmed
+        val (number, written) = tail.destructured
+        val ounces = written.lowercase().endsWith("oz")
+        val size = AmountUnit.of(if (ounces) ServingUnit.OUNCES else ServingUnit.GRAMS, perMilliliter).toBase(1.0)
+        // The tail was written to one decimal, so it may be off by half a tenth of its unit.
+        if (abs(number.toDouble() * size - before) > 0.05 * size + 1e-6) return trimmed
+        return trimmed.substring(0, tail.range.first) +
+            ", ${trimOneDecimal(amountUnit.fromBase(amount))} ${amountUnit.abbreviation}"
+    }
+
+    /**
      * The edited entry, keeping the original's id, date and logged time so it
      * stays the same record in the same place. Null when it cannot be saved.
      */
@@ -129,7 +169,7 @@ data class FoodEntryEdit(
         if (name.isBlank()) return null
         val calories = whole(macros.calories) ?: return null
         val common = original.copy(
-            name = name.trim(),
+            name = titled(original),
             meal = meal.name,
             calories = calories,
             proteinG = whole(macros.proteinG) ?: 0,
@@ -141,9 +181,11 @@ data class FoodEntryEdit(
             sodiumMg = NutrientDetailsText.parse(macros.sodiumMg),
         )
         return if (byWeight) {
-            common.copy(servings = 1.0, amountGrams = grams ?: return null)
+            val amount = grams ?: return null
+            if (perMilliliter) common.copy(servings = 1.0, amountGrams = null, amountMl = amount)
+            else common.copy(servings = 1.0, amountGrams = amount, amountMl = null)
         } else {
-            common.copy(servings = servings ?: return null, amountGrams = null)
+            common.copy(servings = servings ?: return null, amountGrams = null, amountMl = null)
         }
     }
 
@@ -155,18 +197,22 @@ data class FoodEntryEdit(
                 NutrientDetailsText.field(entry.saturatedFatG), NutrientDetailsText.field(entry.sugarG),
                 NutrientDetailsText.field(entry.sodiumMg),
             )
-            val grams = entry.amountGrams
+            // A weight wins over a volume, as when a backup is read; neither is a servings entry.
+            val milliliters = entry.amountMl.takeIf { entry.amountGrams == null }
+            val grams = entry.amountGrams ?: milliliters
+            val perMilliliter = milliliters != null
             return FoodEntryEdit(
                 name = entry.name,
                 meal = entry.mealOrDefault,
                 byWeight = grams != null,
-                amount = if (grams != null) trimOneDecimal(unit.fromGrams(grams))
+                amount = if (grams != null) trimOneDecimal(AmountUnit.of(unit, perMilliliter).fromBase(grams))
                     else trimOneDecimal(entry.servings, places = 2),
                 unit = unit,
                 macros = macros,
                 basisGrams = grams,
                 basisMacros = macros,
                 exactGrams = grams,
+                perMilliliter = perMilliliter,
             )
         }
 
@@ -197,6 +243,12 @@ data class FoodEntryEdit(
             text.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }?.roundToInt()
 
         private fun positive(value: Double) = value.isFinite() && value > 0.0
+
+        /** The volume a drink's name ends with: ", 355 ml" or ", 12 fl oz". */
+        private val VOLUME_TAIL = Regex(""",\s*(\d+(?:\.\d+)?)\s*(ml|fl oz)\s*$""", RegexOption.IGNORE_CASE)
+
+        /** The weight a food's name ends with: ", 40 g" or ", 1.4 oz". Not ", 12 fl oz". */
+        private val WEIGHT_TAIL = Regex(""",\s*(\d+(?:\.\d+)?)\s*(g|oz)\s*$""", RegexOption.IGNORE_CASE)
 
         private fun trimOneDecimal(value: Double, places: Int = 1): String {
             val factor = if (places == 2) 100.0 else 10.0

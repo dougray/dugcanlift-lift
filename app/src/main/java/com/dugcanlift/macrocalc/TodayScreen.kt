@@ -11,6 +11,8 @@ import com.dugcanlift.macrocalc.ui.theme.dclCardBorder
 import com.dugcanlift.macrocalc.ui.theme.dclOutlinedButtonColors
 import com.dugcanlift.macrocalc.ui.theme.dclTextButtonColors
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,7 @@ import com.dugcanlift.macrocalc.data.Remaining
 import com.dugcanlift.macrocalc.data.RoadFoodStore
 import com.dugcanlift.macrocalc.data.remainingFor
 import com.dugcanlift.macrocalc.data.FoodEntry
+import com.dugcanlift.macrocalc.data.AmountUnit
 import com.dugcanlift.macrocalc.data.FoodEntryEdit
 import com.dugcanlift.macrocalc.data.FoodRepository
 import com.dugcanlift.macrocalc.data.Meal
@@ -431,15 +434,15 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
                 .weight(1f)
                 .clickable(onClickLabel = stringResource(R.string.common_edit_named, entry.name), onClick = onEdit)
         ) {
-            val amountGrams = entry.amountGrams
+            val amountText = formatEntryAmount(entry, settings.servingUnit)
             Text(
-                text = if (amountGrams != null || entry.servings == 1.0) entry.name
+                text = if (amountText != null || entry.servings == 1.0) entry.name
                 else "${entry.name} x${formatServings(entry.servings)}",
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = if (amountGrams != null) {
-                    "${formatAmount(amountGrams, settings.servingUnit)} - " +
+                text = if (amountText != null) {
+                    "$amountText - " +
                         stringResource(R.string.food_macro_line_full, "${entry.totalCalories}", "${entry.totalProteinG}", "${entry.totalFatG}", "${entry.totalCarbsG}", "${entry.totalFiberG}")
                 } else {
                     stringResource(R.string.food_macro_line_full, "${entry.totalCalories}", "${entry.totalProteinG}", "${entry.totalFatG}", "${entry.totalCarbsG}", "${entry.totalFiberG}")
@@ -472,6 +475,7 @@ private fun EntryRow(entry: FoodEntry, onEdit: () -> Unit, onDelete: () -> Unit)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AddFoodForm(
     onAdd: (FoodEntry) -> Unit,
@@ -531,7 +535,7 @@ private fun AddFoodForm(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Meal.entries.forEach { option ->
                     FilterChip(
                         selected = option == meal,
@@ -702,6 +706,7 @@ private fun AddFoodForm(
  * macros -- because those numbers mean different things; the rules live in
  * [FoodEntryEdit], where they are tested.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditFoodForm(
     entry: FoodEntry,
@@ -727,7 +732,7 @@ private fun EditFoodForm(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Meal.entries.forEach { option ->
                     FilterChip(
                         selected = option == form.meal,
@@ -748,7 +753,14 @@ private fun EditFoodForm(
                                 form = form.withUnit(option)
                                 settingsStore.servingUnit = option
                             },
-                            label = { Text(option.label) }
+                            // A drink is measured in milliliters or fluid ounces: the same two
+                            // choices, in the person's own preference.
+                            label = {
+                                Text(
+                                    if (!form.perMilliliter) option.label
+                                    else L10n.s(if (option == ServingUnit.GRAMS) R.string.unit_milliliters else R.string.unit_fluid_ounces)
+                                )
+                            }
                         )
                     }
                 }
@@ -760,7 +772,7 @@ private fun EditFoodForm(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 NumberField(value = form.amount, onValueChange = { form = form.withAmount(it) },
-                            label = stringResource(R.string.food_amount_unit, form.unit.abbreviation))
+                            label = stringResource(R.string.food_amount_unit, form.amountUnit.abbreviation))
             } else {
                 Text(
                     text = stringResource(R.string.today_servings_note),
@@ -797,7 +809,7 @@ private fun EditFoodForm(
 
             if (saved != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                val amountText = saved.amountGrams?.let { formatAmount(it, form.unit) }
+                val amountText = formatEntryAmount(saved, form.unit)
                     ?: "x${formatServings(saved.servings)}"
                 Text(
                     text = "$amountText = " +
@@ -874,6 +886,19 @@ internal fun trimAmount(value: Double): String {
     return if (rounded == rounded.roundToInt().toDouble()) rounded.roundToInt().toString()
     else rounded.toString()
 }
+
+/**
+ * A drink's volume for display: milliliters, or fluid ounces when the person's unit is ounces,
+ * converted from the milliliters stored on the entry ([FoodEntry.amountMl]).
+ */
+internal fun formatVolume(amountMl: Double, unit: ServingUnit): String {
+    val typedIn = AmountUnit.of(unit, perMilliliter = true)
+    return "${trimAmount(typedIn.fromBase(amountMl))} ${typedIn.abbreviation}"
+}
+
+/** The amount a logged food carries, as the person reads it: a weight, a volume, or null (servings). */
+internal fun formatEntryAmount(entry: FoodEntry, unit: ServingUnit): String? =
+    entry.amountGrams?.let { formatAmount(it, unit) } ?: entry.amountMl?.let { formatVolume(it, unit) }
 
 internal fun formatAmount(amountGrams: Double, unit: ServingUnit): String {
     val converted = unit.fromGrams(amountGrams)

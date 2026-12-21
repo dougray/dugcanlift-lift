@@ -827,11 +827,14 @@ view in them, pinned by `ShoppingAdditionsTest`.
   text is `ShoppingRows.addedItemText`, the kit's `ShoppingList.addedItemText` rule: with amounts,
   "name, amounts" plus any unparsed text after " + "; with no amounts, the name alone, so "salt to
   taste" is never written twice. Adding twice adds twice.
-- **Scan** beside Add: the food log's ZXing scanner, read against the **bundled Road Food snacks**
-  (`ShoppingScan`), the only offline data this build has with barcodes -- never Open Food Facts,
-  which is a request. Codes compare as digits with leading zeros dropped (UPC-A = its EAN-13). A hit
-  adds "{name}, {brand}"; a miss says "Not in the offline food list. Type it instead." and adds
-  nothing. Twenty-two products today; a branded-foods bundle in the kit would widen it.
+- **Scan** beside Add: the food log's ZXing scanner, read the way the food log reads a code
+  (`ShoppingScan.lookup`): **remembered foods, then the bundled USDA database, then the 22 Road Food
+  snacks** -- never Open Food Facts, which is a request. The first source to know the code answers. A
+  code is read as the food log reads it (`Barcode.read`: check digit, leading zeros, UPC-E when the
+  scanner says so); one that is not a retail barcode is looked for among the snacks only, by digits
+  with leading zeros dropped, as it always was. A hit adds "{name}, {brand}" (the name alone when
+  there is no brand); a miss says "Not in the offline food list. Type it instead." and adds nothing.
+  The database is opened on `Dispatchers.IO`, since the first lookup copies it out of the app.
 - **Share and Print** are the kit's `ShoppingListText`, in the screen's order, notes included, and
   grouped as the screen is (see "Aisles, Cook mode, tags and photo import"). Nothing here reaches a
   link.
@@ -1014,13 +1017,66 @@ Home then `KEYCODE_SLEEP` for 60 s, `dumpsys location` showed the GPS
 registration still delivering (18 to 31 fixes while asleep) and the live
 distance went from 0.06 to 0.28 mi, the route drawn unbroken.
 
+## Barcodes
+
+A scanned or typed barcode is answered on the phone, never sent: remembered foods first
+(`RememberedFoodStore`), then USDA's branded foods (`BrandedFoods`), then the per-100 g form,
+which remembers it (`BarcodeLookup`). **A name is searched on the phone too** (`NameSearch`,
+`BrandedFoods.search`), and on Open Food Facts (`FoodSearch.kt`) as before; the two are additive,
+and whether to drop the Open Food Facts request is Doug's call, not made here. The database's own
+`search` table is FTS5, which Android's SQLite does not have, so the phone search is `LIKE`.
+
+- **Name search rules** (`NameSearch`, no Android in it; `NameSearchTest`): every typed word must be in
+  the name or the brand (any order, ASCII case-insensitive, diacritics are not folded). Words split
+  on spaces and commas, edge punctuation trimmed, at most 8; `%`, `_` and `\` are escaped so they are
+  literal. Nothing is searched unless one word has two characters or more, so `""`, `"a"` and `"%"`
+  find nothing rather than the database. Ranked: the name starting with everything typed, then with
+  the first word, then the rest, each by shorter name; at most 25 in all. **Foods the person
+  remembered rank first** (found the same way in memory) and the database does not repeat a code
+  they hold. It scans 400,000 rows (about a quarter of a second on a laptop), so
+  `FoodSearchPanel` runs it on `Dispatchers.IO`, shows the phone's hits as soon as they are ready, then
+  Open Food Facts' under them. A hit logs exactly like its barcode: `NameHit` carries the same name
+  rule ("name (brand)"), per-100 g or per-100 ml figures, serving and source line, and opens the same
+  amount dialog (a remembered food's Edit and Forget included). The phone search sends nothing
+  anywhere; Open Food Facts still gets the typed words, as before.
+- **The reading rules and the wording are shared with LIFT iPhone** (LIFT superproject,
+  `2026-10-11-lift-ios-barcode-scanner-design.md`). `fixtures/barcodes.json` is the kit's bytes.
+- **The database is never committed.** `app/branded-foods.json` is dugcanlift-kit's manifest,
+  verbatim; `fetchBrandedFoods` downloads the release it names and checks both hashes. A refresh
+  is copying the new manifest over, never editing it.
+- It is copied to `noBackupFilesDir` on first use (about 47 MB), renamed into place only when
+  whole, so no backup or phone transfer takes it and a half copy is never read.
+- **A drink is per 100 ml**: asked in ml or fl oz, and logged with `amountMl` (BACKUP-FORMAT
+  `food[].amountMl`): a number above 0, **milliliters always** whatever the person sees (fl oz is
+  display, 29.5735295625 ml each), `servings` 1, the figures the totals for that volume, never set
+  beside `amountGrams`, omitted (never `0` or `null`) otherwise. It is read strictly (a JSON number
+  above 0, and not beside a weight; text, zero and negatives are no volume).
+- **A drink's amount can be corrected** in the log's Edit (`FoodEntryEdit.perMilliliter`): the same
+  rescale by new over old as a weighed entry, from the typed basis so it never drifts; the unit chips
+  say Milliliters / Fluid ounces. **A drink logged before the field has none and stays as it was** (a
+  servings entry, "Cola, 355 ml" in its name only). **The name's amount tail follows a corrected
+  amount** (`FoodEntryEdit.titled`), for drinks and weighed entries alike: a drink ending ", 355 ml"
+  or ", 12 fl oz", or a weighed food ending ", 40 g" or ", 1.4 oz", is rewritten to the new amount in
+  the unit the person sees, only when the amount actually changed, and only for a tail that states the
+  amount the entry held (so a product's size, "Bar, 60 g" eaten as 30 g, is left), in that kind's units, so a name the person wrote, or an untouched save, comes back as it was. The tail
+  is also the only place a share link to a coach carries the amount. A *remembered food* is still per 100 g, so
+  a drink offered from a barcode or a name has no Edit/remember form.
+- Remembered foods are `data.rememberedBarcodes` in backups (coach/BACKUP-FORMAT.md) and are
+  never in a coach's link.
+
 ## Releases
 
 A pushed `v*` tag runs `.github/workflows/release.yml`. Tests and lint run on a
 GitHub-hosted runner; the `sign` job then waits for approval on the `release`
 environment and runs on the self-hosted signer, where the keystore lives. It
-builds `:app:assembleRelease :app:bundleRelease` in one Gradle run with the one
-signing config, and publishes both to the tag's GitHub Release:
+builds `:app:assembleRelease`, then `:app:bundleRelease` in a second Gradle
+run, with the one signing config, and publishes both to the tag's GitHub
+Release. **They cannot be one run**: AGP will not split APKs beside R8's
+resource shrinking in an App Bundle (issuetracker 402800800), so a run that
+names a bundle task turns the APK splits off (`app/build.gradle.kts`, which
+refuses both in one run). CI builds both, unsigned, on every pull request.
+
+The two files:
 
 - **`lift-android.apk`** — the sideload download the website links to. Keep its
   name; checked with `apksigner verify --print-certs`.
