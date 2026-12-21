@@ -44,6 +44,13 @@ data class FoodEntry(
      * 1.0 and calories/proteinG/etc are already the totals for this
      * amount — see the plan's Global Constraints for why. */
     val amountGrams: Double? = null,
+    /**
+     * The same idea for a drink logged from a per-100 ml product (BACKUP-FORMAT
+     * `food[].amountMl`): milliliters always, whatever unit the person sees; `servings` is 1.0 and
+     * the macros are the totals for this volume. Never set beside [amountGrams]. Null for every
+     * other entry, and for a drink logged before this field existed, which stays as it was.
+     */
+    val amountMl: Double? = null,
     val calories: Int,
     val proteinG: Int,
     val fatG: Int,
@@ -123,6 +130,8 @@ internal fun FoodEntry.toJson(): JSONObject = JSONObject().apply {
     put("name", name)
     put("servings", servings)
     amountGrams?.let { put("amountGrams", it) }
+    // Never beside amountGrams, never 0 (BACKUP-FORMAT): a volume is written only when it is the amount.
+    if (amountGrams == null) amountMl?.takeIf { it.isFinite() && it > 0.0 }?.let { put("amountMl", it) }
     put("calories", calories)
     put("proteinG", proteinG)
     put("fatG", fatG)
@@ -145,6 +154,7 @@ internal fun foodEntryFromJson(o: JSONObject): FoodEntry = FoodEntry(
     name = o.optString("name", ""),
     servings = o.finiteDouble("servings", 1.0),
     amountGrams = o.finiteDoubleOrNull("amountGrams"),
+    amountMl = amountMlFromJson(o),
     calories = o.finiteInt("calories", 0),
     proteinG = o.finiteInt("proteinG", 0),
     fatG = o.finiteInt("fatG", 0),
@@ -166,4 +176,14 @@ internal fun foodEntryFromJson(o: JSONObject): FoodEntry = FoodEntry(
 internal fun optNutrient(o: JSONObject, key: String): Double? {
     if (!o.has(key) || o.isNull(key)) return null
     return (o.opt(key) as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0.0 }
+}
+
+/**
+ * `amountMl` from a stored or backed-up record: a number above zero, and only when `amountGrams`
+ * is not there too (a weight wins). Absent, null, zero, negative, text or not finite read as no volume.
+ */
+internal fun amountMlFromJson(o: JSONObject): Double? {
+    if (o.finiteDoubleOrNull("amountGrams") != null) return null
+    // A JSON number only: a string such as "250" is not one, however org.json would coerce it.
+    return (o.opt("amountMl") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
 }

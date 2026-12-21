@@ -31,6 +31,7 @@ object BackupStore {
 
     fun build(context: Context): String {
         adoptPreservedOutdoor(context)
+        val remembered = RememberedFoodStore.get(context).all()
         val food = FoodRepository.get(context).entries.value
         val workouts = WorkoutRepository.get(context).sessions.value
         val routines = RoutineRepository.get(context).routines.value
@@ -60,6 +61,9 @@ object BackupStore {
         }
 
         data.put("food", JSONArray().apply { food.forEach { put(it.toJson()) } })
+        // Foods entered once against a barcode, left out when there are none. Backups only:
+        // a coach's link never carries them.
+        if (remembered.isNotEmpty()) data.put("rememberedBarcodes", RememberedBarcodes.toJson(remembered))
         data.put("workouts", JSONArray().apply { workouts.forEach { put(it.toJson()) } })
         data.put("routines", JSONArray().apply { routines.forEach { put(it.toJson()) } })
         data.put("outdoor", JSONArray().apply {
@@ -137,18 +141,22 @@ object BackupStore {
 
         var added = 0
 
-        // An older iPhone file carries sugar and sodium only here, keyed by
-        // record id; read them when the common field is missing.
+        // What an iPhone keeps beside the common shape, keyed by record id.
         val ios = root.optJSONObject("ext")?.optJSONObject("ios")
 
         data.optJSONArray("food")?.let { array ->
+            val repository = FoodRepository.get(context)
+            val held = repository.stored().associateBy { backupIdKey(it.id) }
+            val repaired = mutableListOf<FoodEntry>()
             val incoming = (0 until array.length()).mapNotNull {
                 runCatching {
                     val entry = foodEntryFromJson(array.getJSONObject(it))
-                    withIosDetails(entry, iosExtras(ios?.optJSONObject("food"), entry.id))
+                    val extras = iosExtras(ios?.optJSONObject("food"), entry.id)
+                    foodFromIos(withIosDetails(entry, extras), extras, held[backupIdKey(entry.id)], repaired)
                 }.getOrNull()
             }
-            added += FoodRepository.get(context).restoreMissing(incoming)
+            repository.restoreRepaired(repaired)
+            added += repository.restoreMissing(incoming)
         }
 
         data.optJSONArray("workouts")?.let { array ->
@@ -246,6 +254,12 @@ object BackupStore {
             }
         }
 
+        // Remembered barcodes merge by code, newest correction winning, so an older file
+        // never undoes one made since.
+        data.optJSONArray("rememberedBarcodes")?.let {
+            added += RememberedFoodStore.get(context).restore(RememberedBarcodes.fromJson(it))
+        }
+
         // Tape: additive by (day, site), this phone's reading winning; junk skipped, never fatal.
         data.optJSONObject("tape")?.let { incoming ->
             added += TapeStore.get(context).restore(Tape.fromBackup(incoming))
@@ -318,6 +332,36 @@ object BackupStore {
         return session.copy(exercises = session.exercises.map { e ->
             e.copy(sets = e.sets.map { if (!it.isWarmup && warm(it.id)) it.copy(isWarmup = true) else it })
         })
+    }
+
+    /**
+     * BACKUP-FORMAT `food[]`: the figures are for one serving and `servings`
+     * multiplies them. An `ext.ios.food` record with no `quantity` is from an
+     * iPhone build that wrote its typed amount as `servings` (140 for 140 g)
+     * beside figures that were already totals, so it is read as one serving.
+     *
+     * [extras] then gains the `quantity` a newer iPhone writes, so the `ext`
+     * this app keeps no longer claims the old meaning for an entry whose
+     * servings may be changed here later. An untouched copy [held] from a
+     * restore made before this rule goes to [repaired]; one changed since is
+     * the person's, and is left alone.
+     */
+    internal fun foodFromIos(
+        entry: FoodEntry,
+        extras: JSONObject?,
+        held: FoodEntry?,
+        repaired: MutableList<FoodEntry>
+    ): FoodEntry {
+        if (extras == null || extras.has("quantity")) return entry
+        var mine = held
+        if (mine != null && mine.servings == entry.servings && mine.calories == entry.calories) {
+            mine = mine.copy(servings = 1.0)
+            repaired.add(mine)
+        }
+        if (mine == null || mine.servings == 1.0) {
+            extras.put("quantity", entry.servings.takeIf { it > 0 } ?: 1.0)
+        }
+        return entry.copy(servings = 1.0)
     }
 
     internal fun withIosDetails(entry: FoodEntry, extras: JSONObject?): FoodEntry =
@@ -461,6 +505,22 @@ object BackupStore {
         }.apply()
     }
 
+    /**
+     * Remembered barcodes an earlier version preserved as a section it did not store (a restored
+     * iPhone backup) become this app's own. Called by [RememberedFoodStore.get], so the first
+     * scan finds them, and the held copy is removed, so a forgotten code stays forgotten.
+     */
+    internal fun adoptPreservedBarcodes(context: Context, store: RememberedFoodStore) {
+        val preserved = foreignData(context) ?: return
+        if (!preserved.has("rememberedBarcodes")) return
+        preserved.optJSONArray("rememberedBarcodes")?.let { store.restore(RememberedBarcodes.fromJson(it)) }
+        preserved.remove("rememberedBarcodes")
+        prefs(context).edit().apply {
+            if (preserved.length() == 0) remove(KEY_FOREIGN_DATA)
+            else putString(KEY_FOREIGN_DATA, preserved.toString())
+        }.apply()
+    }
+
     private fun prefs(context: Context) = context.applicationContext
         .getSharedPreferences("dcl_backup", Context.MODE_PRIVATE)
 
@@ -483,7 +543,7 @@ object BackupStore {
      *  not stored. */
     internal val STORED = setOf(
         "food", "workouts", "routines", "goal", "settings", "coach", "profile", "weights", "tape",
-        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes"
+        "recipes", "plan", "outdoor", "shoppingItems", "shoppingNotes", "rememberedBarcodes"
     )
 
     /** Never written and never preserved, by the format: ticks mark one week's

@@ -50,7 +50,8 @@ Save the result as your goal and everything else tracks against it.
   calorie subtotals
 - Meal defaults to the current time of day
 - Search [Open Food Facts](https://world.openfoodfacts.org) by name
-- Scan a barcode to pull nutrition straight off the packet
+- Scan or type a barcode: looked up on the phone in USDA's branded foods, with
+  no request. A code it does not know is entered once and remembered
 - One-tap re-log of anything you've eaten before
 - Manual entry for anything not in the database
 - Tap a logged entry to change its name, meal, amount or macros
@@ -149,8 +150,8 @@ your device. No accounts, no analytics, no ads, no cloud sync.
 
 Two things leave the phone, both only when you use them:
 
-- **Food lookup** sends your search term or barcode to Open Food Facts. Enter
-  foods by hand and the app never touches the network.
+- **Food search by name** sends your search term to Open Food Facts. Barcodes
+  are looked up on the phone and are never sent.
 - **Send to Coach** puts your log in a link and opens your own email app to send
   it. The app uploads nothing itself. GPS routes are left out unless you turn on
   your last route, and that one is trimmed at both ends.
@@ -162,6 +163,10 @@ See [PRIVACY.md](PRIVACY.md) for the full detail.
 Requires Android Studio and JDK 17+.
 
     ./gradlew installDebug
+
+The first build downloads the barcode database (21 MB) from the
+dugcanlift-kit release that `app/branded-foods.json` names, checks its hashes
+and keeps it in Gradle's cache.
 
 Minimum Android version: 8.0 (API 26) — raised from 7.0 for Health Connect,
 whose client library requires it.
@@ -180,8 +185,11 @@ annotation processing. On a debug build you can inspect it:
 - [dugcanlift-kit-android](https://github.com/dougray/dugcanlift-kit-android) —
   the share-link and plan-link formats, ingredient parsing, and the brand
   palette, shared with LIFT Coach for Android
-- [Open Food Facts](https://world.openfoodfacts.org) — food and barcode data,
-  an open database maintained by volunteers
+- [Open Food Facts](https://world.openfoodfacts.org) — food name search, an
+  open database maintained by volunteers
+- [USDA FoodData Central](https://fdc.nal.usda.gov) — the bundled barcode
+  database (CC0). U.S. Department of Agriculture, Agricultural Research Service.
+  FoodData Central, 2026
 - [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded)
   — barcode scanning (Apache 2.0), chosen over ML Kit so the app needs no
   Google Play Services

@@ -12,11 +12,12 @@ import com.dugcanlift.macrocalc.R
 import com.dugcanlift.macrocalc.L10n
 
 /**
- * Looks up food in Open Food Facts — a free, open-data, community-maintained
+ * Searches food by name in Open Food Facts — a free, open-data, community-maintained
  * database. No API key, no account, no tracking on our side.
  *
  * This is the ONLY part of the app that touches the network. Nothing the person
- * logs is ever uploaded; only the search term or barcode goes out.
+ * logs is ever uploaded; only the search term goes out. Barcodes are answered on the phone
+ * ([BarcodeLookup]) and never sent.
  *
  * Deliberately uses HttpURLConnection and org.json, both already in Android,
  * so this adds no dependencies.
@@ -41,8 +42,7 @@ object FoodSearch {
      * supported replacement.
      *
      * Note results here only carry per-100g figures — no serving sizes — so
-     * entries from search get labelled "per 100 g". Barcode lookups, which use
-     * a different endpoint, do return per-serving data.
+     * entries from search get labelled "per 100 g".
      */
     suspend fun searchByName(query: String): Outcome = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext Outcome.Success(emptyList())
@@ -59,28 +59,6 @@ object FoodSearch {
                 .mapNotNull { parseProduct(hits.getJSONObject(it)) }
 
             Outcome.Success(results)
-        } catch (e: Exception) {
-            Outcome.Failure(friendlyError(e))
-        }
-    }
-
-    suspend fun lookupBarcode(barcode: String): Outcome = withContext(Dispatchers.IO) {
-        val code = barcode.trim()
-        if (code.isEmpty()) return@withContext Outcome.Success(emptyList())
-        val url = "https://world.openfoodfacts.org/api/v2/product/$code.json?fields=$FIELDS"
-
-        try {
-            val json = JSONObject(fetch(url))
-            if (json.optInt("status", 0) != 1) {
-                return@withContext Outcome.Failure(L10n.s(R.string.food_no_barcode))
-            }
-            val product = json.optJSONObject("product")
-                ?: return@withContext Outcome.Failure(L10n.s(R.string.food_no_barcode))
-
-            val parsed = parseProduct(product)
-                ?: return@withContext Outcome.Failure(L10n.s(R.string.food_no_nutrition))
-
-            Outcome.Success(listOf(parsed))
         } catch (e: Exception) {
             Outcome.Failure(friendlyError(e))
         }
@@ -124,7 +102,7 @@ object FoodSearch {
         )
     }
 
-    /** Search returns brands as an array; the barcode endpoint as a string. */
+    /** Search returns brands as an array; other Open Food Facts answers as a string. */
     private fun readBrand(product: JSONObject): String {
         product.optJSONArray("brands")?.let { array ->
             if (array.length() == 0) return ""

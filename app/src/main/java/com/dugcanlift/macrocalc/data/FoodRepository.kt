@@ -89,6 +89,18 @@ class FoodRepository private constructor(context: Context) {
     }
 
 
+    /** What is on disk, for a restore to compare a file against. */
+    fun stored(): List<FoodEntry> = read()
+
+    /** The one thing a restore changes rather than adds: see [BackupStore.foodFromIos]. */
+    fun restoreRepaired(repaired: List<FoodEntry>) {
+        if (repaired.isEmpty()) return
+        val byId = repaired.associateBy { backupIdKey(it.id) }
+        val updated = read().map { byId[backupIdKey(it.id)] ?: it }
+        write(updated)
+        _entries.value = updated
+    }
+
     /* ---------- file access ---------- */
 
     @Synchronized

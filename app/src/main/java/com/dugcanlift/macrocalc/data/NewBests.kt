@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.PersonalBests
+import com.dugcanlift.macrocalc.KitWords
 import com.dugcanlift.macrocalc.R
 import com.dugcanlift.macrocalc.L10n
 
@@ -47,7 +48,7 @@ object NewBests {
                 }
             )
         }
-        return PersonalBests.results(lifts, "lb")
+        return PersonalBests.results(lifts, "lb", KitWords.personalBests)
     }
 
     private fun logged(set: WorkoutSet): PersonalBests.LoggedSet? {

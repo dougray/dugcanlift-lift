@@ -1,5 +1,9 @@
 import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.GZIPInputStream
 
 plugins {
     alias(libs.plugins.android.application)
@@ -77,9 +81,17 @@ android {
     // x86 Chromebooks keep working. No ndk abiFilters anywhere: beside these splits AGP still
     // builds the x86 APKs, but strips x86 from the universal one, which is the APK the website
     // links to (checked on AGP 9.5, 2026-12-03). PhotoImportTest pins it.
+    // Not for an App Bundle: AGP will not split APKs beside R8's resource shrinking there
+    // (issuetracker 402800800), and Play splits a bundle by CPU type itself. So a run that names a
+    // bundle task builds without splits, and the APKs and the bundle are two Gradle runs.
+    val taskNames = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+    val buildingBundle = taskNames.any { it.startsWith("bundle") }
+    check(!buildingBundle || taskNames.none { it.startsWith("assemble") }) {
+        "Build the APKs and the App Bundle in two Gradle runs, not one (see splits in app/build.gradle.kts)."
+    }
     splits {
         abi {
-            isEnable = true
+            isEnable = !buildingBundle
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = true
@@ -138,6 +150,78 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The barcode database: USDA's branded foods, about 47 MB, in no git repository. `branded-foods.json`
+// is a verbatim copy of dugcanlift-kit's manifest; this task fetches the release asset it names,
+// checks the gzip's and then the database's sha256, and fails rather than ship anything else. The
+// download is cached by file name, which carries the release, so a cache never serves a stale one.
+// This is build infrastructure: the app itself asks nobody for anything.
+abstract class FetchBrandedFoods : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @get:Internal
+    abstract val cacheDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun fetch() {
+        val named = manifest.get().asFile
+        val json = JsonSlurper().parse(named) as Map<*, *>
+        val gz = json["gz"] as Map<*, *>
+        val db = json["db"] as Map<*, *>
+        val cached = cacheDirectory.get().asFile.resolve(gz["file"] as String)
+        if (!cached.isFile || sha256(cached) != gz["sha256"]) {
+            cached.parentFile.mkdirs()
+            val partial = File.createTempFile("download", ".part", cached.parentFile)
+            try {
+                URI(json["url"] as String).toURL().openStream().use { input ->
+                    partial.outputStream().use { input.copyTo(it) }
+                }
+                check(sha256(partial) == gz["sha256"]) {
+                    "The download does not match gz.sha256 in ${named.path}"
+                }
+                partial.copyTo(cached, overwrite = true)
+            } finally {
+                partial.delete()
+            }
+        }
+        val out = outputDirectory.get().asFile
+        out.deleteRecursively()
+        out.mkdirs()
+        val database = out.resolve("branded-foods.db")
+        GZIPInputStream(cached.inputStream()).use { input -> database.outputStream().use { input.copyTo(it) } }
+        check(sha256(database) == db["sha256"]) { "The database does not match db.sha256 in ${named.path}" }
+        named.copyTo(out.resolve("branded-foods.json"))
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+}
+
+val fetchBrandedFoods = tasks.register<FetchBrandedFoods>("fetchBrandedFoods") {
+    manifest.set(layout.projectDirectory.file("branded-foods.json"))
+    cacheDirectory.set(File(gradle.gradleUserHomeDir, "caches/branded-foods"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(fetchBrandedFoods, FetchBrandedFoods::outputDirectory)
+    }
+}
+
 // PermissionsPinTest pins the release APK's permissions to the privacy page. It reads the release
 // variant's MERGED manifest -- this app's own plus every library's, which is what an installed APK
 // declares -- rather than src/main's, so a dependency that adds a permission is caught too. The
@@ -187,13 +271,13 @@ dependencies {
     // Two published modules, each by its own JitPack coordinate (the repo-level one is an
     // aggregate that pulls both). :liftmap brings MapLibre and draws the run map from streets the
     // person downloaded; see CLAUDE.md "Street maps".
-    // An exact release tag, never a branch or SNAPSHOT. 1.16.0 is the release that puts liftmap's
-    // own words (the Maps card, the streets sheet) in Spanish, read from its values-es.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.16.0")
+    // An exact release tag, never a branch or SNAPSHOT. 1.17.0 is the release with the `words:`
+    // arguments that put the shared English text in Spanish; liftmap's own words date from 1.16.0.
+    implementation("com.github.dougray.dugcanlift-kit-android:liftcore:1.17.0")
     // Photo import: Tesseract on the phone, the kit's :liftocr (Tesseract4Android from Maven Central,
     // English data bundled). No ML Kit, no Play services, no request. Pinned with liftcore.
-    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.16.0")
-    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.16.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftocr:1.17.0")
+    implementation("com.github.dougray.dugcanlift-kit-android:liftmap:1.17.0")
     // LIFT Link's protocol layer, shared byte-for-byte with the Wear OS app. Pure JVM, no
     // dependencies of its own. See CLAUDE.md "LIFT Link".
     implementation(project(":link"))

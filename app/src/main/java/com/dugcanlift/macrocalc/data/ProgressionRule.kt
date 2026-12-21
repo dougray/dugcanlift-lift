@@ -1,6 +1,7 @@
 package com.dugcanlift.macrocalc.data
 
 import com.dugcanlift.kit.DeloadRule
+import com.dugcanlift.macrocalc.KitWords
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -156,7 +157,7 @@ object ProgressionRule {
             }
             is Next.BackOff ->
                 L10n.s(R.string.prog_back_off, weightText(next.to), u, "${next.target}", weightText(next.from))
-            is Next.Lighter -> DeloadRule.line(next.to, next.from, next.sets, next.reps, u)
+            is Next.Lighter -> DeloadRule.line(next.to, next.from, next.sets, next.reps, u, KitWords.deload)
         }
     }
 

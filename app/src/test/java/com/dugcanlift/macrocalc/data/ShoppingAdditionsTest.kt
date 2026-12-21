@@ -463,4 +463,89 @@ class ShoppingAdditionsTest {
         val jerky = ShoppingScan.find(data.snacks, "017082877727")!!
         assertEquals("Jack Link's", jerky.brand)
     }
+
+    // MARK: - Scan reads remembered foods, then the USDA database, then Road Food
+
+    private val flakes = Per100(357.0, 7.0, 84.0, 0.4)
+    private val rememberedFlakes = RememberedFood("36000291452", "My corn flakes", "Home", flakes, null, 1, 1)
+    private val usdaFlakes = BrandedProduct("Corn flakes", "Acme", flakes, 30.0, perMilliliter = false)
+    private val usdaCola = BrandedProduct("Cola", null, flakes, null, perMilliliter = true)
+
+    private fun lookup(
+        code: String,
+        remembered: RememberedFood? = null,
+        branded: Map<String, BrandedProduct> = emptyMap(),
+        symbology: Symbology? = null,
+        asked: MutableList<String> = mutableListOf()
+    ) = ShoppingScan.lookup(
+        code, snacks, symbology,
+        remembered = { c -> asked.add("remembered:$c"); remembered?.takeIf { it.code == c } },
+        branded = { b -> asked.add("branded:${b.normalised}"); branded[b.normalised] }
+    )
+
+    @Test
+    fun `a remembered food answers first, by name and brand`() {
+        val asked = mutableListOf<String>()
+        assertEquals(
+            "My corn flakes, Home",
+            lookup("036000291452", rememberedFlakes, mapOf("36000291452" to usdaFlakes), asked = asked)
+        )
+        assertEquals("the database is not even opened", listOf("remembered:36000291452"), asked)
+    }
+
+    @Test
+    fun `then the USDA database, in any of the code's spellings, and a drink or a brandless food by name alone`() {
+        val db = mapOf("36000291452" to usdaFlakes, "4006381333931" to usdaCola)
+        listOf("036000291452", "0036000291452", "00036000291452").forEach {
+            assertEquals(it, "Corn flakes, Acme", lookup(it, branded = db))
+        }
+        assertEquals("Cola", lookup("4006381333931", branded = db))
+    }
+
+    @Test
+    fun `then the Road Food snacks, which still answer when the first two do not know the code`() {
+        // 036632027146 is a real UPC-A (check digit passes): asked of both before the snacks.
+        val asked = mutableListOf<String>()
+        assertEquals("Oikos Plain Nonfat Greek Yogurt, Oikos", lookup("036632027146", asked = asked))
+        assertEquals(listOf("remembered:36632027146", "branded:36632027146"), asked)
+        // A code that is not a retail barcode (a snack file's own short code, or a misread) is only
+        // looked for among the snacks, as it always was, and never offered to the other two.
+        asked.clear()
+        val odd = listOf(RoadFoodItem(id = "s9", name = "House bar", barcode = "12345"))
+        assertEquals("House bar", ShoppingScan.lookup(
+            "12345", odd, remembered = { asked.add(it); null }, branded = { asked.add(it.normalised); null }
+        ))
+        assertTrue("an unclean code is never offered to the other two", asked.isEmpty())
+    }
+
+    @Test
+    fun `the first source to know a code wins over a later one`() {
+        // The snack's code is also in the database: the database's wording is what is added.
+        val usda = BrandedProduct("Greek yogurt", "Oikos", flakes, null, false)
+        assertEquals("Greek yogurt, Oikos", lookup("036632027146", branded = mapOf("36632027146" to usda)))
+    }
+
+    @Test
+    fun `a miss in all three adds nothing, and the words are the same`() = runTest {
+        val r = repo()
+        assertEquals(null, lookup("5901234123457", branded = emptyMap()))
+        assertFalse(ShoppingScan.add(r, snacks, "5901234123457", null, { null }, { null }))
+        assertFalse(ShoppingScan.add(r, snacks, "not a code", null, { null }, { null }))
+        assertTrue(r.addedItems.value.isEmpty())
+        assertEquals("Not in the offline food list. Type it instead.", ShoppingRows.SCAN_MISS)
+    }
+
+    @Test
+    fun `a scanned database food is added as one line`() = runTest {
+        val r = repo()
+        assertTrue(ShoppingScan.add(r, snacks, "0036000291452", Symbology.EAN13, { null }, { usdaFlakes }))
+        assertEquals(listOf("Corn flakes, Acme"), r.addedItems.value.map { it.text })
+    }
+
+    @Test
+    fun `scan makes no request`() {
+        val source = java.io.File("src/main/java/com/dugcanlift/macrocalc/data/ShoppingAdditions.kt").readText()
+        assertFalse(source.contains("FoodSearch"))
+        assertFalse(source.contains("HttpURLConnection"))
+    }
 }
