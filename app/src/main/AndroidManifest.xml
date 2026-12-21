@@ -20,6 +20,11 @@
          though only the fine-accuracy fix is actually used. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Location permissions imply GPS hardware, and stores hide an app from
+         devices that lack it. Wi-Fi-only tablets (Fire tablets) have no GPS,
+         and everything except route recording works there. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- No ACCESS_BACKGROUND_LOCATION, on purpose. A recording keeps going
          with the phone locked or another app open because the Start tap
          starts LocationRecordingService, a foregroundServiceType="location"
