@@ -44,6 +44,19 @@ class LocationPermissionsManifestTest {
         elements("uses-permission").map { it.getAttributeNS(android, "name") }
 
     @Test
+    fun `GPS and location hardware are optional, so a tablet without them can install the app`() {
+        // Asking for fine location implies a GPS chip. Wi-Fi-only tablets such as Fire tablets have
+        // none, and stores hide an app that implies hardware the device lacks. Everything except
+        // route recording works without it.
+        listOf("android.hardware.location.gps", "android.hardware.location").forEach { name ->
+            val feature = elements("uses-feature")
+                .firstOrNull { it.getAttributeNS(android, "name") == name }
+            assertTrue("$name not declared", feature != null)
+            assertEquals(name, "false", feature!!.getAttributeNS(android, "required"))
+        }
+    }
+
+    @Test
     fun `background location is not declared`() {
         val permissions = requested()
         assertTrue("no permissions read", permissions.isNotEmpty())
